@@ -1,0 +1,130 @@
+﻿@inherits LayoutComponentBase
+
+@layout TelerikLayout
+
+@using System.Net;
+@using System.Net.Http;
+@using System.Net.Http.Headers
+@using BlazorAdminV3.Common
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject NavigationManager NavigationManager
+
+
+<CascadingValue Value="MenuItems" Name="CascadeMenuItems">
+    <CascadingValue Value="PanelBarItems" Name="CascadePanelBarItems">
+        <CascadingValue Value="ExpandedItemsShare" Name="CascadePanelExpandedItems">
+            <div class="page" style="width:100vw; height:100vh;">
+                <TelerikSplitter Width="100%" Height="100%"
+                Orientation="@SplitterOrientation.Horizontal">
+                    <SplitterPanes>
+                        <SplitterPane Size="250px" Min="0px" Max="250px" Collapsible="true" Resizable="false">
+                            <div class="sidebar" style="height:100%;">
+                                <NavMenu />
+                            </div>
+                        </SplitterPane>
+                        <SplitterPane Collapsible="false">
+                            <main style="height:100%;">
+                                <div class="top-row px-4">
+                                    @if (ValidLogin)
+                                    {
+                                        <font style="font-size:14px; color:#000;">識別號：</font><span id="spsn_label_UserID" style="color:#000;">@blazorAppContext.UserName</span>
+                                        <font style="font-size:14px; color:#000;">(姓名：</font><span id="spsn_label_UserName" style="color:#000;">@blazorAppContext.UName</span><font style="font-size:16px; color:#000;">)</font>
+                                        <font style="font-size:14px; color:#000;">，分行別：</font><span id="spsn_label_UserBranchID" style="color:#000;">@blazorAppContext.UserBranchID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                        <!--<font style="font-size:14px; color:#000;">，前次登入時間：</font><span id="spsn_label_UserLastLogInTime" style="color:#000;">@blazorAppContext.LastLogin</span>-->
+                                        <font style="font-size:14px; color:#000;">||</font>
+                                        <a href="editPass">更改密碼</a>
+                                        <a href="logout" style="margin-right:24px;">登出</a>
+                                        <font style="font-size:16px; color:#000;">|</font>
+                                        <a href="home" style="margin-right:24px;">首頁</a>
+                                        <!--<font style="font-size:16px; color:#000;">|</font>-->
+                                    }
+                                    else
+                                    {
+                                        <!--<a href="login" style="margin-right: 24px;">登入</a>-->
+                                        <!--<font style="font-size:16px; color:#000;">|</font>-->
+                                    }
+                                    <!--<a href="https://learn.microsoft.com/aspnet/core/" target="_blank">關於...</a>-->
+                                </div>
+                                <article class="content px-4" style="padding:15px; width:100%; height:calc(100% - 80px);">
+                                    @Body
+                                </article>
+                                <div align="right" class="top-row px-4">
+                                    <p style="margin-top: 0px; margin-bottom: 0px;">©@DateTime.Now.Year - 影像電腦股份有限公司</p>
+                                </div>
+                            </main>
+                        </SplitterPane>
+                    </SplitterPanes>
+                </TelerikSplitter>
+            </div>
+        </CascadingValue>
+    </CascadingValue>
+</CascadingValue>
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
+</div>
+<style>
+    .k-splitter {
+    border-width: 0px;
+    }
+</style>
+
+@code {
+    //--------------cascadedvalue------------------------------------------------------
+
+    public List<MenuItem> MenuItems { get; /* private */ set; } = new()
+    {
+        new MenuItem { Text = "Home", Url = "/" },
+        new MenuItem { Text = "Login", Url = "/login" }
+    };
+    //----------
+    public List<PanelBarItemModel> PanelBarItems { get; set; } = new();
+    //-----
+    public /* IEnumerable */List<object> ExpandedItemsShare { get; set; } = new List<object>();
+
+    //--------------cascadedvalue------------------------------------------------------
+
+    private swagger1Client _client;
+    //----------
+    private BlazorAppContext blazorAppContext;
+    //----------
+    public bool ValidLogin { get; set; } = false;
+
+
+    //-相關事件-
+    protected override async Task OnInitializedAsync()
+    {
+        //bool b = httpContextAccessor.HttpContext.Response.HasStarted;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadStateAsync();
+
+            if (blazorAppContext != null)
+            {
+                if (!string.IsNullOrEmpty(blazorAppContext.Token)) //20231102_David
+                {
+                    if (!string.IsNullOrEmpty(blazorAppContext.UserBranchID))
+                        blazorAppContext.UserBranchID = "" + blazorAppContext.UserBranchID;
+                    else
+                        blazorAppContext.UserBranchID = "無分行";
+
+                    ValidLogin = true;
+                }
+            }
+        }
+    }
+    //----------//----------//----------//----------//
+    private async Task LoadStateAsync()
+    {
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+
+
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+    }
+}

@@ -1,0 +1,30 @@
+﻿<div hidden="@HiddenDic[DN]">
+
+
+    <label for="pass" class="k-label k-form-label">輸入國籍:</label>
+            <TelerikTextBox @bind-Value="@Field"
+                    Placeholder="輸入您的國籍"
+                    Enabled=@EnabledDic[DN]
+                   
+                    />
+</div>
+
+@code {
+    [Parameter]
+    public Dictionary<string, bool> EnabledDic { get; set; }
+    [Parameter]
+    public Dictionary<string, bool> HiddenDic { get; set; }
+    [Parameter]
+    public string DN { get; set; }
+    [Parameter]
+    public string Field { get; set; }
+
+    // private string EventLogger { get; set; }
+    // private async Task OnFormUpdate(FormUpdateEventArgs args)
+    // {
+    //     // BlazorAdminV3.ModelApp.CRS updatedModel = (BlazorAdminV3.ModelApp.CRS)args.Model;
+    //     // var updatedValue = typeof(BlazorAdminV3.ModelApp.CRS).GetProperty(args.FieldName).GetValue(updatedModel);
+
+    //     EventLogger = $"OnUpdate fired for {DN} with a new value of \"{Field}\"";
+    // }
+}

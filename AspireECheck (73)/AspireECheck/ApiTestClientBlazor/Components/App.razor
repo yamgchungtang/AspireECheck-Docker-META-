@@ -1,0 +1,129 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <title>ApiTestClientBlazor 電子支票平台</title>
+
+    <!-- Add-to-Home-Screen / PWA metadata - lets "Pay Me", "Pay You" etc. be launched from a
+         Home Screen icon without Safari's address bar/chrome. This does NOT make the app work
+         offline (no service worker is registered here - this is a Blazor Server app that needs
+         its live SignalR circuit, so "offline" would not be meaningful) - it only affects how the
+         page looks/behaves once it's already open after being launched from a Home Screen icon
+         added via Safari's Share -> "加入主畫面"/"Add to Home Screen". -->
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <meta name="theme-color" content="#1d4f6b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="電子支票" />
+
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="ApiTestClientBlazor.styles.css" />
+    <script src="_content/Telerik.UI.for.Blazor/js/telerik-blazor.js?v=16.0.0" defer></script>
+    <link href="_content/Telerik.UI.for.Blazor/css/kendo-theme-default/all.css?v=16.0.0" rel="stylesheet" type="text/css" />
+    <script>
+        // MainLayout.razor 用這個函式判斷進入頁面時的螢幕寬度，以決定是否要預設收起左側的選單
+        // （SplitterPane 的 Collapsed）。放在這個主頁面的 <head> 裡、而不是 MainLayout.razor 自己
+        // 的 markup 中，是為了避免這個函式定義被 Blazor Server 的重新渲染影響；它不依賴任何
+        // Blazor 狀態，單純是一個全域函式，整個頁面只會載入一次。
+        window.getViewportWidth = function () {
+            return window.innerWidth;
+        };
+
+        // Debounced window-resize listener, wired up once from MainLayout.razor's
+        // OnAfterRenderAsync(firstRender). Keeps calling back into the given .NET
+        // object reference's OnViewportResized(width) method, 200ms after resizing
+        // stops, so the phone/tablet/desktop mode indicator (and the underlying
+        // IsNarrowViewport/IsPhoneViewport flags) stay accurate without reloading.
+        window.registerViewportResizeListener = function (dotNetRef) {
+            let resizeTimer = null;
+            window.addEventListener('resize', function () {
+                if (resizeTimer) {
+                    clearTimeout(resizeTimer);
+                }
+                resizeTimer = setTimeout(function () {
+                    dotNetRef.invokeMethodAsync('OnViewportResized', window.innerWidth);
+                }, 200);
+            });
+        };
+
+        // ControllerTraceFeelQuery.razor 的欄位標題旁有個複製欄位名稱的小圖示
+        // (.ai-copy-header-icon) - 原本直接在圖示本身掛 @@onclick / 原生 onclick 都
+        // 沒有用，因為 Telerik Grid 在 Resizable="true" 時，會在表頭 <th> 本身攔截
+        // mousedown/click 事件（用來判斷/啟動欄寬拖曳），事件還沒往下傳到我們掛在
+        // <th> 子元素上的監聽器，就已經被攔住、不會再往下傳遞。
+        // 解法：改成在 document 上掛「capture 階段」的監聽器 - capture 階段是「由外
+        // 而內」傳遞（document -> ... -> th -> 我們的小圖示），document 在 DOM 樹最
+        // 外層，一定比 Telerik 掛在 <th> 上的攔截還早執行，所以可以搶先攔下點擊、呼叫
+        // stopPropagation()/preventDefault() 擋掉 Telerik 後續的處理，再做真正的剪貼簿
+        // 複製。跟上面兩個函式一樣，整個頁面只需要註冊一次，不受 Blazor Server 重新
+        // 渲染影響。
+        document.addEventListener('click', function (e) {
+            var icon = e.target.closest('.ai-copy-header-icon');
+            if (!icon) {
+                return;
+            }
+            e.stopPropagation();
+            e.preventDefault();
+            var copyText = icon.getAttribute('data-copy-text');
+            if (!copyText) {
+                return;
+            }
+
+            // 複製成功/失敗都在圖示本身短暫顯示結果（不經過 Blazor），這樣不管成功或失敗都看得到，
+            // 不會像之前那樣因為 catch(){} 整個吞掉例外，完全看不出來發生了什麼事。
+            var originalGlyph = icon.textContent;
+            function showCopyResult(ok) {
+                icon.textContent = ok ? '\u2705' : '\u274C';
+                setTimeout(function () { icon.textContent = originalGlyph; }, 900);
+            }
+
+            // navigator.clipboard.writeText() 在某些情況下（例如 document.hasFocus() 是 false）
+            // 會丟出 NotAllowedError，就算是使用者真的點擊觸發的也一樣 - 退回用比較舊、但對
+            // focus/gesture 要求比較寬鬆的 document.execCommand('copy') 寫法再試一次。
+            function fallbackCopy() {
+                try {
+                    var ta = document.createElement('textarea');
+                    ta.value = copyText;
+                    ta.style.position = 'fixed';
+                    ta.style.top = '-1000px';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.focus();
+                    ta.select();
+                    var ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    showCopyResult(ok);
+                } catch (err) {
+                    showCopyResult(false);
+                }
+            }
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(copyText).then(function () {
+                    showCopyResult(true);
+                }).catch(function () {
+                    fallbackCopy();
+                });
+            } else {
+                fallbackCopy();
+            }
+        }, true);
+    </script>
+    <script src="js/webauthn.js?v=2"></script>
+    <script src="js/qrscan.js?v=1"></script>
+    <script src="js/download.js?v=2"></script>
+    <HeadOutlet />
+</head>
+
+<body>
+    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+
+</html>

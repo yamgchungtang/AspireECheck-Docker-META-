@@ -1,0 +1,53 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <OpenApiReference Include="OpenAPIs\swagger1.json" CodeGenerator="NSwagCSharp">
+      <SourceUri>https://localhost:7130/swagger/v1/swagger.json</SourceUri>
+    </OpenApiReference>
+  </ItemGroup>
+  <!-- NIECheckCommon: needed only for the InGoingQuery (提示銀行查詢) page's CheckDBEx/CheckDBExQuery
+       models and CheckDBExExtensions.ToFlatDictionaryWithDisplayNames() reflection helper - same
+       dependency ApiTestClient (WPF)'s own .csproj takes for this exact feature (its own comment there:
+       "Was: fully HTTP-only, no ProjectReferences back into the solution"). Pulls in NIECheckCommon's own
+       PackageReferences (EF Core, AutoMapper, Fido2, SSH.NET, BouncyCastle, FluentFTP, QRCoder) as
+       transitive dependencies - heavier than this project's otherwise-REST-client-only footprint, but
+       re-deriving CheckDBEx's full nested model graph and flatten-with-display-names reflection logic by
+       hand would duplicate NIECheckCommon's own code and risk drifting from the real backend contract. -->
+  <ItemGroup>
+    <ProjectReference Include="..\NIECheckCommon\NIECheckCommon\NIECheckCommon.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.8" />
+    <PackageReference Include="Microsoft.Extensions.AI" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Client" Version="10.0.8">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.8" />
+    <PackageReference Include="OpenAI" Version="2.15.0" />
+    <!-- QRCoder: already a transitive dependency via the NIECheckCommon ProjectReference above (see
+         its own comment) - referenced directly here too since PayMe.razor/QrCodeHelper.cs use its
+         types directly and should not rely on that staying true as a side effect of an unrelated
+         dependency. ZXing.Net (+ its ImageSharp binding) decodes the QR a user's camera scans in
+         PayYou.razor - added for that feature; versions below are believed-current but UNVERIFIED
+         (this environment has no local NuGet/dotnet restore - see QrCodeHelper.cs's own doc comment),
+         so please let NuGet Package Manager update them to whatever it resolves on first restore. -->
+    <PackageReference Include="QRCoder" Version="1.8.0" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.5" />
+    <PackageReference Include="Telerik.UI.for.Blazor">
+      <Version>16.0.0</Version>
+    </PackageReference>
+    <PackageReference Include="ZXing.Net" Version="0.16.10" />
+    <PackageReference Include="ZXing.Net.Bindings.ImageSharp" Version="0.16.10" />
+    <PackageReference Include="NSwag.ApiDescription.Client" Version="14.7.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

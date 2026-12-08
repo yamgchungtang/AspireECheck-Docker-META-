@@ -1,0 +1,61 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- WPF requires a Windows-targeted TFM; this app is a local dev/test tool only, never deployed to the
+         ASP.NET Core services it talks to, so it doesn't need to match their net10.0 (non -windows) TFM. -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>ApiTestClient</RootNamespace>
+    <AssemblyName>ApiTestClient</AssemblyName>
+    <!-- Was: fully HTTP-only, no ProjectReferences back into the solution (see NIECheckCommon reference
+         below). Client-side PKCS#7 signing (the "Client Sign" pane) needs to run BouncyCastlePkcs7Signer
+         locally against a certificate from the user's own Windows cert store - that can only happen in
+         this WPF process, not on the server, so a direct reference to NIECheckCommon is required. Every
+         other pane still talks to the services purely over HTTP, like any external API client would. -->
+  </PropertyGroup>
+
+	<ItemGroup>
+		<!-- Telerik UI for WPF "full suite" package - kept alongside the modular GridView package below for
+         other controls (Chart, RichTextBox, Docking, etc.) planned for future panes. NuGet/MSBuild
+         resolves the overlapping assemblies (Telerik.Windows.Controls/.GridView/.Input, Telerik.Windows.Data)
+         in favor of the newer versions from the modular package below automatically. -->
+		<PackageReference Include="Telerik.UI.for.Wpf.NetCore" Version="2024.1.423" />
+
+		<!-- Telerik UI for WPF RadGridView, Xaml-flavored package. Unlike the full-suite package above, this
+         one bundles a ready-to-use implicit theme baked in, so RadGridView actually renders without any
+         StyleManager/theme setup - neither StyleManager.ApplicationTheme (App.xaml.cs) nor the per-element
+         telerik:StyleManager.Theme attached property (NIAdminV1Pane.xaml) got the full-suite package alone
+         to render anything. Deliberately NOT re-adding Telerik.Licensing here (that's what triggered the
+         earlier PackageSourceMapping restore failure) - without it RadGridView just shows an "unlicensed"
+         watermark banner at runtime instead of failing to build. -->
+		<PackageReference Include="Telerik.Windows.Controls.GridView.for.Wpf.Xaml" Version="2026.3.812" />
+
+		<!-- WebView2 (Chromium/Edge control) - used only for PdfViewerWindow's inline PDF preview.
+         Its built-in PDF viewer is simpler and license-free compared to adding Telerik's separate
+         RadPdfViewer packages (Telerik.Windows.Documents.Fixed / FormatProviders.Pdf). Requires the
+         WebView2 Runtime on the machine running this app - present by default on Windows 11 (ships
+         evergreen with the OS/Edge); if missing, PdfViewerWindow reports the failure instead of crashing. -->
+		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- For BouncyCastlePkcs7Signer (Client Sign pane) and other shared helpers (Base64UrlHelper, etc.).
+         NIECheckCommon targets plain net10.0 and pulls in Microsoft.AspNetCore.App via FrameworkReference;
+         that's fine for a WinExe app run on a dev machine that already has the ASP.NET Core runtime
+         installed (same machine running NIBankECheck/NIECheck). -->
+		<ProjectReference Include="..\NIECheckCommon\NIECheckCommon\NIECheckCommon.csproj" />
+	</ItemGroup>
+
+  <!--
+    Telerik license key setup (one-time, per machine - do NOT commit the key file):
+      1. Download telerik-license.txt from https://www.telerik.com/account/your-licenses/license-keys
+      2. Save it to %appdata%\Telerik\telerik-license.txt (covers every Telerik project for this Windows
+         user) - or drop a copy in this project's root folder if you want it scoped to just ApiTestClient.
+    Without that file, restore/build still succeeds but the Telerik.Licensing package can't activate the
+    product, so RadGridView renders with a watermark/banner at runtime.
+  -->
+
+</Project>

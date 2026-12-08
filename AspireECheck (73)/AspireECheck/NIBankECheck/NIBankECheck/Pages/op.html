@@ -1,0 +1,1317 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>支票帳戶管理系統 - 操作手冊</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            line-height: 1.7;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 15px;
+            font-size: 15px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+            border-radius: 10px 10px 0 0;
+        }
+
+            header h1 {
+                font-size: 2.5em;
+                margin-bottom: 10px;
+                text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            }
+
+        .subtitle {
+            opacity: 0.95;
+            font-size: 1.2em;
+            margin-top: 10px;
+        }
+
+        .version {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 20px;
+            border-radius: 25px;
+            display: inline-block;
+            margin-top: 15px;
+            font-size: 0.95em;
+        }
+
+        .meta {
+            background: #f8f9fa;
+            padding: 20px 40px;
+            border-bottom: 4px solid #667eea;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        .meta-icon {
+            font-size: 1.5em;
+        }
+
+        .meta-label {
+            font-weight: bold;
+            color: #667eea;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        h2 {
+            color: #667eea;
+            border-bottom: 3px solid #764ba2;
+            padding-bottom: 10px;
+            margin: 40px 0 20px 0;
+            font-size: 1.8em;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        h3 {
+            color: #764ba2;
+            margin: 25px 0 15px 0;
+            font-size: 1.4em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        h4 {
+            color: #667eea;
+            margin: 20px 0 10px 0;
+            font-size: 1.2em;
+        }
+
+        .step-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 25px;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+        }
+
+            .step-box h3 {
+                color: white;
+                margin-top: 0;
+                border-bottom: 2px solid rgba(255,255,255,0.3);
+                padding-bottom: 10px;
+                margin-bottom: 15px;
+            }
+
+            .step-box p {
+                margin: 10px 0;
+                opacity: 0.95;
+            }
+
+            .step-box ul {
+                margin: 12px 0;
+                padding-left: 25px;
+            }
+
+            .step-box li {
+                margin: 8px 0;
+            }
+
+        .screenshot-box {
+            background: #f7fafc;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .screenshot-placeholder {
+            background: linear-gradient(135deg, #e0e7ff 0%, #f3e7ff 100%);
+            height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-size: 1.2em;
+            color: #667eea;
+            font-weight: bold;
+            border: 2px dashed #667eea;
+            margin-top: 10px;
+        }
+
+        .alert {
+            padding: 18px 25px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 5px solid;
+            display: flex;
+            gap: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .alert-icon {
+            font-size: 1.8em;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            border-color: #17a2b8;
+            color: #0c5460;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            border-color: #ffc107;
+            color: #856404;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+        }
+
+        th {
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.9em;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tbody tr:hover {
+            background: #f7fafc;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin: 25px 0;
+        }
+
+        .feature-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+            .feature-card:hover {
+                border-color: #667eea;
+                box-shadow: 0 6px 20px rgba(102,126,234,0.2);
+                transform: translateY(-3px);
+            }
+
+            .feature-card h4 {
+                color: #667eea;
+                margin-bottom: 12px;
+                font-size: 1.15em;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .feature-card p {
+                color: #555;
+                line-height: 1.6;
+            }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-right: 6px;
+        }
+
+        .badge-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .badge-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .badge-warning {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .badge-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .badge-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .badge-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        footer {
+            background: #2d2d2d;
+            color: white;
+            text-align: center;
+            padding: 30px;
+            margin-top: 40px;
+            border-radius: 0 0 10px 10px;
+        }
+
+        .toc {
+            background: linear-gradient(to right, #f7fafc, #e8f5e9);
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 3px solid #667eea;
+        }
+
+            .toc h3 {
+                color: #667eea;
+                margin-top: 0;
+                border-bottom: 2px solid #667eea;
+                padding-bottom: 10px;
+                margin-bottom: 15px;
+            }
+
+            .toc ul {
+                list-style: none;
+                padding-left: 0;
+            }
+
+            .toc li {
+                padding: 8px 0;
+                padding-left: 25px;
+                position: relative;
+            }
+
+                .toc li:before {
+                    content: "▶";
+                    position: absolute;
+                    left: 0;
+                    color: #667eea;
+                }
+
+            .toc a {
+                color: #667eea;
+                text-decoration: none;
+                font-weight: 500;
+                font-size: 1.05em;
+            }
+
+                .toc a:hover {
+                    color: #764ba2;
+                    text-decoration: underline;
+                }
+
+        .button-demo {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            margin: 5px;
+            cursor: pointer;
+            border: none;
+            font-size: 0.95em;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .procedure {
+            background: #f8f9fa;
+            border-left: 5px solid #667eea;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .procedure-step {
+            margin: 15px 0;
+            padding-left: 30px;
+            position: relative;
+        }
+
+            .procedure-step:before {
+                content: "✓";
+                position: absolute;
+                left: 0;
+                color: #28a745;
+                font-weight: bold;
+                font-size: 1.3em;
+            }
+
+        .tips-box {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffe8a1 100%);
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+            .tips-box h4 {
+                color: #856404;
+                margin-top: 0;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+        kbd {
+            background: #2d2d2d;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .icon {
+            font-style: normal;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💳 支票帳戶管理系統</h1>
+            <p class="subtitle">操作手冊 - 完整指南</p>
+            <div class="version">
+                <strong>版本 1.0</strong> | NIBankECheck | 更新日期: 2026-01-10
+            </div>
+        </header>
+
+        <div class="meta">
+            <div class="meta-item">
+                <span class="meta-icon">👥</span>
+                <div>
+                    <span class="meta-label">適用人員</span>
+                    <span>行員、系統操作人員</span>
+                </div>
+            </div>
+            <div class="meta-item">
+                <span class="meta-icon">🎯</span>
+                <div>
+                    <span class="meta-label">系統功能</span>
+                    <span>支票帳戶 CRUD 管理</span>
+                </div>
+            </div>
+            <div class="meta-item">
+                <span class="meta-icon">🌐</span>
+                <div>
+                    <span class="meta-label">網址路徑</span>
+                    <span>/checkaccount</span>
+                </div>
+            </div>
+            <div class="meta-item">
+                <span class="meta-icon">⏱️</span>
+                <div>
+                    <span class="meta-label">預估學習時間</span>
+                    <span>15-20 分鐘</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- 目錄 -->
+            <div class="toc">
+                <h3>📑 目錄</h3>
+                <ul>
+                    <li><a href="#overview">1. 系統概述</a></li>
+                    <li><a href="#interface">2. 介面說明</a></li>
+                    <li><a href="#basic">3. 基本操作</a></li>
+                    <li><a href="#advanced">4. 進階功能</a></li>
+                    <li><a href="#search">5. 搜尋與篩選</a></li>
+                    <li><a href="#troubleshooting">6. 常見問題</a></li>
+                    <li><a href="#tips">7. 操作技巧</a></li>
+                </ul>
+            </div>
+
+            <!-- 1. 系統概述 -->
+            <h2 id="overview">
+                <span>📚</span> 1. 系統概述
+            </h2>
+
+            <div class="alert alert-info">
+                <span class="alert-icon">💡</span>
+                <div>
+                    <strong>什麼是支票帳戶管理系統？</strong>
+                    <p style="margin-top: 10px;">
+                        本系統用於管理銀行的<strong>支票帳戶資訊</strong>，包括發票人帳號、支票號碼管理、可用支票數量等。
+                        主要功能包括查詢、新增、修改、刪除支票帳戶，以及拉取支票號碼和增加支票數量。
+                    </p>
+                </div>
+            </div>
+
+            <h3>🎯 主要功能</h3>
+
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h4><span class="icon">📋</span> 帳戶查詢</h4>
+                    <p>快速查詢所有支票帳戶資訊，支援搜尋和篩選功能。</p>
+                </div>
+                <div class="feature-card">
+                    <h4><span class="icon">➕</span> 新增帳戶</h4>
+                    <p>建立新的支票帳戶，設定初始支票號碼和數量。</p>
+                </div>
+                <div class="feature-card">
+                    <h4><span class="icon">✏️</span> 修改資料</h4>
+                    <p>更新現有支票帳戶的資訊，包括支票前綴和數量。</p>
+                </div>
+                <div class="feature-card">
+                    <h4><span class="icon">📥</span> 拉取支票</h4>
+                    <p>從帳戶中拉取下一個可用的支票號碼並保留。</p>
+                </div>
+                <div class="feature-card">
+                    <h4><span class="icon">📈</span> 增加數量</h4>
+                    <p>為支票帳戶增加可用的支票數量。</p>
+                </div>
+                <div class="feature-card">
+                    <h4><span class="icon">🗑️</span> 刪除帳戶</h4>
+                    <p>移除不再使用的支票帳戶（需謹慎操作）。</p>
+                </div>
+            </div>
+
+            <h3>📊 資料欄位說明</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>欄位名稱</th>
+                        <th>說明</th>
+                        <th>範例</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>帳號 ID</strong></td>
+                        <td>系統自動產生的唯一識別碼</td>
+                        <td>1, 2, 3...</td>
+                    </tr>
+                    <tr>
+                        <td><strong>發票人帳號</strong></td>
+                        <td>支票帳戶的帳號（9 碼）</td>
+                        <td>000123456</td>
+                    </tr>
+                    <tr>
+                        <td><strong>支票號碼前綴</strong></td>
+                        <td>支票號碼的固定前綴</td>
+                        <td>AB、CD、XY</td>
+                    </tr>
+                    <tr>
+                        <td><strong>當前支票號碼</strong></td>
+                        <td>下一個可用的支票號碼</td>
+                        <td>00001、00125</td>
+                    </tr>
+                    <tr>
+                        <td><strong>可用支票數量</strong></td>
+                        <td>剩餘可用的支票張數</td>
+                        <td>25 張、100 張</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- 2. 介面說明 -->
+            <h2 id="interface">
+                <span>🖥️</span> 2. 介面說明
+            </h2>
+
+            <div class="screenshot-box">
+                <h4>系統主畫面</h4>
+                <div class="screenshot-placeholder">
+                    <div>
+                        📸 支票帳戶管理主畫面<br>
+                        <small style="font-size: 0.8em; opacity: 0.7;">（包含工具列、搜尋欄、資料表格）</small>
+                    </div>
+                </div>
+                <p style="margin-top: 15px; color: #666;">
+                    主畫面包含頁面標題、新增按鈕、搜尋框和資料表格
+                </p>
+            </div>
+
+            <h3>🧩 介面元件說明</h3>
+
+            <h4>① 頁面標題區</h4>
+            <div class="procedure">
+                <div class="procedure-step">
+                    <strong>標題:</strong> "支票帳戶管理" - 顯示當前功能模組
+                </div>
+                <div class="procedure-step">
+                    <strong>新增帳戶按鈕:</strong> <button class="button-demo btn-primary">➕ 新增帳戶</button> - 點擊可開啟新增帳戶表單
+                </div>
+            </div>
+
+            <h4>② 搜尋工具列</h4>
+            <div class="procedure">
+                <div class="procedure-step">
+                    <strong>搜尋框:</strong> 可輸入發票人帳號進行即時搜尋
+                </div>
+                <div class="procedure-step">
+                    <strong>清除按鈕:</strong> <button class="button-demo btn-warning">✕</button> - 清除搜尋條件
+                </div>
+                <div class="procedure-step">
+                    <strong>重新整理按鈕:</strong> <button class="button-demo btn-info">🔄 重新整理</button> - 重新載入最新資料
+                </div>
+                <div class="procedure-step">
+                    <strong>資料統計:</strong> 顯示總帳戶數量（例如: "總計: 15 個帳戶"）
+                </div>
+            </div>
+
+            <h4>③ 資料表格</h4>
+            <div class="procedure">
+                <div class="procedure-step">
+                    <strong>表格標題列:</strong> 顯示各欄位名稱（可點擊排序）
+                </div>
+                <div class="procedure-step">
+                    <strong>資料列:</strong> 顯示每個支票帳戶的詳細資訊
+                </div>
+                <div class="procedure-step">
+                    <strong>分頁控制:</strong> 每頁顯示 20 筆記錄，可切換頁面
+                </div>
+                <div class="procedure-step">
+                    <strong>操作按鈕列:</strong> 每列右側提供快速操作按鈕
+                </div>
+            </div>
+
+            <h4>④ 操作按鈕說明</h4>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">按鈕</th>
+                        <th style="width: 35%;">功能</th>
+                        <th style="width: 40%;">說明</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><button class="button-demo btn-info">👁️ 檢視</button></td>
+                        <td>檢視帳戶詳細資訊</td>
+                        <td>開啟詳細頁面，顯示完整資訊</td>
+                    </tr>
+                    <tr>
+                        <td><button class="button-demo btn-success">⬇️ 拉取</button></td>
+                        <td>拉取支票號碼</td>
+                        <td>取得下一個可用支票號碼</td>
+                    </tr>
+                    <tr>
+                        <td><button class="button-demo btn-primary">➕ 增加</button></td>
+                        <td>增加支票數量</td>
+                        <td>為帳戶增加可用支票張數</td>
+                    </tr>
+                    <tr>
+                        <td><button class="button-demo btn-warning">✏️ 編輯</button></td>
+                        <td>編輯帳戶資料</td>
+                        <td>修改帳戶的基本資訊</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="alert alert-warning">
+                <span class="alert-icon">⚠️</span>
+                <div>
+                    <strong>注意事項：</strong>
+                    <ul style="margin-top: 8px;">
+                        <li>當可用支票數量為 <strong>0</strong> 時，「拉取支票」按鈕會被<strong>停用</strong></li>
+                        <li>可用數量顯示顏色：<span class="badge badge-success">綠色 (>10)</span> <span class="badge badge-warning">黃色 (1-10)</span> <span class="badge badge-danger">紅色 (0)</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 3. 基本操作 -->
+            <h2 id="basic">
+                <span>📖</span> 3. 基本操作
+            </h2>
+
+            <h3>📋 操作 1: 查詢支票帳戶</h3>
+
+            <div class="step-box">
+                <h3>操作步驟</h3>
+                <div class="procedure-step">
+                    <strong>步驟 1:</strong> 進入系統後，點擊左側選單「支票帳戶管理」
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 2:</strong> 系統會自動載入所有支票帳戶資料
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 3:</strong> 瀏覽表格中的資料，查看各帳戶狀態
+                </div>
+            </div>
+
+            <div class="screenshot-box">
+                <div class="screenshot-placeholder">
+                    📸 查詢結果畫面
+                </div>
+            </div>
+
+            <h3>➕ 操作 2: 新增支票帳戶</h3>
+
+            <div class="step-box">
+                <h3>操作步驟</h3>
+                <div class="procedure-step">
+                    <strong>步驟 1:</strong> 點擊右上角 <button class="button-demo btn-primary">➕ 新增帳戶</button> 按鈕
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 2:</strong> 填寫表單資料
+                    <ul style="margin-top: 8px;">
+                        <li><strong>發票人帳號</strong>（必填）：9 碼帳號，例如: 000123456</li>
+                        <li><strong>支票號碼前綴</strong>（選填）：例如: AB、CD</li>
+                        <li><strong>當前支票號碼</strong>（必填）：起始號碼，例如: 00001</li>
+                        <li><strong>可用支票數量</strong>（必填）：初始數量，例如: 100</li>
+                    </ul>
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 3:</strong> 檢查輸入資料是否正確
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 4:</strong> 點擊「確認」按鈕儲存
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 5:</strong> 系統顯示成功訊息，自動返回列表頁面
+                </div>
+            </div>
+
+            <div class="alert alert-warning">
+                <span class="alert-icon">⚠️</span>
+                <div>
+                    <strong>輸入驗證規則：</strong>
+                    <ul style="margin-top: 8px;">
+                        <li>發票人帳號必須為 <strong>9 碼數字</strong></li>
+                        <li>當前支票號碼建議補零（例如: 00001 而非 1）</li>
+                        <li>可用數量必須為<strong>正整數</strong></li>
+                        <li>同一帳號不可重複建立</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3>✏️ 操作 3: 修改支票帳戶</h3>
+
+            <div class="step-box">
+                <h3>操作步驟</h3>
+                <div class="procedure-step">
+                    <strong>步驟 1:</strong> 在列表中找到要修改的帳戶
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 2:</strong> 點擊該列的 <button class="button-demo btn-warning">✏️ 編輯</button> 按鈕
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 3:</strong> 系統開啟編輯表單，顯示現有資料
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 4:</strong> 修改需要變更的欄位
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 5:</strong> 點擊「儲存」按鈕完成修改
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                <span class="alert-icon">💡</span>
+                <div>
+                    <strong>可修改的欄位：</strong>
+                    <ul style="margin-top: 8px;">
+                        <li>✅ 支票號碼前綴</li>
+                        <li>✅ 當前支票號碼</li>
+                        <li>✅ 可用支票數量</li>
+                        <li>❌ 發票人帳號（<strong>不可修改</strong>，僅新增時設定）</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3>👁️ 操作 4: 檢視帳戶詳細資訊</h3>
+
+            <div class="step-box">
+                <h3>操作步驟</h3>
+                <div class="procedure-step">
+                    <strong>步驟 1:</strong> 點擊 <button class="button-demo btn-info">👁️ 檢視</button> 按鈕
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 2:</strong> 系統開啟詳細資訊頁面
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 3:</strong> 查看完整的帳戶資訊和操作歷史
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 4:</strong> 可在此頁面直接執行「拉取支票」或「增加數量」操作
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 5:</strong> 點擊「返回」按鈕回到列表
+                </div>
+            </div>
+
+            <!-- 4. 進階功能 -->
+            <h2 id="advanced">
+                <span>🚀</span> 4. 進階功能
+            </h2>
+
+            <h3>📥 功能 A: 拉取支票號碼</h3>
+
+            <div class="alert alert-success">
+                <span class="alert-icon">🎯</span>
+                <div>
+                    <strong>功能說明：</strong>
+                    <p>從支票帳戶中拉取下一個可用的支票號碼，系統會自動保留該號碼並更新下一個可用號碼。</p>
+                </div>
+            </div>
+
+            <div class="step-box">
+                <h3>操作步驟</h3>
+                <div class="procedure-step">
+                    <strong>步驟 1:</strong> 在列表中找到要拉取支票的帳戶
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 2:</strong> 確認「可用數量」大於 0（數字顯示為綠色或黃色）
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 3:</strong> 點擊 <button class="button-demo btn-success">⬇️ 拉取支票</button> 按鈕
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 4:</strong> 系統顯示彈出訊息，顯示拉取的完整支票號碼
+                    <div style="background: white; padding: 12px; border-radius: 6px; margin-top: 10px; border: 2px solid #28a745;">
+                        <strong style="color: #28a745;">✓ 拉取成功</strong><br>
+                        支票號碼: <span class="badge badge-success">AB00125</span>
+                    </div>
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 5:</strong> 記錄或複製該支票號碼
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 6:</strong> 表格自動更新，顯示新的「當前支票號碼」和「可用數量」
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                <span class="alert-icon">💡</span>
+                <div>
+                    <strong>範例說明：</strong>
+                    <table style="margin-top: 10px; background: white;">
+                        <thead>
+                            <tr>
+                                <th>項目</th>
+                                <th>拉取前</th>
+                                <th>拉取後</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>當前支票號碼</td>
+                                <td><span class="badge badge-success">00125</span></td>
+                                <td><span class="badge badge-success">00126</span></td>
+                            </tr>
+                            <tr>
+                                <td>可用數量</td>
+                                <td><span class="badge badge-success">25 張</span></td>
+                                <td><span class="badge badge-success">24 張</span></td>
+                            </tr>
+                            <tr>
+                                <td>拉取的號碼</td>
+                                <td>-</td>
+                                <td><span class="badge badge-info">AB00125</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <h3>📈 功能 B: 增加支票數量</h3>
+
+            <div class="alert alert-success">
+                <span class="alert-icon">🎯</span>
+                <div>
+                    <strong>功能說明：</strong>
+                    <p>為支票帳戶增加可用的支票張數，通常在支票即將用完時執行此操作。</p>
+                </div>
+            </div>
+
+            <div class="step-box">
+                <h3>操作步驟</h3>
+                <div class="procedure-step">
+                    <strong>步驟 1:</strong> 點擊 <button class="button-demo btn-primary">➕ 增加數量</button> 按鈕
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 2:</strong> 系統開啟「增加支票數量」對話框
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 3:</strong> 對話框顯示
+                    <ul style="margin-top: 8px;">
+                        <li>帳號資訊</li>
+                        <li>當前可用數量</li>
+                        <li>增加數量輸入框（預設 10 張）</li>
+                    </ul>
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 4:</strong> 在輸入框中輸入要增加的數量（1-1000 張）
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 5:</strong> 點擊「確認」按鈕
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 6:</strong> 系統顯示成功訊息
+                    <div style="background: white; padding: 12px; border-radius: 6px; margin-top: 10px; border: 2px solid #28a745;">
+                        <strong style="color: #28a745;">✓ 新增成功</strong><br>
+                        已新增 50 張支票到帳戶 000123456
+                    </div>
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 7:</strong> 表格自動更新，顯示新的可用數量
+                </div>
+            </div>
+
+            <div class="screenshot-box">
+                <h4>增加支票數量對話框</h4>
+                <div class="screenshot-placeholder">
+                    <div>
+                        📸 增加數量對話框<br>
+                        <small style="font-size: 0.8em; opacity: 0.7;">
+                            （顯示帳號、當前數量、輸入框、確認/取消按鈕）
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-warning">
+                <span class="alert-icon">⚠️</span>
+                <div>
+                    <strong>注意事項：</strong>
+                    <ul style="margin-top: 8px;">
+                        <li>增加數量必須為 <strong>1-1000</strong> 之間的正整數</li>
+                        <li>建議根據實際需求增加，避免過多閒置</li>
+                        <li>增加後的總數量會立即更新到系統</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 5. 搜尋與篩選 -->
+            <h2 id="search">
+                <span>🔍</span> 5. 搜尋與篩選功能
+            </h2>
+
+            <h3>🔎 功能 A: 即時搜尋</h3>
+
+            <div class="step-box">
+                <h3>操作步驟</h3>
+                <div class="procedure-step">
+                    <strong>步驟 1:</strong> 在搜尋框中輸入發票人帳號（部分或完整）
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 2:</strong> 系統會即時過濾顯示符合條件的帳戶
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 3:</strong> 搜尋框右側顯示符合的帳戶數量
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 4:</strong> 點擊 <button class="button-demo btn-warning">✕</button> 按鈕清除搜尋條件
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                <span class="alert-icon">💡</span>
+                <div>
+                    <strong>搜尋提示：</strong>
+                    <ul style="margin-top: 8px;">
+                        <li>搜尋不區分大小寫</li>
+                        <li>可搜尋帳號的任何部分（例如輸入 "123" 可找到 "000123456"）</li>
+                        <li>搜尋結果會即時更新，無需按 Enter 鍵</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3>📊 功能 B: 排序功能</h3>
+
+            <div class="step-box">
+                <h3>操作步驟</h3>
+                <div class="procedure-step">
+                    <strong>步驟 1:</strong> 點擊表格標題列的任一欄位名稱
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 2:</strong> 資料會按該欄位<strong>升序</strong>排列
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 3:</strong> 再次點擊同一欄位，切換為<strong>降序</strong>排列
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 4:</strong> 第三次點擊會恢復原始順序
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>可排序欄位</th>
+                        <th>排序方式</th>
+                        <th>用途</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>帳號 ID</td>
+                        <td>數字大小</td>
+                        <td>按建立順序排序</td>
+                    </tr>
+                    <tr>
+                        <td>發票人帳號</td>
+                        <td>字母順序</td>
+                        <td>按帳號排序</td>
+                    </tr>
+                    <tr>
+                        <td>當前支票號碼</td>
+                        <td>字母+數字</td>
+                        <td>查看使用進度</td>
+                    </tr>
+                    <tr>
+                        <td>可用數量</td>
+                        <td>數字大小</td>
+                        <td>找出即將用完的帳戶</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>🔽 功能 C: 篩選功能</h3>
+
+            <div class="step-box">
+                <h3>操作步驟</h3>
+                <div class="procedure-step">
+                    <strong>步驟 1:</strong> 點擊表格標題列的篩選圖示（漏斗圖示）
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 2:</strong> 開啟篩選選單
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 3:</strong> 設定篩選條件
+                    <ul style="margin-top: 8px;">
+                        <li><strong>等於</strong> - 精確匹配</li>
+                        <li><strong>不等於</strong> - 排除特定值</li>
+                        <li><strong>包含</strong> - 部分匹配</li>
+                        <li><strong>大於/小於</strong> - 數值比較（適用於數量欄位）</li>
+                    </ul>
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 4:</strong> 點擊「篩選」按鈕套用條件
+                </div>
+                <div class="procedure-step">
+                    <strong>步驟 5:</strong> 點擊「清除」取消篩選
+                </div>
+            </div>
+
+            <div class="tips-box">
+                <h4><span class="icon">💡</span> 實用篩選技巧</h4>
+                <ul style="padding-left: 25px;">
+                    <li><strong>找出即將用完的帳戶：</strong>可用數量 ≤ 10</li>
+                    <li><strong>找出已用完的帳戶：</strong>可用數量 = 0</li>
+                    <li><strong>找出特定前綴的支票：</strong>支票號碼前綴包含 "AB"</li>
+                </ul>
+            </div>
+
+            <!-- 6. 常見問題 -->
+            <h2 id="troubleshooting">
+                <span>❓</span> 6. 常見問題與解決方案
+            </h2>
+
+            <h3>問題 1: 拉取支票按鈕無法點擊</h3>
+
+            <div class="alert alert-danger">
+                <span class="alert-icon">🚫</span>
+                <div>
+                    <strong>症狀：</strong> 「拉取支票」按鈕顯示為灰色且無法點擊
+                </div>
+            </div>
+
+            <div class="procedure">
+                <h4>可能原因與解決方案：</h4>
+                <div class="procedure-step">
+                    <strong>原因 1:</strong> 可用支票數量為 0<br>
+                    <strong>解決:</strong> 先執行「增加支票數量」操作，補充支票後再拉取
+                </div>
+                <div class="procedure-step">
+                    <strong>原因 2:</strong> 帳戶狀態異常<br>
+                    <strong>解決:</strong> 點擊「重新整理」按鈕，重新載入資料
+                </div>
+                <div class="procedure-step">
+                    <strong>原因 3:</strong> 系統權限不足<br>
+                    <strong>解決:</strong> 聯絡系統管理員確認權限設定
+                </div>
+            </div>
+
+            <h3>問題 2: 搜尋找不到帳戶</h3>
+
+            <div class="alert alert-warning">
+                <span class="alert-icon">⚠️</span>
+                <div>
+                    <strong>症狀：</strong> 輸入帳號後顯示「找不到符合的帳戶」
+                </div>
+            </div>
+
+            <div class="procedure">
+                <h4>檢查步驟：</h4>
+                <div class="procedure-step">
+                    確認輸入的帳號是否正確（9 碼數字）
+                </div>
+                <div class="procedure-step">
+                    點擊清除按鈕 <button class="button-demo btn-warning">✕</button>，查看是否有該帳戶
+                </div>
+                <div class="procedure-step">
+                    確認是否有套用其他篩選條件（檢查篩選選單）
+                </div>
+                <div class="procedure-step">
+                    該帳戶可能尚未建立，需先執行「新增帳戶」操作
+                </div>
+            </div>
+
+            <h3>問題 3: 增加數量後沒有立即更新</h3>
+
+            <div class="alert alert-info">
+                <span class="alert-icon">💡</span>
+                <div>
+                    <strong>解決方案：</strong>
+                    <ul style="margin-top: 8px;">
+                        <li>點擊 <button class="button-demo btn-info">🔄 重新整理</button> 按鈕</li>
+                        <li>或按下鍵盤 <kbd>F5</kbd> 鍵重新載入頁面</li>
+                        <li>如仍未更新，請聯絡系統管理員</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3>問題 4: 顯示「系統錯誤」訊息</h3>
+
+            <div class="alert alert-danger">
+                <span class="alert-icon">🚫</span>
+                <div>
+                    <strong>緊急處理步驟：</strong>
+                    <div class="procedure-step" style="margin-top: 10px;">
+                        <strong>1.</strong> 記錄錯誤訊息的完整內容
+                    </div>
+                    <div class="procedure-step">
+                        <strong>2.</strong> 記錄執行的操作（新增/修改/拉取等）
+                    </div>
+                    <div class="procedure-step">
+                        <strong>3.</strong> 記錄相關的帳號資訊
+                    </div>
+                    <div class="procedure-step">
+                        <strong>4.</strong> 重新整理頁面後再試一次
+                    </div>
+                    <div class="procedure-step">
+                        <strong>5.</strong> 如持續發生，立即聯絡 IT 支援團隊
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. 操作技巧 -->
+            <h2 id="tips">
+                <span>⭐</span> 7. 操作技巧與最佳實踐
+            </h2>
+
+            <h3>💡 效率提升技巧</h3>
+
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h4><span class="icon">⌨️</span> 鍵盤快捷鍵</h4>
+                    <ul style="padding-left: 20px; margin-top: 10px;">
+                        <li><kbd>F5</kbd> - 重新整理頁面</li>
+                        <li><kbd>Ctrl</kbd> + <kbd>F</kbd> - 瀏覽器搜尋</li>
+                        <li><kbd>Tab</kbd> - 在表單欄位間移動</li>
+                    </ul>
+                </div>
+                <div class="feature-card">
+                    <h4><span class="icon">🎯</span> 快速定位</h4>
+                    <p>使用搜尋功能快速找到特定帳戶，無需翻頁</p>
+                </div>
+                <div class="feature-card">
+                    <h4><span class="icon">📊</span> 排序應用</h4>
+                    <p>依「可用數量」排序，優先處理即將用完的帳戶</p>
+                </div>
+                <div class="feature-card">
+                    <h4><span class="icon">🔄</span> 定期檢查</h4>
+                    <p>建議每日檢查可用數量，確保不會出現無支票可用的情況</p>
+                </div>
+            </div>
+
+            <h3>✅ 操作檢查清單</h3>
+
+            <div class="checklist" style="background: #e8f5e9; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <h4 style="color: #28a745; margin-bottom: 15px;">每日例行檢查</h4>
+                <ul style="list-style: none; padding: 0;">
+                    <li style="padding: 8px 0; position: relative; padding-left: 30px;">
+                        <span style="position: absolute; left: 0; color: #28a745; font-size: 1.2em;">☐</span>
+                        檢查可用數量 ≤ 10 的帳戶
+                    </li>
+                    <li style="padding: 8px 0; position: relative; padding-left: 30px;">
+                        <span style="position: absolute; left: 0; color: #28a745; font-size: 1.2em;">☐</span>
+                        為即將用完的帳戶增加支票數量
+                    </li>
+                    <li style="padding: 8px 0; position: relative; padding-left: 30px;">
+                        <span style="position: absolute; left: 0; color: #28a745; font-size: 1.2em;">☐</span>
+                        記錄當日拉取的支票號碼
+                    </li>
+                    <li style="padding: 8px 0; position: relative; padding-left: 30px;">
+                        <span style="position: absolute; left: 0; color: #28a745; font-size: 1.2em;">☐</span>
+                        確認新增的帳戶資料正確
+                    </li>
+                </ul>
+            </div>
+
+            <h3>🛡️ 安全注意事項</h3>
+
+            <div class="alert alert-warning">
+                <span class="alert-icon">⚠️</span>
+                <div>
+                    <strong>重要提醒：</strong>
+                    <ul style="margin-top: 10px;">
+                        <li>拉取支票號碼後請<strong>立即記錄</strong>，該號碼已被保留無法再次拉取</li>
+                        <li>刪除帳戶前請<strong>再次確認</strong>，刪除後無法復原</li>
+                        <li>修改支票號碼時需<strong>謹慎操作</strong>，避免號碼重複或跳號</li>
+                        <li>增加數量時請根據<strong>實際需求</strong>，避免浪費資源</li>
+                        <li>發現異常時應<strong>立即回報</strong>，不可自行修正系統資料</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3>📞 技術支援</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>支援類型</th>
+                        <th>聯絡方式</th>
+                        <th>服務時間</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>緊急問題</strong></td>
+                        <td>📞 分機: 1234<br>📧 Email: support@bank.com</td>
+                        <td>24/7 全天候</td>
+                    </tr>
+                    <tr>
+                        <td><strong>一般諮詢</strong></td>
+                        <td>📞 分機: 5678<br>💬 內部通訊軟體</td>
+                        <td>週一至週五 9:00-18:00</td>
+                    </tr>
+                    <tr>
+                        <td><strong>系統維護</strong></td>
+                        <td>📧 Email: it@bank.com</td>
+                        <td>週一至週五 9:00-17:00</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="alert alert-success">
+                <span class="alert-icon">🎉</span>
+                <div>
+                    <strong>恭喜！您已完成操作手冊的學習</strong>
+                    <p style="margin-top: 10px;">
+                        現在您可以開始使用支票帳戶管理系統了。如有任何問題，請隨時參考本手冊或聯絡技術支援團隊。
+                    </p>
+                    <p style="margin-top: 8px;">
+                        建議將本手冊加入<strong>書籤</strong>或<strong>列印</strong>備用，方便隨時查閱。
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p><strong>💳 支票帳戶管理系統 - 操作手冊</strong></p>
+            <p>NIBankECheck 電子支票系統 | .NET 9.0</p>
+            <p style="margin-top: 20px; opacity: 0.9;">
+                手冊版本: 1.0 | 發布日期: 2026-01-10<br>
+                適用系統版本: NIBankECheck v1.0+
+            </p>
+            <p style="margin-top: 15px; font-size: 0.9em;">
+                © 2026 NIBankECheck - 保留所有權利<br>
+                本手冊內容僅供內部使用，未經授權不得外傳
+            </p>
+        </footer>
+    </div>
+</body>
+</html>

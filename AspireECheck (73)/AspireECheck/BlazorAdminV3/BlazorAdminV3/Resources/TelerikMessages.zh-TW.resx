@@ -1,0 +1,904 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Aggregate_Average" xml:space="preserve">
+    <value>平均</value>
+  </data>
+  <data name="Aggregate_Count" xml:space="preserve">
+    <value>計次</value>
+  </data>
+  <data name="Aggregate_Max" xml:space="preserve">
+    <value>最大值</value>
+  </data>
+  <data name="Aggregate_Min" xml:space="preserve">
+    <value>最小值</value>
+  </data>
+  <data name="Aggregate_Sum" xml:space="preserve">
+    <value>求和</value>
+  </data>
+  <data name="AutoComplete_Clear" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="AutoComplete_NoData" xml:space="preserve">
+    <value>無數據</value>
+  </data>
+  <data name="Calendar_Choose_Decade" xml:space="preserve">
+    <value>按十年選擇</value>
+  </data>
+  <data name="Calendar_Choose_Month" xml:space="preserve">
+    <value>按月選擇</value>
+  </data>
+  <data name="Calendar_Choose_Year" xml:space="preserve">
+    <value>按年選擇</value>
+  </data>
+  <data name="Calendar_GoToNext" xml:space="preserve">
+    <value>跳到下個週期</value>
+  </data>
+  <data name="Calendar_GoToPrevious" xml:space="preserve">
+    <value>跳到上個週期</value>
+  </data>
+  <data name="Calendar_Today" xml:space="preserve">
+    <value>今日</value>
+  </data>
+  <data name="ColumnMenu_Apply" xml:space="preserve">
+    <value>應用</value>
+  </data>
+  <data name="ColumnMenu_ColumnMenu" xml:space="preserve">
+    <value>列選單</value>
+  </data>
+  <data name="ColumnMenu_Columns" xml:space="preserve">
+    <value>列</value>
+  </data>
+  <data name="ColumnMenu_Lock" xml:space="preserve">
+    <value>鎖定</value>
+  </data>
+  <data name="ColumnMenu_Reset" xml:space="preserve">
+    <value>重置</value>
+  </data>
+  <data name="ColumnMenu_SortAscending" xml:space="preserve">
+    <value>升序</value>
+  </data>
+  <data name="ColumnMenu_SortDescending" xml:space="preserve">
+    <value>降序</value>
+  </data>
+  <data name="ColumnMenu_Unlock" xml:space="preserve">
+    <value>解鎖</value>
+  </data>
+  <data name="ComboBox_Clear" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="ComboBox_NoData" xml:space="preserve">
+    <value>無數據</value>
+  </data>
+  <data name="DateInput_ParsingErrorMessage" xml:space="preserve">
+    <value>無法解析日期格式，請輸入正確的日期格式。</value>
+  </data>
+  <data name="DateInput_ValidationErrorMessage" xml:space="preserve">
+    <value>日期無效。</value>
+  </data>
+  <data name="DateRangePicker_End" xml:space="preserve">
+    <value>结束日期</value>
+  </data>
+  <data name="DateRangePicker_Start" xml:space="preserve">
+    <value>開始日期</value>
+  </data>
+  <data name="DateTimePicker_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="DateTimePicker_Date" xml:space="preserve">
+    <value>日期</value>
+  </data>
+  <data name="DateTimePicker_Set" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="DateTimePicker_Time" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="Dialog_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Dialog_Ok" xml:space="preserve">
+    <value>確定</value>
+  </data>
+  <data name="DropDownList_NoData" xml:space="preserve">
+    <value>無數據</value>
+  </data>
+  <data name="Editor_AddRowBelow" xml:space="preserve">
+    <value>在下方插入行</value>
+  </data>
+  <data name="Editor_AlignCenter" xml:space="preserve">
+    <value>居中</value>
+  </data>
+  <data name="Editor_AlignJustify" xml:space="preserve">
+    <value>兩端對齊</value>
+  </data>
+  <data name="Editor_AlignLeft" xml:space="preserve">
+    <value>左對齊</value>
+  </data>
+  <data name="Editor_AlignRight" xml:space="preserve">
+    <value>右對齊</value>
+  </data>
+  <data name="Editor_BackColor" xml:space="preserve">
+    <value>背景色</value>
+  </data>
+  <data name="Editor_Bold" xml:space="preserve">
+    <value>加粗</value>
+  </data>
+  <data name="Editor_CreateLink" xml:space="preserve">
+    <value>插入超連結</value>
+  </data>
+  <data name="Editor_CreateTable" xml:space="preserve">
+    <value>建立表格</value>
+  </data>
+  <data name="Editor_DeleteColumn" xml:space="preserve">
+    <value>刪除列</value>
+  </data>
+  <data name="Editor_DeleteRow" xml:space="preserve">
+    <value>刪除行</value>
+  </data>
+  <data name="Editor_DialogCancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Editor_DialogInsert" xml:space="preserve">
+    <value>插入</value>
+  </data>
+  <data name="Editor_DialogUpdate" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Editor_FontFamily" xml:space="preserve">
+    <value>字體</value>
+  </data>
+  <data name="Editor_FontSize" xml:space="preserve">
+    <value>字號</value>
+  </data>
+  <data name="Editor_ForeColor" xml:space="preserve">
+    <value>字體顏色</value>
+  </data>
+  <data name="Editor_Format" xml:space="preserve">
+    <value>格式</value>
+  </data>
+  <data name="Editor_ImageAltText" xml:space="preserve">
+    <value>說明文：</value>
+  </data>
+  <data name="Editor_ImageHeight" xml:space="preserve">
+    <value>高度：</value>
+  </data>
+  <data name="Editor_ImageWebAddress" xml:space="preserve">
+    <value>Web地址：</value>
+  </data>
+  <data name="Editor_ImageWidth" xml:space="preserve">
+    <value>寬度：</value>
+  </data>
+  <data name="Editor_Indent" xml:space="preserve">
+    <value>增加縮排</value>
+  </data>
+  <data name="Editor_InsertFile" xml:space="preserve">
+    <value>插入文件</value>
+  </data>
+  <data name="Editor_InsertHtml" xml:space="preserve">
+    <value>插入HTML</value>
+  </data>
+  <data name="Editor_InsertImage" xml:space="preserve">
+    <value>插入圖片</value>
+  </data>
+  <data name="Editor_InsertOrderedList" xml:space="preserve">
+    <value>插入編號</value>
+  </data>
+  <data name="Editor_InsertUnorderedList" xml:space="preserve">
+    <value>插入項目符號</value>
+  </data>
+  <data name="Editor_Italic" xml:space="preserve">
+    <value>倾斜</value>
+  </data>
+  <data name="Editor_LinkOpenNewWindow" xml:space="preserve">
+    <value>在新窗口打开链接</value>
+  </data>
+  <data name="Editor_LinkText" xml:space="preserve">
+    <value>文本</value>
+  </data>
+  <data name="Editor_LinkTitle" xml:space="preserve">
+    <value>標題：</value>
+  </data>
+  <data name="Editor_LinkWebAddress" xml:space="preserve">
+    <value>Web地址：</value>
+  </data>
+  <data name="Editor_Outdent" xml:space="preserve">
+    <value>減少縮排</value>
+  </data>
+  <data name="Editor_Redo" xml:space="preserve">
+    <value>重複</value>
+  </data>
+  <data name="Editor_Strikethrough" xml:space="preserve">
+    <value>刪除線</value>
+  </data>
+  <data name="Editor_Subscript" xml:space="preserve">
+    <value>下標</value>
+  </data>
+  <data name="Editor_Superscript" xml:space="preserve">
+    <value>上標</value>
+  </data>
+  <data name="Editor_Underline" xml:space="preserve">
+    <value>底線</value>
+  </data>
+  <data name="Editor_Undo" xml:space="preserve">
+    <value>撤銷</value>
+  </data>
+  <data name="Editor_Unlink" xml:space="preserve">
+    <value>刪除超連結</value>
+  </data>
+  <data name="Filter_All" xml:space="preserve">
+    <value>(全部)</value>
+  </data>
+  <data name="Filter_And" xml:space="preserve">
+    <value>並且</value>
+  </data>
+  <data name="Filter_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Filter_Clear" xml:space="preserve">
+    <value>取消篩選</value>
+  </data>
+  <data name="Filter_DateIsEqualTo" xml:space="preserve">
+    <value>等於</value>
+  </data>
+  <data name="Filter_DateIsGreaterThan" xml:space="preserve">
+    <value>大於</value>
+  </data>
+  <data name="Filter_DateIsGreaterThanOrEqualTo" xml:space="preserve">
+    <value>大於或等於</value>
+  </data>
+  <data name="Filter_DateIsLessThan" xml:space="preserve">
+    <value>小於</value>
+  </data>
+  <data name="Filter_DateIsLessThanOrEqualTo" xml:space="preserve">
+    <value>小於或等於</value>
+  </data>
+  <data name="Filter_DateIsNotEqualTo" xml:space="preserve">
+    <value>不等於</value>
+  </data>
+  <data name="Filter_DateIsNotNull" xml:space="preserve">
+    <value>不為空</value>
+  </data>
+  <data name="Filter_DateIsNull" xml:space="preserve">
+    <value>為空</value>
+  </data>
+  <data name="Filter_EnumIsEqualTo" xml:space="preserve">
+    <value>等於</value>
+  </data>
+  <data name="Filter_EnumIsNotEqualTo" xml:space="preserve">
+    <value>不等於</value>
+  </data>
+  <data name="Filter_EnumIsNotNull" xml:space="preserve">
+    <value>不為空</value>
+  </data>
+  <data name="Filter_EnumIsNull" xml:space="preserve">
+    <value>為空</value>
+  </data>
+  <data name="Filter_Filter" xml:space="preserve">
+    <value>篩選</value>
+  </data>
+  <data name="Filter_IsFalse" xml:space="preserve">
+    <value>為假</value>
+  </data>
+  <data name="Filter_IsTrue" xml:space="preserve">
+    <value>為真</value>
+  </data>
+  <data name="Filter_NoData" xml:space="preserve">
+    <value>無數據</value>
+  </data>
+  <data name="Filter_NumberIsEqualTo" xml:space="preserve">
+    <value>等於</value>
+  </data>
+  <data name="Filter_NumberIsGreaterThan" xml:space="preserve">
+    <value>大於</value>
+  </data>
+  <data name="Filter_NumberIsGreaterThanOrEqualTo" xml:space="preserve">
+    <value>大於或等於</value>
+  </data>
+  <data name="Filter_NumberIsLessThan" xml:space="preserve">
+    <value>小於</value>
+  </data>
+  <data name="Filter_NumberIsLessThanOrEqualTo" xml:space="preserve">
+    <value>小於或等於</value>
+  </data>
+  <data name="Filter_NumberIsNotEqualTo" xml:space="preserve">
+    <value>不等於</value>
+  </data>
+  <data name="Filter_NumberIsNotNull" xml:space="preserve">
+    <value>不為空</value>
+  </data>
+  <data name="Filter_NumberIsNull" xml:space="preserve">
+    <value>為空</value>
+  </data>
+  <data name="Filter_Or" xml:space="preserve">
+    <value>或者</value>
+  </data>
+  <data name="Filter_Search" xml:space="preserve">
+    <value>差少</value>
+  </data>
+  <data name="Filter_SelectAll" xml:space="preserve">
+    <value>全选</value>
+  </data>
+  <data name="Filter_SelectValue" xml:space="preserve">
+    <value>-選擇值-</value>
+  </data>
+  <data name="Filter_StringContains" xml:space="preserve">
+    <value>包含</value>
+  </data>
+  <data name="Filter_StringDoesNotContain" xml:space="preserve">
+    <value>不包含</value>
+  </data>
+  <data name="Filter_StringEndsWith" xml:space="preserve">
+    <value>结束於</value>
+  </data>
+  <data name="Filter_StringIsEmpty" xml:space="preserve">
+    <value>空白內容</value>
+  </data>
+  <data name="Filter_StringIsEqualTo" xml:space="preserve">
+    <value>等於</value>
+  </data>
+  <data name="Filter_StringIsNotEmpty" xml:space="preserve">
+    <value>有內容</value>
+  </data>
+  <data name="Filter_StringIsNotEqualTo" xml:space="preserve">
+    <value>不等於</value>
+  </data>
+  <data name="Filter_StringIsNotNull" xml:space="preserve">
+    <value>不為空</value>
+  </data>
+  <data name="Filter_StringIsNotNullOrEmpty" xml:space="preserve">
+    <value>不為空或空白內容</value>
+  </data>
+  <data name="Filter_StringIsNull" xml:space="preserve">
+    <value>為空</value>
+  </data>
+  <data name="Filter_StringIsNullOrEmpty" xml:space="preserve">
+    <value>為空或無內容</value>
+  </data>
+  <data name="Filter_StringStartsWith" xml:space="preserve">
+    <value>開始於</value>
+  </data>
+  <data name="Form_Clear" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="Form_Submit" xml:space="preserve">
+    <value>提交</value>
+  </data>
+  <data name="Grid_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Grid_CancelDelete" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <assembly alias="System.Windows.Forms" name="System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
+  <data name="Grid_ConfirmDeleteTitle" type="System.Resources.ResXNullRef, System.Windows.Forms">
+    <value />
+  </data>
+  <data name="Grid_Create" xml:space="preserve">
+    <value>新記錄</value>
+  </data>
+  <data name="Grid_Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Grid_DragItems" xml:space="preserve">
+    <value>選取項</value>
+  </data>
+  <data name="Grid_Edit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
+  <data name="Grid_NoRecords" xml:space="preserve">
+    <value>沒有可用的記錄。</value>
+  </data>
+  <data name="Grid_Search" xml:space="preserve">
+    <value>尋找...。</value>
+  </data>
+  <data name="Grid_SortAscending" xml:space="preserve">
+    <value>升序</value>
+  </data>
+  <data name="Grid_SortDescending" xml:space="preserve">
+    <value>降序</value>
+  </data>
+  <data name="Grid_SortedAscending" xml:space="preserve">
+    <value>升序排列</value>
+  </data>
+  <data name="Grid_SortedDescending" xml:space="preserve">
+    <value>降序排列</value>
+  </data>
+  <data name="Grid_Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Group_Empty" xml:space="preserve">
+    <value>將列標題拖曳到此處以按該列分組</value>
+  </data>
+  <data name="MultiSelect_Clear" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="MultiSelect_NoData" xml:space="preserve">
+    <value>無數據</value>
+  </data>
+  <data name="NumericTextBox_DecreaseValue" xml:space="preserve">
+    <value>減少</value>
+  </data>
+  <data name="NumericTextBox_IncreaseValue" xml:space="preserve">
+    <value>增加</value>
+  </data>
+  <data name="Pager_Display" xml:space="preserve">
+    <value>顯示条目 {0} - {1}, 共 {2} 项</value>
+  </data>
+  <data name="Pager_Empty" xml:space="preserve">
+    <value>无项目</value>
+  </data>
+  <data name="Pager_First" xml:space="preserve">
+    <value>首页</value>
+  </data>
+  <data name="Pager_ItemsPerPage" xml:space="preserve">
+    <value>项每页</value>
+  </data>
+  <data name="Pager_Last" xml:space="preserve">
+    <value>末页</value>
+  </data>
+  <data name="Pager_MorePages" xml:space="preserve">
+    <value>更多页码</value>
+  </data>
+  <data name="Pager_Next" xml:space="preserve">
+    <value>下一页</value>
+  </data>
+  <data name="Pager_Of" xml:space="preserve">
+    <value>共 {0} </value>
+  </data>
+  <data name="Pager_Page" xml:space="preserve">
+    <value>页</value>
+  </data>
+  <data name="Pager_Previous" xml:space="preserve">
+    <value>上一页</value>
+  </data>
+  <data name="Pager_Refresh" xml:space="preserve">
+    <value>刷新</value>
+  </data>
+  <data name="Scheduler_AllDay" xml:space="preserve">
+    <value>全天</value>
+  </data>
+  <data name="Scheduler_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Scheduler_Day" xml:space="preserve">
+    <value>天</value>
+  </data>
+  <data name="Scheduler_Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Scheduler_Editor_Description" xml:space="preserve">
+    <value>说明</value>
+  </data>
+  <data name="Scheduler_Editor_EditorTitle" xml:space="preserve">
+    <value>事件</value>
+  </data>
+  <data name="Scheduler_Editor_End" xml:space="preserve">
+    <value>结束時間</value>
+  </data>
+  <data name="Scheduler_Editor_EndTimeRequiredValidationMessage" xml:space="preserve">
+    <value>结束時間必填。</value>
+  </data>
+  <data name="Scheduler_Editor_EndTimeValueValidationMessage" xml:space="preserve">
+    <value>结束時間必须晚于开始時間。</value>
+  </data>
+  <data name="Scheduler_Editor_IsAllDay" xml:space="preserve">
+    <value>全天事件</value>
+  </data>
+  <data name="Scheduler_Editor_Repeat" xml:space="preserve">
+    <value>重复</value>
+  </data>
+  <data name="Scheduler_Editor_Start" xml:space="preserve">
+    <value>开始時間</value>
+  </data>
+  <data name="Scheduler_Editor_StartTimeRequiredValidationMessage" xml:space="preserve">
+    <value>开始時間必填。</value>
+  </data>
+  <data name="Scheduler_Editor_StartTimeValueValidationMessage" xml:space="preserve">
+    <value>开始時間必须早于结束時間。</value>
+  </data>
+  <data name="Scheduler_Editor_Title" xml:space="preserve">
+    <value>標題</value>
+  </data>
+  <data name="Scheduler_Editor_TitleRequiredValidationMessage" xml:space="preserve">
+    <value>標題必填。</value>
+  </data>
+  <data name="Scheduler_Month" xml:space="preserve">
+    <value>月</value>
+  </data>
+  <data name="Scheduler_MultiDay" xml:space="preserve">
+    <value>多天</value>
+  </data>
+  <data name="Scheduler_Next" xml:space="preserve">
+    <value>下一项</value>
+  </data>
+  <data name="Scheduler_Previous" xml:space="preserve">
+    <value>上一项</value>
+  </data>
+  <data name="Scheduler_Recurrence_DeleteRecurring" xml:space="preserve">
+    <value>您是要刪除此事件还是要刪除整个系列？</value>
+  </data>
+  <data name="Scheduler_Recurrence_DeleteWindowOccurrence" xml:space="preserve">
+    <value>刪除当前</value>
+  </data>
+  <data name="Scheduler_Recurrence_DeleteWindowSeries" xml:space="preserve">
+    <value>全部刪除</value>
+  </data>
+  <data name="Scheduler_Recurrence_DeleteWindowTitle" xml:space="preserve">
+    <value>刪除约会</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Daily_Interval" xml:space="preserve">
+    <value> 天</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Daily_RepeatEvery" xml:space="preserve">
+    <value>重复每</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_End_After" xml:space="preserve">
+    <value>结束于 </value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_End_Label" xml:space="preserve">
+    <value>结束条件</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_End_Never" xml:space="preserve">
+    <value>从不结束</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_End_Occurrence" xml:space="preserve">
+    <value>次事件之后</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_End_On" xml:space="preserve">
+    <value>在 </value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Frequencies_Daily" xml:space="preserve">
+    <value>按天</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Frequencies_Monthly" xml:space="preserve">
+    <value>按月</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Frequencies_Never" xml:space="preserve">
+    <value>不重复</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Frequencies_Weekly" xml:space="preserve">
+    <value>安周</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Frequencies_Yearly" xml:space="preserve">
+    <value>按年</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Monthly_Day" xml:space="preserve">
+    <value>日期为</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Monthly_Interval" xml:space="preserve">
+    <value>个月</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Monthly_RepeatEvery" xml:space="preserve">
+    <value>重复每</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Monthly_RepeatOn" xml:space="preserve">
+    <value>重复于</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_OffsetPositions_First" xml:space="preserve">
+    <value>第一</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_OffsetPositions_Fourth" xml:space="preserve">
+    <value>第四</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_OffsetPositions_Last" xml:space="preserve">
+    <value>最后一</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_OffsetPositions_Second" xml:space="preserve">
+    <value>第二</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_OffsetPositions_Third" xml:space="preserve">
+    <value>第三</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Weekdays_Day" xml:space="preserve">
+    <value>天</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Weekdays_Weekday" xml:space="preserve">
+    <value>个工作日</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Weekdays_Weekend" xml:space="preserve">
+    <value>个周末</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Weekly_Interval" xml:space="preserve">
+    <value>周</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Weekly_RepeatEvery" xml:space="preserve">
+    <value>重复每</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Weekly_RepeatOn" xml:space="preserve">
+    <value>重复于</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Yearly_Interval" xml:space="preserve">
+    <value>年</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Yearly_Of" xml:space="preserve">
+    <value>在</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Yearly_RepeatEvery" xml:space="preserve">
+    <value>重复每</value>
+  </data>
+  <data name="Scheduler_Recurrence_Editor_Yearly_RepeatOn" xml:space="preserve">
+    <value>重复于</value>
+  </data>
+  <data name="Scheduler_Recurrence_EditRecurring" xml:space="preserve">
+    <value>您只想編輯此事件还是整个系列？</value>
+  </data>
+  <data name="Scheduler_Recurrence_EditWindowOccurrence" xml:space="preserve">
+    <value>編輯事件</value>
+  </data>
+  <data name="Scheduler_Recurrence_EditWindowSeries" xml:space="preserve">
+    <value>編輯系列</value>
+  </data>
+  <data name="Scheduler_Recurrence_EditWindowTitle" xml:space="preserve">
+    <value>編輯约会</value>
+  </data>
+  <data name="Scheduler_Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Scheduler_ShowFullDay" xml:space="preserve">
+    <value>顯示全天</value>
+  </data>
+  <data name="Scheduler_ShowWorkDay" xml:space="preserve">
+    <value>顯示工作時間</value>
+  </data>
+  <data name="Scheduler_Today" xml:space="preserve">
+    <value>今日</value>
+  </data>
+  <data name="Scheduler_Week" xml:space="preserve">
+    <value>周</value>
+  </data>
+  <data name="Slider_Decrease" xml:space="preserve">
+    <value>减少</value>
+  </data>
+  <data name="Slider_Increase" xml:space="preserve">
+    <value>增加</value>
+  </data>
+  <data name="Switch_OffLabel" xml:space="preserve">
+    <value>关</value>
+  </data>
+  <data name="Switch_OnLabel" xml:space="preserve">
+    <value>开</value>
+  </data>
+  <data name="TimePicker_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="TimePicker_Day" xml:space="preserve">
+    <value>天</value>
+  </data>
+  <data name="TimePicker_DayPeriod" xml:space="preserve">
+    <value>AM/PM</value>
+  </data>
+  <data name="TimePicker_Era" xml:space="preserve">
+    <value>年代</value>
+  </data>
+  <data name="TimePicker_Hour" xml:space="preserve">
+    <value>小时</value>
+  </data>
+  <data name="TimePicker_Minute" xml:space="preserve">
+    <value>分钟</value>
+  </data>
+  <data name="TimePicker_Month" xml:space="preserve">
+    <value>月</value>
+  </data>
+  <data name="TimePicker_Now" xml:space="preserve">
+    <value>此时</value>
+  </data>
+  <data name="TimePicker_Quarter" xml:space="preserve">
+    <value>刻</value>
+  </data>
+  <data name="TimePicker_Second" xml:space="preserve">
+    <value>秒</value>
+  </data>
+  <data name="TimePicker_Set" xml:space="preserve">
+    <value>设定</value>
+  </data>
+  <data name="TimePicker_ToggleClock" xml:space="preserve">
+    <value>切换时钟</value>
+  </data>
+  <data name="TimePicker_WeekDay" xml:space="preserve">
+    <value>工作日</value>
+  </data>
+  <data name="TimePicker_Year" xml:space="preserve">
+    <value>年</value>
+  </data>
+  <data name="TimePicker_Zone" xml:space="preserve">
+    <value>区域</value>
+  </data>
+  <data name="TreeList_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="TreeList_Create" xml:space="preserve">
+    <value>添加记录</value>
+  </data>
+  <data name="TreeList_Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="TreeList_Edit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
+  <data name="TreeList_NoRecords" xml:space="preserve">
+    <value>没有可用的记录。</value>
+  </data>
+  <data name="TreeList_Search" xml:space="preserve">
+    <value>查找...</value>
+  </data>
+  <data name="TreeList_SortedAscending" xml:space="preserve">
+    <value>升序排列</value>
+  </data>
+  <data name="TreeList_SortedDescending" xml:space="preserve">
+    <value>降序排列</value>
+  </data>
+  <data name="TreeList_Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Upload_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Upload_Clear" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="Upload_FileStatusFailed" xml:space="preserve">
+    <value>文件上传失败。</value>
+  </data>
+  <data name="Upload_FileStatusUploaded" xml:space="preserve">
+    <value>文件上传成功。</value>
+  </data>
+  <data name="Upload_HeaderStatusUploaded" xml:space="preserve">
+    <value>上传完成</value>
+  </data>
+  <data name="Upload_HeaderStatusUploading" xml:space="preserve">
+    <value>正在上传...</value>
+  </data>
+  <data name="Upload_InvalidFileExtension" xml:space="preserve">
+    <value>不允许的文件类型。</value>
+  </data>
+  <data name="Upload_InvalidMaxFileSize" xml:space="preserve">
+    <value>文件过大。</value>
+  </data>
+  <data name="Upload_InvalidMinFileSize" xml:space="preserve">
+    <value>文件太小。</value>
+  </data>
+  <data name="Upload_Remove" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="Upload_Retry" xml:space="preserve">
+    <value>重试</value>
+  </data>
+  <data name="Upload_SelectFiles" xml:space="preserve">
+    <value>選擇文件...</value>
+  </data>
+  <data name="Upload_UploadFiles" xml:space="preserve">
+    <value>上传</value>
+  </data>
+  <data name="Editor_AddColumnLeft" xml:space="preserve">
+    <value>在左侧插入列</value>
+  </data>
+  <data name="Editor_AddColumnRight" xml:space="preserve">
+    <value>在右侧插入列</value>
+  </data>
+  <data name="Editor_AddRowAbove" xml:space="preserve">
+    <value>在上方插入行</value>
+  </data>
+  <data name="Editor_ViewHtml" xml:space="preserve">
+    <value>查看HTML</value>
+  </data>
+  <data name="Scheduler_Editor_EndTimeValueValidationMessage1" xml:space="preserve">
+    <value>结束時間必须晚于开始時間。</value>
+  </data>
+</root>

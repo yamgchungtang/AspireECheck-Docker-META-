@@ -1,0 +1,80 @@
+﻿{
+  "checkStatus_values": {
+    "issue_transfer_redeposit_flow": [
+      { "value": "簽發失敗", "meaning": "Issue failed" },
+      { "value": "簽發中", "meaning": "Issuing (in progress)" },
+      { "value": "簽發存入託收", "meaning": "Issued, deposited for collection (confirmed)" },
+      { "value": "簽發存入託收等待確認", "meaning": "Issued, deposited for collection, pending confirmation" },
+      { "value": "背書轉讓失敗", "meaning": "Endorsement transfer failed" },
+      { "value": "背書轉讓存入託收", "meaning": "Endorsement transfer, deposited for collection (confirmed)" },
+      { "value": "背書轉讓存入託收失敗", "meaning": "Endorsement transfer deposit-for-collection failed" },
+      { "value": "背書轉讓存入託收等待確認", "meaning": "Endorsement transfer deposited, pending confirmation" },
+      { "value": "改存中", "meaning": "Re-deposit in progress" },
+      { "value": "改存失敗", "meaning": "Re-deposit failed" },
+      { "value": "改存存入託收", "meaning": "Re-deposit, deposited for collection (confirmed)" },
+      { "value": "改存存入託收失敗", "meaning": "Re-deposit deposit-for-collection failed" },
+      { "value": "改存存入託收等待確認", "meaning": "Re-deposit deposited, pending confirmation" },
+      { "value": "改存存入失敗", "meaning": "Re-deposit deposit failed" },
+      { "value": "其他失敗情況", "meaning": "Other failure" },
+      { "value": "資料庫保存失敗", "meaning": "DB save failed" },
+      { "value": "贖回", "meaning": "Redeemed" },
+      { "value": "作廢", "meaning": "Voided" },
+      { "value": "提示交換", "meaning": "Presented for clearing/exchange" },
+      { "value": "申請作業失敗", "meaning": "Generic 'operation failed' default seeded before switch logic runs" }
+    ],
+    "clearing_house_acted_on_behalf": [
+      { "value": "本所代為操作退回", "meaning": "Returned/rejected" },
+      { "value": "本所代為操作作廢", "meaning": "Voided" },
+      { "value": "本所代為操作重行提示", "meaning": "Re-presented" },
+      { "value": "本所代為操作取消融資註記委託", "meaning": "Financing-note cancellation" },
+      { "value": "本所代為操作假處分退票", "meaning": "Provisional-injunction dishonor" },
+      { "value": "本所代為操作撤銷假處分委託", "meaning": "Cancel provisional-injunction order" }
+    ],
+    "composite_dynamic_patterns": [
+      {
+        "pattern": "suffix",
+        "constant": "等待確認",
+        "template": "{baseStatus}等待確認",
+        "source": "CheckStatusMonitorService.cs (WAITING_CONFIRM)",
+        "meaning": "Appended to any '...託收' status while awaiting async P4 confirmation; stripped back off once confirmed"
+      },
+      {
+        "pattern": "prefix",
+        "template": "融資註記_{existingStatus}",
+        "source": "IssueController.cs (txType 03)",
+        "meaning": "Financing-note flag prefixed onto existing status; reversed (txType 04) by truncating back to the underscore"
+      },
+      {
+        "pattern": "prefix",
+        "template": "撤銷付款委託_{existingStatus}",
+        "source": "IssueController.cs (txType 05)",
+        "meaning": "Payment-order revocation prefixed onto existing status; reversed (txType 06)"
+      },
+      {
+        "pattern": "prefix",
+        "template": "退票假處份_{existingStatus}",
+        "source": "IssueController.cs (txType 08)",
+        "meaning": "Provisional-injunction dishonor prefixed onto existing status; reversed (txType 09)"
+      },
+      {
+        "pattern": "suffix",
+        "template": "{existingStatus}.撤銷付款",
+        "source": "OutCheckDBExsController.cs ConfirmAlter01 (txType 02)",
+        "meaning": "Payment order revoked, appended after a literal '.'; reversed (txType 03) via Split('.')[1]"
+      },
+      {
+        "pattern": "suffix",
+        "template": "{existingStatus}.假處份退票",
+        "source": "OutCheckDBExsController.cs ConfirmAlter01 (txType 04)",
+        "meaning": "Provisional-injunction dishonor appended after a literal '.'; reversed (txType 05) via Split('.')[1]"
+      }
+    ],
+    "not_a_real_value": [
+      {
+        "value": "Pending",
+        "note": "Only appears in XML-doc <remarks> as an illustrative FEEL-expression example; never actually assigned"
+      }
+    ],
+    "general_convention": "Statuses ending or starting with '託收' (deposited for collection) are filtered via checkStatus.EndsWith(\"託收\") / .StartsWith(\"託收\") regardless of which specific variant or whether the 等待確認 suffix is attached"
+  }
+}

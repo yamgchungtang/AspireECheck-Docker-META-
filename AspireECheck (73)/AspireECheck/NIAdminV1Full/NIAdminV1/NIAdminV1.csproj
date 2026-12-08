@@ -1,0 +1,99 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  
+	
+ <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IncludeOpenAPIAnalyzers>true</IncludeOpenAPIAnalyzers>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  
+	
+ <ItemGroup>
+   <Compile Remove="ModelApp\ModelApp\ModelApp\Properties\**" />
+   <Content Remove="ModelApp\ModelApp\ModelApp\Properties\**" />
+   <EmbeddedResource Remove="ModelApp\ModelApp\ModelApp\Properties\**" />
+   <None Remove="ModelApp\ModelApp\ModelApp\Properties\**" />
+ </ItemGroup>
+	
+   
+
+  <ItemGroup>
+    <Compile Remove="Common\Dispatch.cs" />
+    <Compile Remove="Common\MySetting - 複製.cs" />
+    <Compile Remove="Common\PermissionFilter_Test.cs" />
+    <Compile Remove="Common\Spire.pdf\AddFormField.cs" />
+    <Compile Remove="Controllers\GenericFormCodesControllerOld.cs" />
+    <Compile Remove="Controllers\NiSealsController.cs" />
+    <Compile Remove="Controllers\ReportsController.cs" />
+    <Compile Remove="Controllers\ValuesController.cs" />
+    <Compile Remove="Controllers\WeatherForecastController.cs" />
+    <Compile Remove="Identity\Models\WebApiFirstBankV3Context.cs" />
+    <Compile Remove="ModelApp\ModelApp\ModelApp\Program.cs" />
+    <Compile Remove="ModelApp\ModelApp\ModelApp\Startup.cs" />
+    <Compile Remove="WeatherForecast.cs" />
+  </ItemGroup>
+	
+   
+
+  <ItemGroup>
+    <Content Remove="ModelApp\ModelApp\ModelApp\appsettings.Development.json" />
+    <Content Remove="ModelApp\ModelApp\ModelApp\appsettings.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MicroElements.Swashbuckle.FluentValidation" Version="6.1.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Formatters.Json" Version="2.3.0" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.2" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="9.0.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="9.0.6" />
+    <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="9.0.0" />
+    <PackageReference Include="MongoDB.Driver" Version="3.4.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="NLog" Version="5.4.0" />
+    <PackageReference Include="NLog.Web.AspNetCore" Version="5.4.0" />
+    <PackageReference Include="Quartz" Version="3.14.0" />
+    <PackageReference Include="Quartz.Extensions.Hosting" Version="3.14.0" />
+    <PackageReference Include="RoyT.TrueType" Version="0.2.0" />
+    <PackageReference Include="Spire.PDF" Version="11.3.0" />
+    <PackageReference Include="StackExchange.Redis" Version="2.8.31" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.3.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore.Annotations" Version="7.3.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore.Filters" Version="8.0.2" />
+    <PackageReference Include="Telerik.FontIcons" Version="4.0.0" />
+    <PackageReference Include="Telerik.SvgIcons" Version="4.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="YTBUserInfo">
+      <HintPath>YTBUserInfo.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Migrations\Mega\" />
+  </ItemGroup>
+
+  <ProjectExtensions><VisualStudio><UserProperties appsettings_1json__JsonSchema="https://json.schemastore.org/avro-avsc.json" /></VisualStudio></ProjectExtensions>
+
+	<!-- 加入 Aspire ServiceDefaults -->
+ <ItemGroup>
+	<!--<ProjectReference Include="..\..\AspireECheck.ServiceDefaults\AspireECheck.ServiceDefaults.csproj" />-->
+ </ItemGroup>
+	
+</Project>

@@ -1,0 +1,233 @@
+﻿@using System.Text.RegularExpressions
+@using ImageMagick
+@using Telerik.Blazor.Components
+
+@using System.Globalization
+@using System.Reflection
+@using System.Net.Http.Headers
+@using BlazorAdminV3.Common
+@* @using static BlazorAdminV3.Common.Statistics *@
+@using System.ComponentModel.DataAnnotations
+
+<div class="image-viewer-shell">
+    <div class="image-viewer-toolbar">
+        <TelerikToolBar>
+            <ToolBarButtonGroup>
+                <ToolBarButton Icon="@SvgIcon.ZoomIn" Title="放大 1 倍" OnClick="@OnZoomX1">放大 X1</ToolBarButton>
+                <ToolBarButton Icon="@SvgIcon.ZoomIn" Title="放大 2 倍" OnClick="@OnZoomX2">放大 X2</ToolBarButton>
+                <ToolBarButton Icon="@SvgIcon.ZoomIn" Title="放大 3 倍" OnClick="@OnZoomX3">放大 X3</ToolBarButton>
+            </ToolBarButtonGroup>
+
+            <ToolBarButtonGroup>
+                <ToolBarButton Icon="@SvgIcon.BrightnessContrast" Title="對比 1 倍" OnClick="@OnEnhanceX1">對比 X1</ToolBarButton>
+                <ToolBarButton Icon="@SvgIcon.BrightnessContrast" Title="對比 2 倍" OnClick="@OnEnhanceX2">對比 X2</ToolBarButton>
+                <ToolBarButton Icon="@SvgIcon.BrightnessContrast" Title="對比 3 倍" OnClick="@OnEnhanceX3">對比 X3</ToolBarButton>
+            </ToolBarButtonGroup>
+
+            <ToolBarButtonGroup>
+                <ToolBarButton Icon="@SvgIcon.Rotate" Title="旋轉 180 度" OnClick="@OnROTATE180">旋轉 180°</ToolBarButton>
+            </ToolBarButtonGroup>
+        </TelerikToolBar>
+    </div>
+
+    @if (!string.IsNullOrEmpty(ProcessedImageBase64))
+    {
+        <div class="image-canvas">
+            <img src="data:image/jpeg;base64,@ProcessedImageBase64"
+                 class="processed-image"
+                 alt="Processed image preview" />
+        </div>
+    }
+    else
+    {
+        <div class="image-empty-state">
+            <span>尚無可顯示影像</span>
+        </div>
+    }
+</div>
+
+<style>
+    .image-viewer-shell {
+        border: 1px solid #d9d9d9;
+        border-radius: 10px;
+        background: #fff;
+        overflow: hidden;
+    }
+
+    .image-viewer-toolbar {
+        background-image: linear-gradient(180deg, rgb(45, 90, 200) 0%, #8a3dd1 70%);
+        color: floralwhite;
+        padding: 6px 8px;
+    }
+
+    .image-canvas {
+        padding: 12px;
+        overflow: auto;
+        max-height: calc(100vh - 320px);
+        background: #fafafa;
+    }
+
+    .processed-image {
+        display: block;
+        margin: 0 auto;
+        width: auto;
+        height: auto;
+        border-radius: 6px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+    }
+
+    .image-empty-state {
+        padding: 20px;
+        text-align: center;
+        color: #6c757d;
+        background: #fafafa;
+    }
+</style>
+
+@code {
+    [Parameter] public string? ImageDataUrl { get; set; }
+
+    private MagickImage myImage = null;
+    private MagickImage myImage0 = null;
+
+    private uint myHeight = 380;
+    private uint myWidth = 600;
+
+    private bool ApplyContrastStretch { get; set; } = true;
+    private int BrightnessRatio { get; set; } = 0;
+    private int ContrastRatio { get; set; } = 0;
+
+    private double ContrastPercentBlack { get; set; } = 0;
+    private double ContrastPercentWhite { get; set; } = 0;
+    private uint ResizeWidth { get; set; } = 3000;
+    private uint ResizeHeight { get; set; } = 3000;
+    private bool Rotate180 { get; set; } = false;
+
+    private string? ProcessedImageBase64;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (myImage0 != null) return;
+        if (string.IsNullOrEmpty(ImageDataUrl)) return;
+
+        await ProcessImageFromDataUrlAsync(ImageDataUrl);
+        if (myImage == null) return;
+
+        myHeight = myImage.Height;
+        myWidth = myImage.Width;
+
+        ResizeWidth = myWidth / 2;
+        ResizeHeight = myHeight / 2;
+        ContrastPercentBlack = 0;
+        ContrastPercentWhite = 0;
+        Rotate180 = false;
+
+        myImage0 = (MagickImage)myImage.Clone();
+        await UpdateMyImage();
+    }
+
+    private async Task ProcessImageFromDataUrlAsync(string dataUrl)
+    {
+        byte[] imageBytes;
+
+        if (dataUrl.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+        {
+            var match = Regex.Match(dataUrl, @"data:image/(?<type>.+?);base64,(?<data>.+)");
+            if (!match.Success) return;
+
+            imageBytes = Convert.FromBase64String(match.Groups["data"].Value);
+        }
+        else if (dataUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                 dataUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            using var httpClient = new HttpClient();
+            imageBytes = await httpClient.GetByteArrayAsync(dataUrl);
+        }
+        else
+        {
+            return;
+        }
+
+        myImage = new MagickImage(imageBytes);
+    }
+
+    public async Task OnZoomX1()
+    {
+        if (myImage0 == null) return;
+        ResizeWidth = myWidth / 2;
+        ResizeHeight = myHeight / 2;
+        await UpdateMyImage();
+    }
+
+    public async Task OnZoomX2()
+    {
+        myImage = (MagickImage)myImage0.Clone();
+        ResizeWidth = myWidth;
+        ResizeHeight = myHeight;
+        await UpdateMyImage();
+    }
+
+    public async Task OnZoomX3()
+    {
+        myImage = (MagickImage)myImage0.Clone();
+        ResizeWidth = myWidth * 2;
+        ResizeHeight = myHeight * 2;
+        await UpdateMyImage();
+    }
+
+    public async Task OnEnhanceX1()
+    {
+        if (myImage0 == null) return;
+        ContrastPercentBlack = 0.0;
+        ContrastPercentWhite = 0.0;
+        await UpdateMyImage();
+    }
+
+    public async Task OnEnhanceX2()
+    {
+        if (myImage0 == null) return;
+        ContrastPercentBlack = 5.0;
+        ContrastPercentWhite = 5.0;
+        await UpdateMyImage();
+    }
+
+    public async Task OnEnhanceX3()
+    {
+        if (myImage0 == null) return;
+        ContrastPercentBlack = 15.0;
+        ContrastPercentWhite = 15.0;
+        await UpdateMyImage();
+    }
+
+    public async Task OnROTATE180()
+    {
+        if (myImage0 == null) return;
+        Rotate180 = !Rotate180;
+        await UpdateMyImage();
+    }
+
+    public async Task UpdateMyImage()
+    {
+        if (myImage0 == null) return;
+        myImage = (MagickImage)myImage0.Clone();
+
+        if (Rotate180)
+            myImage.Rotate(180);
+
+        myImage.ContrastStretch((Percentage)ContrastPercentBlack, (Percentage)ContrastPercentWhite);
+        myImage.Resize(ResizeWidth, ResizeHeight); // 修正：用 ResizeHeight
+        ApplyImageProcessing();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void ApplyImageProcessing()
+    {
+        if (myImage == null)
+            return;
+
+        using var output = new MemoryStream();
+        myImage.Format = MagickFormat.Jpeg;
+        myImage.Write(output);
+        ProcessedImageBase64 = Convert.ToBase64String(output.ToArray());
+    }
+}

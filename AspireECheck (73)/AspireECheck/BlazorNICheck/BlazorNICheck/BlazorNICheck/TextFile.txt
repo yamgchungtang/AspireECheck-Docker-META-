@@ -1,0 +1,200 @@
+﻿////////////////////////router sanples
+// sample1  針對你的電子支票專案建議
+<CascadingAuthenticationState>
+    <Router AppAssembly="typeof(Program).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+                <NotAuthorized>
+                    <RedirectToLogin />
+                </NotAuthorized>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+        
+        <NotFound>
+            <LayoutView Layout="typeof(Layout.MainLayout)">
+                <NotFoundPage />
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>
+// sample2 偵錯模式顯示路由資訊（開發時使用）
+
+@inject IConfiguration Config
+
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        @if (Config.GetValue<bool>("DebugRouting"))
+        {
+            <div class="alert alert-info">
+                <strong>路由偵錯：</strong>
+                <ul>
+                    <li>PageType: @routeData.PageType.Name</li>
+                    <li>RouteValues: @string.Join(", ", routeData.RouteValues.Select(kv => $"{kv.Key}={kv.Value}"))</li>
+                </ul>
+            </div>
+        }
+        
+        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    
+    <NotFound>
+        <LayoutView Layout="typeof(Layout.MainLayout)">
+            <p>找不到路由：<code>@context.Location</code></p>
+        </LayoutView>
+    </NotFound>
+</Router>
+
+// sample3 動態載入指示器（改善載入體驗）
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+            <DefaultLayout>
+                <Navigating>
+                    <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" 
+                         style="background: rgba(255,255,255,0.8); z-index: 9999;">
+                        <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                            <span class="visually-hidden">載入中...</span>
+                        </div>
+                    </div>
+                </Navigating>
+            </DefaultLayout>
+        </RouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    
+    <NotFound>
+        <LayoutView Layout="typeof(Layout.MainLayout)">
+            <NotFoundPage />
+        </LayoutView>
+    </NotFound>
+</Router>
+
+// sample4 基礎配置 + 404 處理（建議你的 Routes.razor 加上）
+
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    
+    <NotFound>
+        <LayoutView Layout="typeof(Layout.MainLayout)">
+            <div class="alert alert-danger text-center mt-5">
+                <h1>404 - 找不到頁面</h1>
+                <p>您請求的頁面不存在</p>
+                <a href="/" class="btn btn-primary">返回首頁</a>
+            </div>
+        </LayoutView>
+    </NotFound>
+</Router>
+
+// sample5 配合你的專案路由結構（電子支票系統範例）
+<CascadingAuthenticationState>
+    <Router AppAssembly="typeof(Program).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+                <NotAuthorized>
+                    <RedirectToLogin />
+                </NotAuthorized>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+        
+        <NotFound>
+            <LayoutView Layout="typeof(Layout.MainLayout)">
+                <NotFoundPage />
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>
+
+// sample6 
+@page "/not-found"
+
+<PageTitle>找不到頁面</PageTitle>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <img src="/images/404.svg" alt="404" class="img-fluid mb-4" style="max-width: 300px;" />
+            <h1 class="display-4">404</h1>
+            <p class="lead">抱歉，您訪問的頁面不存在</p>
+            <hr />
+            <p>可能的原因：</p>
+            <ul class="list-unstyled">
+                <li>✗ 頁面已被移除</li>
+                <li>✗ URL 輸入錯誤</li>
+                <li>✗ 沒有權限訪問</li>
+            </ul>
+            <div class="mt-4">
+                <a href="/" class="btn btn-primary me-2">
+                    <i class="bi bi-house-door"></i> 返回首頁
+                </a>
+                <a href="/Send" class="btn btn-outline-secondary">
+                    <i class="bi bi-envelope"></i> 發送支票
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+// sample7權限控制 + 登入檢查（整合 AuthenticationState）
+<CascadingAuthenticationState>
+    <Router AppAssembly="typeof(Program).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+                <NotAuthorized>
+                    @if (context.User.Identity?.IsAuthenticated == true)
+                    {
+                        <p class="text-warning">您沒有權限訪問此頁面</p>
+                    }
+                    else
+                    {
+                        <RedirectToLogin />
+                    }
+                </NotAuthorized>
+                <Authorizing>
+                    <div class="text-center mt-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">驗證中...</span>
+                        </div>
+                    </div>
+                </Authorizing>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+        
+        <NotFound>
+            <LayoutView Layout="typeof(Layout.MainLayout)">
+                <NotFoundPage />
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>
+
+@code {
+    // 需在 Program.cs 加上：
+    // builder.Services.AddAuthorizationCore();
+    // builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
+}
+
+// sample8 多 Assembly 掃描（若你有共用元件庫，例如 NIECheckCommon）
+
+@using System.Reflection
+
+<Router AppAssembly="typeof(Program).Assembly"
+        AdditionalAssemblies="new[] { typeof(NIECheckCommon.Models.CheckInfoDB).Assembly }">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    
+    <NotFound>
+        <PageTitle>找不到頁面</PageTitle>
+        <LayoutView Layout="typeof(Layout.MainLayout)">
+            <p class="text-danger">無法找到符合 '@context.Location' 的路由</p>
+        </LayoutView>
+    </NotFound>
+</Router>

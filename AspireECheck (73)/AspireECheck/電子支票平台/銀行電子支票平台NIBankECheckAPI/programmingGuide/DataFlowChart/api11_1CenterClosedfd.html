@@ -1,0 +1,745 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>DFD — CenterClose (API 11.1 票交所開關機通知)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f6fb;
+            padding: 18px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.25rem;
+            color: #1a3a5c;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: .85rem;
+            color: #555;
+            margin-bottom: 18px;
+        }
+
+        /* ── swimlane wrapper ── */
+        .dfd-wrap {
+            position: relative;
+            display: flex;
+            flex-direction: row;
+            gap: 0;
+            border: 2px solid #b0bec5;
+            border-radius: 10px;
+            overflow: visible;
+            background: #fff;
+            min-height: 860px;
+        }
+
+        .lane {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 8px 20px;
+            min-width: 155px;
+            flex: 1;
+            border-right: 1.5px dashed #cfd8dc;
+            position: relative;
+        }
+
+            .lane:last-child {
+                border-right: none;
+            }
+
+        .lane-title {
+            font-size: .72rem;
+            font-weight: 700;
+            text-align: center;
+            padding: 5px 6px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            width: 100%;
+        }
+
+        /* lane colours */
+        .lt-center {
+            background: #fff3e0;
+            color: #bf360c;
+        }
+
+        .lt-ctrl {
+            background: #e8f5e9;
+            color: #1b5e20;
+        }
+
+        .lt-inner {
+            background: #fce4ec;
+            color: #880e4f;
+        }
+
+        .lt-redis {
+            background: #f3e5f5;
+            color: #4a148c;
+        }
+
+        .lt-db {
+            background: #e0f7fa;
+            color: #006064;
+        }
+
+        /* nodes */
+        .node {
+            border-radius: 8px;
+            padding: 7px 9px;
+            font-size: .72rem;
+            text-align: center;
+            width: 134px;
+            margin: 6px 0;
+            position: relative;
+            z-index: 2;
+            line-height: 1.4;
+            box-shadow: 0 1px 3px rgba(0,0,0,.12);
+        }
+
+        .n-start {
+            background: #bf360c;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        .n-end {
+            background: #1b5e20;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        .n-action {
+            background: #e3f2fd;
+            color: #1a237e;
+            border: 1.5px solid #90caf9;
+        }
+
+        .n-check {
+            background: #fff9c4;
+            color: #5d4037;
+            border: 1.5px solid #f9a825;
+            clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+            padding: 14px 6px;
+            width: 124px;
+        }
+
+        .n-io {
+            background: #f1f8e9;
+            color: #33691e;
+            border: 1.5px solid #aed581;
+            transform: skewX(-8deg);
+        }
+
+            .n-io span {
+                display: inline-block;
+                transform: skewX(8deg);
+            }
+
+        .n-db {
+            background: #e0f7fa;
+            color: #004d40;
+            border: 1.5px solid #4dd0e1;
+            border-radius: 4px 4px 0 0;
+            border-bottom: 3px solid #00acc1;
+        }
+
+        .n-err {
+            background: #ffebee;
+            color: #b71c1c;
+            border: 1.5px dashed #ef9a9a;
+        }
+
+        .n-ok {
+            background: #e8f5e9;
+            color: #1b5e20;
+            border: 1.5px solid #a5d6a7;
+        }
+
+        .n-redis {
+            background: #f3e5f5;
+            color: #4a148c;
+            border: 1.5px solid #ce93d8;
+        }
+
+        .n-http {
+            background: #fff3e0;
+            color: #bf360c;
+            border: 1.5px solid #ffcc80;
+        }
+
+        .n-decode {
+            background: #fce4ec;
+            color: #880e4f;
+            border: 1.5px solid #f48fb1;
+        }
+
+        .n-sig {
+            background: #ede7f6;
+            color: #4a148c;
+            border: 1.5px solid #ce93d8;
+        }
+
+        .step-badge {
+            position: absolute;
+            top: -7px;
+            left: -7px;
+            background: #1565c0;
+            color: #fff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: .62rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ── SVG overlay ── */
+        #arrow-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+            z-index: 10;
+        }
+
+        /* ── info grid ── */
+        .info-grid {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin-top: 22px;
+        }
+
+        .info-box {
+            background: #fff;
+            border: 1px solid #cfd8dc;
+            border-radius: 8px;
+            padding: 14px;
+            flex: 1;
+            min-width: 280px;
+        }
+
+            .info-box h3 {
+                font-size: .82rem;
+                color: #1a3a5c;
+                margin-bottom: 8px;
+                border-bottom: 1px solid #e0e0e0;
+                padding-bottom: 4px;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .72rem;
+        }
+
+        th {
+            background: #e3f2fd;
+            color: #1a237e;
+            padding: 4px 6px;
+            text-align: left;
+        }
+
+        td {
+            padding: 4px 6px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: top;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        code {
+            background: #f5f5f5;
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-size: .7rem;
+        }
+
+        .tag {
+            display: inline-block;
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-size: .65rem;
+            font-weight: 700;
+            margin-right: 2px;
+        }
+
+        .tag-r {
+            background: #ffcdd2;
+            color: #b71c1c;
+        }
+
+        .tag-g {
+            background: #c8e6c9;
+            color: #1b5e20;
+        }
+
+        .tag-b {
+            background: #bbdefb;
+            color: #0d47a1;
+        }
+
+        .tag-o {
+            background: #ffe0b2;
+            color: #e65100;
+        }
+
+        .tag-p {
+            background: #e1bee7;
+            color: #6a1b9a;
+        }
+
+        .diff-badge {
+            display: inline-block;
+            background: #fce4ec;
+            color: #880e4f;
+            border: 1px solid #f48fb1;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: .65rem;
+            font-weight: 700;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+
+        .unique-badge {
+            display: inline-block;
+            background: #f3e5f5;
+            color: #4a148c;
+            border: 1px solid #ce93d8;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: .65rem;
+            font-weight: 700;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .leg-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: .7rem;
+        }
+
+        .leg-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .type-on {
+            display: inline-block;
+            background: #c8e6c9;
+            color: #1b5e20;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: .65rem;
+            font-weight: 700;
+        }
+
+        .type-off {
+            display: inline-block;
+            background: #ffcdd2;
+            color: #b71c1c;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: .65rem;
+            font-weight: 700;
+        }
+
+        .highlight-box {
+            background: #fff8e1;
+            border: 2px solid #ffca28;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-top: 10px;
+            font-size: .74rem;
+            color: #5d4037;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>📊 資料流程圖 — CenterClose <span class="diff-badge">API 11.1</span></h1>
+    <p class="subtitle">
+        「票據交換所開關機通知」 | POST /ECHECK_API/V1/msg/notice |
+        票據交換所 → InGoingController → Redis HSET
+        <span class="unique-badge">⭐ 核心動作：Redis HSET "Center"/"IsClose"</span>
+    </p>
+
+    <!-- ══════════════════════════ SWIMLANE DFD ══════════════════════════ -->
+    <div class="dfd-wrap" id="dfd">
+
+        <svg id="arrow-svg">
+            <defs>
+                <marker id="mb" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1565c0" /></marker>
+                <marker id="mg" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#2e7d32" /></marker>
+                <marker id="mr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c62828" /></marker>
+                <marker id="mo" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#e65100" /></marker>
+                <marker id="mp" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#6a1b9a" /></marker>
+                <marker id="mc" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#00695c" /></marker>
+                <marker id="mret" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#546e7a" /></marker>
+            </defs>
+        </svg>
+
+        <!-- ① 票據交換所 -->
+        <div class="lane" id="lane-center">
+            <div class="lane-title lt-center">① 票據交換所<br><small>Center (Initiator)</small></div>
+
+            <div class="node n-start" id="n-center-start">▶ 開始</div>
+
+            <div class="node n-io" id="n-center-post">
+                <span>HTTP POST<br>SignedDataMultiSignatureDto<br><small>payload (Base64)<br>+ signatures[]</small></span>
+            </div>
+
+            <div class="node n-ok" id="n-center-recv" style="margin-top:370px">
+                接收回應<br><small>SignedData11_1ResponseMsg</small>
+            </div>
+
+            <div class="node n-end" id="n-center-end">■ 結束</div>
+        </div>
+
+        <!-- ② InGoingController -->
+        <div class="lane" id="lane-ctrl">
+            <div class="lane-title lt-ctrl">② InGoingController<br><small>/ECHECK_API/V1/msg</small></div>
+
+            <div class="node n-action" id="n-entry" style="margin-top:50px">
+                <div class="step-badge">1</div>
+                [HttpPost]<br>CenterClose<br><small>/notice</small>
+            </div>
+
+            <div class="node n-decode" id="n-togeneric">
+                <div class="step-badge">2</div>
+                ToGeneric&lt;&gt;<br><small>Base64 decode →<br>Request&lt;UnsignedData<br>Payload11_1&gt;</small>
+            </div>
+
+            <div class="node n-sig" id="n-handle">
+                <div class="step-badge">3</div>
+                HandleMessageAsync<br><small>JsonCloner.DeepClone<br>SignedDataMsgDBs log</small>
+            </div>
+
+            <div class="node n-action" id="n-processfunc">
+                <div class="step-badge">4</div>
+                processFunc →<br>CenterClose01(req)
+            </div>
+
+            <div class="node n-check" id="n-chk-success">
+                <small>!success<br>?</small>
+            </div>
+
+            <div class="node n-action" id="n-update">
+                <div class="step-badge">8</div>
+                UpdateSignedData<br>ResponseAsync<br><small>(payload.txNo,<br>response)</small>
+            </div>
+
+            <div class="node n-check" id="n-chk-update">
+                <small>!update<br>Success?</small>
+            </div>
+
+            <div class="node n-ok" id="n-ctrl-ok">
+                <div class="step-badge">9</div>
+                return Ok(response)<br><small>200</small>
+            </div>
+
+            <div class="node n-err" id="n-ctrl-err-fail">
+                return BadRequest<br><small>!success</small>
+            </div>
+
+            <div class="node n-err" id="n-ctrl-err-upd">
+                return BadRequest<br><small>rCode 0363<br>DB update fail</small>
+            </div>
+        </div>
+
+        <!-- ③ CenterClose01 -->
+        <div class="lane" id="lane-inner">
+            <div class="lane-title lt-inner">③ CenterClose01<br><small>Inner Process</small></div>
+
+            <div class="node n-action" id="n-create-resp" style="margin-top:200px">
+                <div class="step-badge">5</div>
+                CreateResponseFromRequest<br><small>rCode="0000"<br>rCodeDesc="Success"</small>
+            </div>
+
+            <div class="node n-action" id="n-extract">
+                Extract payload<br><small>request.transData<br>.userUnsignedData<br>→ CheckInfo11_1</small>
+            </div>
+
+            <div class="node n-redis" id="n-hset-call">
+                <div class="step-badge">6</div>
+                _dictionaryService<br><strong>.HSET</strong><br><small>key: "Center"<br>field: "IsClose"<br>value: <em>request.txFlag</em></small>
+            </div>
+
+            <div class="node n-check" id="n-chk-hset">
+                <small>result<br>errorCode<br>!= "0"?</small>
+            </div>
+
+            <div class="node n-ok" id="n-inner-ok">
+                <div class="step-badge">7</div>
+                return Ok(response)<br><small>rCode "0000"</small>
+            </div>
+
+            <div class="node n-err" id="n-inner-err-363">
+                return BadRequest<br><small>rCode 0363<br>"不明錯誤發生"</small>
+            </div>
+
+            <div class="node n-err" id="n-inner-err-ex">
+                catch Exception<br><small>rCode 0363<br>+ ex.Message</small>
+            </div>
+        </div>
+
+        <!-- ④ Redis -->
+        <div class="lane" id="lane-redis">
+            <div class="lane-title lt-redis">④ Redis<br><small>NIDictionaryService</small></div>
+
+            <div class="node n-redis" id="n-redis-hset" style="margin-top:390px">
+                <strong>HSET</strong><br><small>
+                    Hash: "Center"<br>Field: "IsClose"<br>Value: txFlag<br><br>
+                    <span style="background:#c8e6c9;color:#1b5e20;border-radius:3px;padding:1px 4px">01</span> = 開機<br>
+                    <span style="background:#ffcdd2;color:#b71c1c;border-radius:3px;padding:1px 4px">02</span> = 關機
+                </small>
+            </div>
+
+            <div class="node n-ok" id="n-redis-result">
+                回傳 result<br><small>errorCode:<br>"0" = 成功<br>其他 = 失敗</small>
+            </div>
+        </div>
+
+        <!-- ⑤ LocalDB -->
+        <div class="lane" id="lane-db">
+            <div class="lane-title lt-db">⑤ LocalDB<br><small>Identity_DbContext</small></div>
+
+            <div class="node n-db" id="n-db-log-handle" style="margin-top:182px">
+                SignedDataMsgDBs<br><small>HandleMessageAsync<br>log (msgCode)</small>
+            </div>
+
+            <div class="node n-db" id="n-db-update" style="margin-top:360px">
+                SignedDataMsgDBs<br><small>UpdateSignedData<br>ResponseAsync<br>(payload.txNo)</small>
+            </div>
+        </div>
+
+    </div><!-- end dfd-wrap -->
+    <!-- ══════════════════════════ INFO GRID ══════════════════════════ -->
+    <div class="info-grid">
+
+        <div class="info-box">
+            <h3>📥 輸入 — SignedDataMultiSignatureDto</h3>
+            <table>
+                <tr><th>欄位</th><th>說明</th></tr>
+                <tr><td>payload</td><td>Base64 編碼的 <code>Request&lt;UnsignedDataPayload11_1&gt;</code> JSON</td></tr>
+                <tr><td>signatures[]</td><td>多重數位簽章陣列（SignatureDto）</td></tr>
+                <tr><td>payload.txNo</td><td>API 交易唯一編號（用於 UpdateSignedDataResponseAsync）</td></tr>
+                <tr><td>payload.<strong>txFlag</strong></td><td>⭐ 開關機旗標 → 寫入 Redis "IsClose"</td></tr>
+            </table>
+            <h3 style="margin-top:10px">📦 UnsignedDataPayload11_1 (extends CheckInfo11_1)</h3>
+            <table>
+                <tr><th>欄位</th><th>長度</th><th>說明</th></tr>
+                <tr><td>unitCod</td><td>7</td><td>平台單位代號（預設 "9990250"）</td></tr>
+                <tr>
+                    <td>type</td>
+                    <td>2</td>
+                    <td>
+                        <span class="type-on">01</span> 開機 　
+                        <span class="type-off">02</span> 關機
+                    </td>
+                </tr>
+                <tr><td>time</td><td>25</td><td>時間戳記 ISO 8601（如 2024-11-19T00:05:23+08:00）</td></tr>
+                <tr><td>apID</td><td>4</td><td>應用系統代碼（預設 "2100"）</td></tr>
+                <tr><td>comment</td><td>1–80</td><td>備注（選填）</td></tr>
+            </table>
+        </div>
+
+        <div class="info-box">
+            <h3>📤 輸出 — SignedData11_1ResponseMsg (extends SignedDataResponseMsgBase0)</h3>
+            <table>
+                <tr><th>欄位</th><th>說明</th></tr>
+                <tr><td>rCode</td><td>結果代碼（繼承自 Base0）</td></tr>
+                <tr><td>rCodeDesc</td><td>結果說明（繼承自 Base0）</td></tr>
+                <tr><td colspan="2"><em>⚠️ 無額外欄位（同 BankClose API 11.3）</em></td></tr>
+            </table>
+            <h3 style="margin-top:10px">🔴 錯誤代碼</h3>
+            <table>
+                <tr><th>rCode</th><th>觸發位置</th><th>說明</th></tr>
+                <tr><td>0000</td><td>正常完成</td><td>Success</td></tr>
+                <tr><td>0363</td><td>Redis HSET 失敗<br>Exception<br>DB update 失敗</td><td>不明錯誤發生，請洽詢相關單位</td></tr>
+            </table>
+            <div class="highlight-box">
+                ⭐ <strong>核心差異</strong>：本 API 的業務邏輯只有一行 —<br>
+                <code>_dictionaryService.HSET("Center", "IsClose", request.txFlag)</code><br>
+                將票交所的開關機狀態寫入 Redis，供系統其他元件讀取判斷是否可交易。
+            </div>
+        </div>
+
+        <div class="info-box">
+            <h3>🔗 端點 &amp; 流程特性對比</h3>
+            <table>
+                <tr><th>項目</th><th>值</th></tr>
+                <tr><td>端點</td><td>POST /ECHECK_API/V1/msg/notice</td></tr>
+                <tr><td>方向</td><td><span class="tag tag-o">票交所 → 銀行</span> (Incoming)</td></tr>
+                <tr><td>Multi-Signature</td><td>✅ signatures[] (ToGeneric&lt;&gt;)</td></tr>
+                <tr><td>核心業務</td><td>⭐ <strong>Redis HSET</strong>（唯一寫入動作）</td></tr>
+                <tr><td>Redis 操作</td><td><strong>HSET</strong> "Center" / "IsClose" = txFlag</td></tr>
+                <tr><td>SFTP</td><td>❌ 無</td></tr>
+                <tr><td>SendPayloadXXSave1Async</td><td>❌ 無</td></tr>
+                <tr><td>CheckInfoDB</td><td>❌ 無</td></tr>
+                <tr><td>UnsignedData10DBs</td><td>❌ 無</td></tr>
+                <tr><td>錯誤代碼</td><td>0363 only（無 0131、0136、0176）</td></tr>
+                <tr><td>DB Context</td><td>Identity_DbContext (InGoing)</td></tr>
+                <tr><td>txNo 更新</td><td>payload.txNo（非空字串，同 API 9.0）</td></tr>
+            </table>
+            <div class="legend" style="margin-top:10px">
+                <div class="leg-item"><div class="leg-dot" style="background:#bf360c"></div> Center 發起</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#2e7d32"></div> 正常回傳</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#880e4f"></div> Decode/Process</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#6a1b9a"></div> Redis HSET</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#00695c"></div> DB 讀寫</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#c62828"></div> 錯誤路徑</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        window.addEventListener('load', () => {
+            const svg = document.getElementById('arrow-svg');
+            const wrap = document.getElementById('dfd');
+            const wRect = wrap.getBoundingClientRect();
+
+            function mid(el) {
+                const r = el.getBoundingClientRect();
+                return {
+                    x: r.left - wRect.left + r.width / 2,
+                    y: r.top - wRect.top + r.height / 2,
+                    top: r.top - wRect.top,
+                    bottom: r.bottom - wRect.top,
+                    left: r.left - wRect.left,
+                    right: r.right - wRect.left,
+                };
+            }
+
+            function arrow(fromEl, toEl, color, marker, bend = 80, dashed = false) {
+                const f = mid(fromEl), t = mid(toEl);
+                const sign = (t.x >= f.x) ? 1 : -1;
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d',
+                    `M${f.x},${f.y} C${f.x + bend * sign},${f.y} ${t.x - bend * sign},${t.y} ${t.x},${t.y}`);
+                p.setAttribute('stroke', color);
+                p.setAttribute('stroke-width', '1.8');
+                p.setAttribute('fill', 'none');
+                p.setAttribute('marker-end', `url(#${marker})`);
+                if (dashed) p.setAttribute('stroke-dasharray', '5,3');
+                svg.appendChild(p);
+            }
+
+            function vArrow(fromEl, toEl, color, marker, dashed = false) {
+                const f = mid(fromEl), t = mid(toEl);
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d', `M${f.x},${f.bottom} L${t.x},${t.top}`);
+                p.setAttribute('stroke', color);
+                p.setAttribute('stroke-width', '1.8');
+                p.setAttribute('fill', 'none');
+                p.setAttribute('marker-end', `url(#${marker})`);
+                if (dashed) p.setAttribute('stroke-dasharray', '5,3');
+                svg.appendChild(p);
+            }
+
+            function label(fromEl, toEl, text, color) {
+                const f = mid(fromEl), t = mid(toEl);
+                const lx = (f.x + t.x) / 2;
+                const ly = (f.y + t.y) / 2 - 8;
+                const e = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                e.setAttribute('x', lx); e.setAttribute('y', ly);
+                e.setAttribute('font-size', '9');
+                e.setAttribute('fill', color);
+                e.setAttribute('text-anchor', 'middle');
+                e.textContent = text;
+                svg.appendChild(e);
+            }
+
+            // ── Center 垂直流 ──
+            vArrow(document.getElementById('n-center-start'), document.getElementById('n-center-post'), '#bf360c', 'mo');
+            vArrow(document.getElementById('n-center-recv'), document.getElementById('n-center-end'), '#2e7d32', 'mg');
+
+            // ── Center → Controller ──
+            arrow(document.getElementById('n-center-post'), document.getElementById('n-entry'), '#bf360c', 'mo', 75);
+            label(document.getElementById('n-center-post'), document.getElementById('n-entry'), 'HTTP POST (Multi-Sig)', '#bf360c');
+
+            // ── Controller 垂直流 ──
+            vArrow(document.getElementById('n-entry'), document.getElementById('n-togeneric'), '#880e4f', 'mo');
+            vArrow(document.getElementById('n-togeneric'), document.getElementById('n-handle'), '#880e4f', 'mo');
+            vArrow(document.getElementById('n-handle'), document.getElementById('n-processfunc'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-processfunc'), document.getElementById('n-chk-success'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-success'), document.getElementById('n-update'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-update'), document.getElementById('n-chk-update'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-update'), document.getElementById('n-ctrl-ok'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-success'), document.getElementById('n-ctrl-err-fail'), '#c62828', 'mr');
+            vArrow(document.getElementById('n-chk-update'), document.getElementById('n-ctrl-err-upd'), '#c62828', 'mr');
+
+            // ── Controller → CenterClose01 ──
+            arrow(document.getElementById('n-processfunc'), document.getElementById('n-create-resp'), '#880e4f', 'mo', 80);
+            label(document.getElementById('n-processfunc'), document.getElementById('n-create-resp'), 'processFunc →', '#880e4f');
+
+            // ── CenterClose01 垂直流 ──
+            vArrow(document.getElementById('n-create-resp'), document.getElementById('n-extract'), '#880e4f', 'mo');
+            vArrow(document.getElementById('n-extract'), document.getElementById('n-hset-call'), '#6a1b9a', 'mp');
+            vArrow(document.getElementById('n-hset-call'), document.getElementById('n-chk-hset'), '#6a1b9a', 'mp');
+            vArrow(document.getElementById('n-chk-hset'), document.getElementById('n-inner-ok'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-hset'), document.getElementById('n-inner-err-363'), '#c62828', 'mr');
+            vArrow(document.getElementById('n-inner-err-363'), document.getElementById('n-inner-err-ex'), '#c62828', 'mr');
+
+            // ── CenterClose01 → Redis ──
+            arrow(document.getElementById('n-hset-call'), document.getElementById('n-redis-hset'), '#6a1b9a', 'mp', 70);
+            label(document.getElementById('n-hset-call'), document.getElementById('n-redis-hset'), 'HSET "Center"/"IsClose"=txFlag', '#6a1b9a');
+            vArrow(document.getElementById('n-redis-hset'), document.getElementById('n-redis-result'), '#6a1b9a', 'mp');
+            arrow(document.getElementById('n-redis-result'), document.getElementById('n-chk-hset'), '#546e7a', 'mret', 70, true);
+            label(document.getElementById('n-redis-result'), document.getElementById('n-chk-hset'), 'errorCode', '#546e7a');
+
+            // ── HandleMessageAsync → LocalDB log ──
+            arrow(document.getElementById('n-handle'), document.getElementById('n-db-log-handle'), '#00695c', 'mc', 55);
+            label(document.getElementById('n-handle'), document.getElementById('n-db-log-handle'), 'DB log', '#00695c');
+
+            // ── UpdateSignedDataResponseAsync → LocalDB ──
+            arrow(document.getElementById('n-update'), document.getElementById('n-db-update'), '#00695c', 'mc', 55);
+            label(document.getElementById('n-update'), document.getElementById('n-db-update'), 'payload.txNo', '#00695c');
+
+            // ── CenterClose01 result → Controller ──
+            arrow(document.getElementById('n-inner-ok'), document.getElementById('n-chk-success'), '#546e7a', 'mret', 85, true);
+            arrow(document.getElementById('n-inner-err-363'), document.getElementById('n-chk-success'), '#c62828', 'mr', 85, true);
+            arrow(document.getElementById('n-inner-err-ex'), document.getElementById('n-chk-success'), '#c62828', 'mr', 85, true);
+
+            // ── Controller → Center return ──
+            arrow(document.getElementById('n-ctrl-ok'), document.getElementById('n-center-recv'), '#2e7d32', 'mg', 90, true);
+            label(document.getElementById('n-ctrl-ok'), document.getElementById('n-center-recv'), '200 OK', '#2e7d32');
+            arrow(document.getElementById('n-ctrl-err-fail'), document.getElementById('n-center-recv'), '#c62828', 'mr', 90, true);
+            arrow(document.getElementById('n-ctrl-err-upd'), document.getElementById('n-center-recv'), '#c62828', 'mr', 90, true);
+        });
+    </script>
+</body>
+</html>

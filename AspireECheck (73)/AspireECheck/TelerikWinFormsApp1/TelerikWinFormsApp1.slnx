@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../NIECheckCommon/NIECheckCommon/NIECheckCommon.csproj" />
+  <Project Path="TelerikWinFormsApp1/TelerikWinFormsApp1.csproj" />
+</Solution>

@@ -1,0 +1,50 @@
+﻿@page "/fido-sign/{TransactionId}"
+@using Microsoft.AspNetCore.SignalR.Client
+@inject NavigationManager Navigation
+@implements IAsyncDisposable
+
+<div class="text-center">
+    @if (isProcessing)
+    {
+        <div class="spinner-border"></div>
+        <p>正在等待手機端簽署...</p>
+    }
+</div>
+
+@code {
+    [Parameter] public string TransactionId { get; set; }
+    private HubConnection? hubConnection;
+    private bool isProcessing = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // 初始化 SignalR 連接
+        hubConnection = new HubConnectionBuilder()
+            .WithUrl(Navigation.ToAbsoluteUri("/fidohub"))
+            .WithAutomaticReconnect()
+            .Build();
+
+        // 監聽後端傳來的 "ReceiveSignStatus" 事件
+        hubConnection.On<string>("ReceiveSignStatus", (status) =>
+        {
+            if (status == "Success")
+            {
+                // 自動跳轉
+                Navigation.NavigateTo("/sign-success");
+            }
+        });
+
+        await hubConnection.StartAsync();
+        
+        // 將此連線加入群組，確保只接收屬於這筆交易的通知
+        await hubConnection.InvokeAsync("JoinSigningGroup", TransactionId);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (hubConnection is not null)
+        {
+            await hubConnection.DisposeAsync();
+        }
+    }
+}

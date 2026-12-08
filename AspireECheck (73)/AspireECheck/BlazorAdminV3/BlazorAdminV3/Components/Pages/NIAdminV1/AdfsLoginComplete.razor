@@ -1,0 +1,81 @@
+﻿@page "/login/adfs/complete"
+@rendermode InteractiveServer
+@using System.Net.Http.Headers
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Cookies
+@using BlazorAdminV3.Common
+@inject IHttpContextAccessor httpContextAccessor
+@inject IHttpClientFactory httpClientFactory
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject NavigationManager NavigationManager
+
+<p>Processing single sign-on, please wait...</p>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var httpContext = httpContextAccessor.HttpContext!;
+        string? idToken = await httpContext.GetTokenAsync("AdfsOidc", "id_token");
+        string? upn = httpContext.User.FindFirst(ClaimTypes.Upn)?.Value
+                   ?? httpContext.User.FindFirst(ClaimTypes.Email)?.Value;
+
+        if (string.IsNullOrEmpty(idToken))
+        {
+            NavigationManager.NavigateTo("/login?error=sso", forceLoad: true);
+            return;
+        }
+
+        string tokenStr;
+        using (var httpClient = httpClientFactory.CreateClient())
+        {
+            var client = new swagger1Client(new MySetting().ApiUrl, httpClient);
+            var ret = await client.SsoLoginAsync(
+                new SsoLoginRequest { IdToken = idToken, Provider = "ADFS" });
+            if (ret.ErrorCode != "0")
+            {
+                NavigationManager.NavigateTo("/login?error=sso", forceLoad: true);
+                return;
+            }
+            tokenStr = ret.Token;
+        }
+
+        // identical to Login.razor's HandleValidSubmit from here on:
+        using (var httpClient2 = httpClientFactory.CreateClient())
+        {
+            httpClient2.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", tokenStr);
+            var client2 = new swagger1Client(new MySetting().ApiUrl, httpClient2);
+
+            var userGet = await client2.QueryUsersAsync(
+                new UserQueryData { UserName = upn, BUserNameExact = true });
+            var user = userGet.Rows.ToList().FirstOrDefault();
+            if (user is null)
+            {
+                NavigationManager.NavigateTo("/login?error=sso", forceLoad: true);
+                return;
+            }
+
+            var blazorAppContext = new BlazorAppContext
+            {
+                UserName = user.UserName,
+                UserID = user.Uid,
+                UName = user.Uname,
+                UserBranchID = user.Branch,
+                UserGroup = user.Roles,
+                UserGroupArray = user.Roles.Split(','),
+                UserClaimArray = user.Claims.Split(','),
+                Token = tokenStr
+            };
+
+            await ProtectedSessionStore.SetAsync(
+                "BlazorAppContext", JsonConvert.SerializeObject(blazorAppContext));
+        }
+
+        // the cookie was only scaffolding for the redirect round-trip - drop it, BlazorAppContext
+        // in ProtectedSessionStorage is the app's real session from here on, same as password login
+        await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+        NavigationManager.NavigateTo(NavigationManager.BaseUri + "home", forceLoad: true);
+    }
+}

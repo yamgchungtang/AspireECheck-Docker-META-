@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<!-- saved from url=(0041)https://localhost:7006/AutoPresentPreview -->
+<html lang="zh-Hant-TW" style="--kendo-scrollbar-width: 29px; --kendo-scrollbar-height: 30px;"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!--<base href="/">--><base href=".">
+    <link rel="stylesheet" href="./票交所自動提示支票查詢_files/bootstrap.min.css">
+    <link rel="stylesheet" href="./票交所自動提示支票查詢_files/app.css">
+    <link rel="stylesheet" href="./票交所自動提示支票查詢_files/BlazorAdminV3.styles.css">
+    <link rel="icon" type="image/png" href="https://localhost:7006/favicon.png">
+    <script src="./票交所自動提示支票查詢_files/telerik-blazor.js.下載" defer=""></script>
+    <link rel="stylesheet" href="./票交所自動提示支票查詢_files/all.css">
+    
+    <script src="./票交所自動提示支票查詢_files/CheckFormImageViewer.js.下載"></script>
+    <script src="./票交所自動提示支票查詢_files/appAuth.js.下載"></script></head>
+
+<body><!--!--><!--!--><!--!--><!--!--><!--!--><!--!--><!--!--><!--!-->
+
+    <!--!--><!--!--><!--!--><localization messages="Microsoft.Extensions.Localization.StringLocalizer`1[BlazorAdminV3.Common.LocalizationMessages]"></localization><!--!-->
+    <!--!--><!--!--><!--!--><!--!-->
+
+    <!--!--><!--!--><!--!--><!--!--><!--!--><!--!--><!--!--><div class="page" style="width:100vw; height:100vh;" b-dg0a6zbpi8=""><!--!--><!--!--><!--!--><!--!-->
+                            <!--!--><div data-id="2d7fcd22-39d1-46a1-bdbf-7f74db129254" class="k-splitter k-splitter-flex telerik-blazor k-splitter-horizontal" dir="ltr" style="width: 100%; height: 100%; touch-action: none;"><div class="k-pane k-pane-static" role="group" style="flex-basis: 290px; ;"><div class="sidebarA" style="height:100%;background-image: linear-gradient(180deg, #ffffcc 0%, #ffd08f 60%, #b474ff 100%);" b-dg0a6zbpi8=""><!--!--><!--!--><div class="top-row ps-3 navbar navbar-dark" style="height:40px;" b-noaduywlps="">
+    &nbsp;
+</div>
+<div style="height:calc(100% - 80px);" b-noaduywlps=""><!--!--><div class="container-fluid" align="center" b-noaduywlps=""><h5 style="color: #EA5A51;" b-noaduywlps=""><b b-noaduywlps="">===== 功能選單 =====</b></h5></div>
+        <div class="container-fluid" b-noaduywlps=""><!--!-->
+            ------------------------------------------------
+            <br b-noaduywlps="">
+            <!--!--><font style="color:white;" size="4" b-noaduywlps="">選單樣式：</font>
+            <select style="width:calc(100% - 100px);" b-noaduywlps=""><option value="面板欄(多)" b-noaduywlps=""><!--!-->控制面板(多選)</option><!--!-->
+                <option value="面板欄(單)" b-noaduywlps=""><!--!-->控制面板(單選)</option><!--!-->
+                <option value="樹狀表" b-noaduywlps=""><!--!-->樹狀列表</option><!--!-->
+                <option value="選單" b-noaduywlps=""><!--!-->選單</option></select><!--!--><br b-noaduywlps="">
+            ------------------------------------------------
+        </div><!--!--><!--!--><!--!--><!--!-->
+
+<ul class="k-panelbar telerik-blazor scrollable-panelbar" dir="ltr" data-id="114f0a12-7005-45df-a28f-4c1575359b17" role="tree" aria-activedescendant=""><!--!--><!--!--><li id="0" role="treeitem" class="k-panelbar-item k-level-0 k-panelbar-header k-expanded  " aria-level="1" aria-setsize="2" aria-expanded="true" aria-selected="false" tabindex="-1" data-treeindex="0"><span class="k-link  "><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-item-icon k-icon k-svg-icon k-svg-i-menu" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M480 32v96H32V32zM32 192v96h448v-96zm448 160H32v96h448z"></path></svg></span><div style="font-weight: bold;" b-noaduywlps="">電子支票中介管理平台</div><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-toggle k-panelbar-collapse k-icon k-svg-icon k-svg-i-chevron-up" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m129.941 353.941 126.06-126.06 126.061 126.06L416 320 256.001 160 96 320z"></path></svg></span></span><!--!-->
+
+    <!--!--><div class="k-animation-container telerik-blazor" data-id="54c727a7-8f7a-4bab-9269-8d0449677ffb" style="position: relative;"><!--!--><div data-id="9934826e-232f-44ad-bb2d-4b91704c4418" style="transition-delay: 20ms; transition-duration: 150ms;" class="k-child-animation-container"><div dir="ltr" style=" "><ul class="k-panelbar-group" role="group"><!--!--><li id="1" role="treeitem" class="k-panelbar-item k-level-1    " aria-level="2" aria-setsize="4" aria-expanded="false" aria-selected="false" tabindex="-1" data-treeindex="0_0"><span class="k-link  "><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-item-icon k-icon k-svg-icon k-svg-i-menu" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M480 32v96H32V32zM32 192v96h448v-96zm448 160H32v96h448z"></path></svg></span><div style="font-weight: bold;" b-noaduywlps="">作業資料設定</div><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-toggle k-panelbar-expand k-icon k-svg-icon k-svg-i-chevron-down" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m382.059 158.059-126.06 126.06-126.061-126.06L96 192l159.999 160L416 192z"></path></svg></span></span><!--!-->
+
+    <!--!--><div class="k-animation-container telerik-blazor" data-id="379ed8fd-e81a-427a-8649-7e403f978aeb" style="display: none; position: relative;"><!--!--><div data-id="bd5f7212-da33-4ec1-aa85-c25293212573" style="transition-delay: 20ms;transition-duration: 150ms;display: none" class="k-child-animation-container"></div></div></li><!--!--><li id="6" role="treeitem" class="k-panelbar-item k-level-1    " aria-level="2" aria-setsize="4" aria-expanded="false" aria-selected="false" tabindex="-1" data-treeindex="0_1"><span class="k-link  "><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-item-icon k-icon k-svg-icon k-svg-i-menu" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M480 32v96H32V32zM32 192v96h448v-96zm448 160H32v96h448z"></path></svg></span><div style="font-weight: bold;" b-noaduywlps="">通用表單編號</div><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-toggle k-panelbar-expand k-icon k-svg-icon k-svg-i-chevron-down" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m382.059 158.059-126.06 126.06-126.061-126.06L96 192l159.999 160L416 192z"></path></svg></span></span><!--!-->
+
+    <!--!--><div class="k-animation-container telerik-blazor" data-id="ab3ded80-126d-4195-8ddd-fb42a88ec204" style="display: none; position: relative;"><!--!--><div data-id="f035c755-fc54-4400-8220-b1ae91ba3e88" style="transition-delay: 20ms;transition-duration: 150ms;display: none" class="k-child-animation-container"></div></div></li><!--!--><li id="11" role="treeitem" class="k-panelbar-item k-level-1    " aria-level="2" aria-setsize="4" aria-expanded="false" aria-selected="false" tabindex="-1" data-treeindex="0_2"><span class="k-link  "><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-item-icon k-icon k-svg-icon k-svg-i-menu" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M480 32v96H32V32zM32 192v96h448v-96zm448 160H32v96h448z"></path></svg></span><div style="font-weight: bold;" b-noaduywlps="">銀行電子支票平台臨櫃作業</div><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-toggle k-panelbar-expand k-icon k-svg-icon k-svg-i-chevron-down" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m382.059 158.059-126.06 126.06-126.061-126.06L96 192l159.999 160L416 192z"></path></svg></span></span><!--!-->
+
+    <!--!--><div class="k-animation-container telerik-blazor" data-id="2be48f7d-7f5e-462c-88e3-178df0f41637" style="display: none; position: relative;"><!--!--><div data-id="adf4ee49-b944-436b-bc7d-c237de31dbab" style="transition-delay: 20ms;transition-duration: 150ms;display: none" class="k-child-animation-container"></div></div></li><!--!--><li id="114" role="treeitem" class="k-panelbar-item k-level-1  k-expanded  " aria-level="2" aria-setsize="4" aria-expanded="true" aria-selected="false" tabindex="-1" data-treeindex="0_3"><span class="k-link  "><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-item-icon k-icon k-svg-icon k-svg-i-menu" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M480 32v96H32V32zM32 192v96h448v-96zm448 160H32v96h448z"></path></svg></span><div style="font-weight: bold;" b-noaduywlps="">票交所電子支票平台</div><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-toggle k-panelbar-collapse k-icon k-svg-icon k-svg-i-chevron-up" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m129.941 353.941 126.06-126.06 126.061 126.06L416 320 256.001 160 96 320z"></path></svg></span></span><!--!-->
+
+    <!--!--><div class="k-animation-container telerik-blazor" data-id="76779b5b-1c5b-4e9b-a12f-a1151411fee2" style="position: relative;"><!--!--><div data-id="ce3650fb-edcb-4b1a-8ff1-d1ac38625b87" style="transition-delay: 20ms; transition-duration: 150ms;" class="k-child-animation-container"><div dir="ltr" style=" "><ul class="k-panelbar-group" role="group"><!--!--><li id="115" role="treeitem" class="k-panelbar-item k-level-2    " aria-level="3" aria-setsize="2" aria-expanded="false" aria-selected="false" tabindex="-1" data-treeindex="0_3_0"><span class="k-link  "><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-item-icon k-icon k-svg-icon k-svg-i-menu" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M480 32v96H32V32zM32 192v96h448v-96zm448 160H32v96h448z"></path></svg></span><div style="font-weight: bold;" b-noaduywlps="">中心主管</div><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-toggle k-panelbar-expand k-icon k-svg-icon k-svg-i-chevron-down" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m382.059 158.059-126.06 126.06-126.061-126.06L96 192l159.999 160L416 192z"></path></svg></span></span><!--!-->
+
+    <!--!--><div class="k-animation-container telerik-blazor" data-id="2f2409c3-51bd-400d-8dcc-4c8dcd05da6a" style="display: none; position: relative;"><!--!--><div data-id="a5b1d3a6-043b-4883-b9d8-615e7c91fe90" style="transition-delay: 20ms;transition-duration: 150ms;display: none" class="k-child-animation-container"></div></div></li><!--!--><li id="122" role="treeitem" class="k-panelbar-item k-level-2  k-expanded  " aria-level="3" aria-setsize="2" aria-expanded="true" aria-selected="false" tabindex="-1" data-treeindex="0_3_1"><span class="k-link  "><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-item-icon k-icon k-svg-icon k-svg-i-menu" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M480 32v96H32V32zM32 192v96h448v-96zm448 160H32v96h448z"></path></svg></span><div style="font-weight: bold;" b-noaduywlps="">中心經辦</div><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-toggle k-panelbar-collapse k-icon k-svg-icon k-svg-i-chevron-up" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m129.941 353.941 126.06-126.06 126.061 126.06L416 320 256.001 160 96 320z"></path></svg></span></span><!--!-->
+
+    <!--!--><div class="k-animation-container telerik-blazor" data-id="86cf15e9-707e-485c-8e31-df80c373e0b1" style="position: relative;"><!--!--><div data-id="7adb2271-7c4e-46b2-9150-1eb2893af1cb" style="transition-delay: 20ms; transition-duration: 150ms;" class="k-child-animation-container"><div dir="ltr" style=" "><ul class="k-panelbar-group" role="group"><!--!--><li id="123" role="treeitem" class="k-panelbar-item k-level-3    " aria-level="4" aria-setsize="2" aria-expanded="false" aria-selected="false" tabindex="-1" data-treeindex="0_3_1_0"><span class="k-link  "><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-item-icon k-icon k-svg-icon k-svg-i-menu" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M480 32v96H32V32zM32 192v96h448v-96zm448 160H32v96h448z"></path></svg></span><div style="font-weight: bold;" b-noaduywlps="">查詢交易</div><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-toggle k-panelbar-expand k-icon k-svg-icon k-svg-i-chevron-down" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m382.059 158.059-126.06 126.06-126.061-126.06L96 192l159.999 160L416 192z"></path></svg></span></span><!--!-->
+
+    <!--!--><div class="k-animation-container telerik-blazor" data-id="55953a9d-decf-4e8b-8348-fc47b68113b4" style="display: none; position: relative;"><!--!--><div data-id="2a93275e-3ccb-4375-9542-011358458b69" style="transition-delay: 20ms;transition-duration: 150ms;display: none" class="k-child-animation-container"></div></div></li><!--!--><li id="126" role="treeitem" class="k-panelbar-item k-level-3  k-expanded  " aria-level="4" aria-setsize="2" aria-expanded="true" aria-selected="false" tabindex="-1" data-treeindex="0_3_1_1"><span class="k-link  "><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-item-icon k-icon k-svg-icon k-svg-i-menu" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M480 32v96H32V32zM32 192v96h448v-96zm448 160H32v96h448z"></path></svg></span><div style="font-weight: bold;" b-noaduywlps="">提示作業</div><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-toggle k-panelbar-collapse k-icon k-svg-icon k-svg-i-chevron-up" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m129.941 353.941 126.06-126.06 126.061 126.06L416 320 256.001 160 96 320z"></path></svg></span></span><!--!-->
+
+    <!--!--><div class="k-animation-container telerik-blazor" data-id="399ca5a1-d89f-4439-b445-bfd41d5598db" style="position: relative;"><!--!--><div data-id="f0f30d8d-a273-42a8-bc4a-2739a0188161" style="transition-delay: 20ms; transition-duration: 150ms;" class="k-child-animation-container"><div dir="ltr" style=" "><ul class="k-panelbar-group" role="group"><!--!--><li id="127" role="treeitem" class="k-panelbar-item k-level-4    " aria-level="5" aria-setsize="2" aria-selected="false" tabindex="-1" data-treeindex="0_3_1_1_0"><span class="k-link  "><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-item-icon k-icon k-svg-icon k-svg-i-data" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M448 125.6v.3c-.5 33.9-86.3 61.3-192 61.3S64.5 159.8 64 125.9v-.3c0-34 86-61.6 192-61.6s192 27.6 192 61.6m0 46.4v.3c-.5 33.9-86.3 61.3-192 61.3S64.5 206.2 64 172.3v-.3l1 86.8v.5c.5 33.7 85.8 61 191 61s190.5-27.3 191-61v-.5zm0 128v.3c-.5 33.9-86.3 61.3-192 61.3S64.5 334.2 64 300.3v-.3l1 86.8v.5c.5 33.7 85.8 61 191 61s190.5-27.3 191-61v-.5z"></path></svg></span><div style="text-decoration: underline;" b-noaduywlps="">預覽提示支票</div></span><!--!-->
+
+    <!--!--><div class="k-animation-container telerik-blazor" data-id="c3de3553-ffe9-4ac4-bc65-5e75f33783ec" style="display: none; position: relative;"><!--!--><div data-id="1d5955db-d57e-4c14-8285-b9a2bd238084" style="transition-delay: 20ms;transition-duration: 150ms;display: none" class="k-child-animation-container"></div></div></li><!--!--><li id="128" role="treeitem" class="k-panelbar-item k-level-4    " aria-level="5" aria-setsize="2" aria-selected="true" tabindex="0" data-treeindex="0_3_1_1_1"><span class="k-link  k-selected"><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-item-icon k-icon k-svg-icon k-svg-i-data" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M448 125.6v.3c-.5 33.9-86.3 61.3-192 61.3S64.5 159.8 64 125.9v-.3c0-34 86-61.6 192-61.6s192 27.6 192 61.6m0 46.4v.3c-.5 33.9-86.3 61.3-192 61.3S64.5 206.2 64 172.3v-.3l1 86.8v.5c.5 33.7 85.8 61 191 61s190.5-27.3 191-61v-.5zm0 128v.3c-.5 33.9-86.3 61.3-192 61.3S64.5 334.2 64 300.3v-.3l1 86.8v.5c.5 33.7 85.8 61 191 61s190.5-27.3 191-61v-.5z"></path></svg></span><div style="text-decoration: underline;" b-noaduywlps="">自動提示支票</div></span><!--!-->
+
+    <!--!--><div class="k-animation-container telerik-blazor" data-id="bd55abb0-43d4-4c7f-986b-c361fc48770c" style="display: none; position: relative;"><!--!--><div data-id="a607d01c-a96d-4417-9bed-57ab2f5a7ce1" style="transition-delay: 20ms;transition-duration: 150ms;display: none" class="k-child-animation-container"></div></div></li></ul></div></div></div></li></ul></div></div></div></li></ul></div></div></div></li></ul></div></div></div></li><!--!--><li id="129" role="treeitem" class="k-panelbar-item k-level-0 k-panelbar-header   " aria-level="1" aria-setsize="2" aria-expanded="false" aria-selected="false" tabindex="-1" data-treeindex="1"><span class="k-link  "><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-item-icon k-icon k-svg-icon k-svg-i-menu" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M480 32v96H32V32zM32 192v96h448v-96zm448 160H32v96h448z"></path></svg></span><div style="font-weight: bold;" b-noaduywlps="">報表查詢</div><!--!--><!--!--><!--!--><span class="telerik-blazor k-panelbar-toggle k-panelbar-expand k-icon k-svg-icon k-svg-i-chevron-down" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m382.059 158.059-126.06 126.06-126.061-126.06L96 192l159.999 160L416 192z"></path></svg></span></span><!--!-->
+
+    <!--!--><div class="k-animation-container telerik-blazor" data-id="fcb235e7-7ba0-4b6e-8a5b-dbf9c042ae5e" style="display: none; position: relative;"><!--!--><div data-id="40c357ca-e545-489b-8428-b791fa8f79b1" style="transition-delay: 20ms;transition-duration: 150ms;display: none" class="k-child-animation-container"></div></div></li></ul></div><!--!-->
+<!--!--><style b-noaduywlps="">
+    /*20250109_David(START)*/
+    .k-menu-link-text {
+        color: #EA5A51;
+    }
+
+    .k-menu-item > .k-menu-link > .k-menu-expand-arrow {
+        color: #EA5A51;
+    }
+
+    .k-menu:not(.k-context-menu) > .k-separator {
+        border-color: #EA5A51;
+    }
+
+    .k-menu .k-menu-link.k-focus,
+    .k-menu .k-menu-link.k-hover,
+    .k-menu .k-menu-item.k-state-active > .k-menu-link {
+        background-color:  lightskyblue !important; /* your selected bg color *//* #007ACC */
+        color: white !important;
+    }
+
+
+
+    /*20250109_David(END)*/
+
+    /*20250305_David(START)*/
+    .scrollable-treeview {
+    color:black; /* Text color */
+    /*  background-image: background-image: linear-gradient(180deg, rgb(255, 102, 0) 0%, #ff5733 70%); */
+    background-image: linear-gradient(180deg, rgb(255, 165, 0) 0%, #ff7f50 70%);
+    max-height: 600px; /* Adjust height as needed */
+    overflow-y: auto; /* Enables vertical scrolling */
+    overflow-x: auto; /* Enables horizontal scrolling */
+    }
+    /*20250305_David(END)*/
+
+    /*20250305_博士(START)*/
+    .scrollable-panelbar {
+    background-color:  beige; /* Dark background #2c3e50*//* #2c3e50* */
+    color:bisque;   /*  #EA5A51; */ /* Text color */
+    max-height: 600px; /* Adjust height as needed */
+    overflow-y: auto; /* Enables vertical scrolling */
+    border: 1px solid #ccc; /* Optional: Adds a border */
+    }
+
+    /* Style for individual PanelBar items */
+    .scrollable-panelbar .k-panelbar-item {
+            background-color: beige; /* Item background #34495e */
+    color: #EA5A51; /* Item text color */
+    }
+    /* Change hover effect */
+    .scrollable-panelbar .k-panelbar-item:hover {
+    background-color: #1abc9c; /* Light green hover */
+    color: #EA5A51;
+    }
+    /* Change selected item appearance */
+    .scrollable-panelbar .k-panelbar-item.k-state-selected {
+    background-color: #e74c3c; /* Red for selected item */
+    color: #EA5A51;
+    }
+    /*20250305_博士(END)*/
+</style>
+
+<!--!--><script b-noaduywlps="">
+    window.openPopupWindow = function (url) {
+    window.open(url, "_blank", "width=800,height=500,scrollbars=yes,resizable=yes");
+    };
+</script></div></div><!--!--><div tabindex="0" role="separator" class="k-splitbar k-splitbar-horizontal k-splitbar-draggable-horizontal" aria-orientation="vertical" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"><div class="k-collapse-prev"><!--!--><!--!--><!--!--><span class="telerik-blazor k-icon-xs k-icon k-svg-icon k-svg-i-caret-alt-left" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m160 256 192-128v256z"></path></svg></span></div><!--!--><div class="k-resize-handle"></div><div class="k-collapse-next"><!--!--><!--!--><!--!--><span class="telerik-blazor k-icon-xs k-icon k-svg-icon k-svg-i-caret-alt-right" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M352 256 160 384V128z"></path></svg></span></div></div><div class="k-pane " role="group" style="flex-basis: ; ;"><main style="height:100%;" b-dg0a6zbpi8=""><div class="top-row px-4" b-dg0a6zbpi8=""><!--!--><font style="font-size:14px; color:#000;" b-dg0a6zbpi8="">識別號：</font><span id="spsn_label_UserID" style="color:#000;" b-dg0a6zbpi8="">admin</span><!--!-->
+                                        <!--!--><font style="font-size:14px; color:#000;" b-dg0a6zbpi8="">(姓名：</font><span id="spsn_label_UserName" style="color:#000;" b-dg0a6zbpi8="">admin</span><!--!--><font style="font-size:16px; color:#000;" b-dg0a6zbpi8="">)</font>
+                                        <!--!--><font style="font-size:14px; color:#000;" b-dg0a6zbpi8="">，分行別：</font><span id="spsn_label_UserBranchID" style="color:#000;" b-dg0a6zbpi8="">無分行&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><!--!-->
+                                        
+                                        <!--!--><font style="font-size:14px; color:#000;" b-dg0a6zbpi8="">||</font>
+                                        <!--!--><a href="https://localhost:7006/editPass" b-dg0a6zbpi8="">更改密碼</a>
+                                        <!--!--><a href="https://localhost:7006/logout" style="margin-right:24px;" b-dg0a6zbpi8="">登出</a>
+                                        <!--!--><font style="font-size:16px; color:#000;" b-dg0a6zbpi8="">|</font>
+                                        <!--!--><a href="https://localhost:7006/home" style="margin-right:24px;" b-dg0a6zbpi8="">首頁</a></div><!--!-->
+                                <article class="content px-4" style="padding:15px; width:100%; height:calc(100% - 80px);" b-dg0a6zbpi8=""><!--!--><!--!--><!--!--><!--!-->
+
+    <!--!--><!--!--><!--!--><!--!--><!--!--><!--!-->
+
+<div class="container-fluid py-4" style="height: calc(100vh - 100px); overflow-y: auto;"><div class="row mb-4"><div class="col"><h2 class="d-flex align-items-center"><!--!--><span class="telerik-blazor me-2 k-icon-lg k-icon k-svg-icon k-svg-i-search" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M365.3 320h-22.7l-26.7-26.7C338.5 265.7 352 230.4 352 192c0-88.4-71.6-160-160-160S32 103.6 32 192s71.6 160 160 160c38.4 0 73.7-13.5 101.3-36.1l26.7 26.7v22.7L434.7 480l45.3-45.3zM64 192c0-70.7 57.3-128 128-128s128 57.3 128 128-57.3 128-128 128S64 262.7 64 192"></path></svg></span><!--!-->
+                    票交所自動提示支票查詢
+            </h2><!--!-->
+                    <!--!--><p class="text-muted">票交所預覽提示支票</p></div></div><!--!-->
+
+    
+    <div class="card shadow-sm mb-4"><div class="card-header bg-success text-white"><h5 class="mb-0"><!--!--><span class="telerik-blazor me-2 k-icon k-svg-icon k-svg-i-filter-clear" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m143.5 64 168.2 168.2L288 256v160l-64 64V256L64 96V64zm236.1 100.4L448 96V64H279.3l-64-64L192 22l298 298 22-23.3z"></path></svg></span><!--!-->
+                查詢條件
+            </h5></div><!--!-->
+        <div class="card-body"><!--!--><form method="post"><!--!--><!--!--><input type="hidden" name="__RequestVerificationToken" value="CfDJ8Kvaw9aCmMZJpRXvfMxhNDdaontxWqRJ2MooKT9DKS5DGclDcURgm5sWVR8sCuy-ISrbIR-DC8qjKXmeInZHs7e_kSj40dsL8fVTqncHgaw61a1j9UXUrob9k8DbFlGFIuaYAqfIVTalxYUZnURdHqk"><!--!--><!--!--><!--!-->
+                
+                
+                <!--!--><!--!-->
+                <div class="row g-3 align-items-end"><div class="col-md-5"><label class="form-label fw-bold"><!--!--><span class="telerik-blazor me-1 k-icon k-svg-icon k-svg-i-map-marker-target" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M256 0C158.8 0 80 78.8 80 176s176 336 176 336 176-238.8 176-336S353.2 0 256 0m0 288c-61.9 0-112-50.1-112-112S194.1 64 256 64s112 50.1 112 112-50.1 112-112 112m48-112c0 26.5-21.5 48-48 48s-48-21.5-48-48 21.5-48 48-48 48 21.5 48 48"></path></svg></span><!--!-->
+                            提示行代號
+                        </label><!--!-->
+                        <!--!--><span class="k-textbox k-input k-valid telerik-blazor" style="width: 100%"><input role="textbox" placeholder="例如: 0040011" data-id="2b858fff-93e6-4191-b11e-cb1e83903cdf" class="k-input-inner" dir="ltr" aria-readonly="false" aria-invalid="false" aria-required="false" tabindex="0" maxlength="7"></span><!--!-->
+                        <!--!--></div><!--!-->
+                    
+                    
+                    <div class="col-md-5"><label class="form-label fw-bold"><!--!-->
+                            提示日期
+                            <!--!--><!--!--><!--!--></label><!--!-->
+                        <!--!--><span class="k-textbox k-input prsnclrgd-info k-valid telerik-blazor" style="width: 100%"><input role="textbox" placeholder="99999999" data-id="439d1554-4b54-46a3-b450-abfd0c38b620" class="k-input-inner" dir="ltr" aria-readonly="false" aria-invalid="false" aria-required="false" tabindex="0" maxlength="8"></span><!--!-->
+                        <!--!--><small class="text-muted">99999999=暫不提示</small></div><!--!-->
+                    
+                    
+                    <div class="col-md-2"></div></div><!--!-->
+
+                
+                <div class="d-flex flex-row align-items-center justify-content-end gap-2 mt-4" style="height: 40px;"><!--!--><button class="telerik-blazor k-button k-button-light" data-id="458256a1-769e-462d-91cb-48739ebaaab3" dir="ltr" tabindex="0" type="submit" aria-disabled="false"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-filter-clear" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m143.5 64 168.2 168.2L288 256v160l-64 64V256L64 96V64zm236.1 100.4L448 96V64H279.3l-64-64L192 22l298 298 22-23.3z"></path></svg></span><span class="k-button-text"><!--!-->
+        清除條件
+    </span></button><!--!-->
+    <!--!--><button class="telerik-blazor k-button k-button-success" data-id="bc6caab5-80ca-40d7-a5e4-c982653c3cbf" dir="ltr" tabindex="0" type="submit" aria-disabled="false"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-search" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M365.3 320h-22.7l-26.7-26.7C338.5 265.7 352 230.4 352 192c0-88.4-71.6-160-160-160S32 103.6 32 192s71.6 160 160 160c38.4 0 73.7-13.5 101.3-36.1l26.7 26.7v22.7L434.7 480l45.3-45.3zM64 192c0-70.7 57.3-128 128-128s128 57.3 128 128-57.3 128-128 128S64 262.7 64 192"></path></svg></span><span class="k-button-text"><!--!--><span>預覽查詢</span></span></button><!--!-->
+    <!--!--><button class="telerik-blazor k-button k-button-light" data-id="d201ed20-a9e6-44d0-b103-994ce31fee60" dir="ltr" tabindex="0" type="button" aria-disabled="false"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-mirror" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M192 64H32v384h160zm-31 352s0 .1 0 0l-96.9.1-.1-.1V96.1l.1-.1H160v320zm95 64h-32V32h32zm32-416h160v384H288z"></path></svg></span><span class="k-button-text"><!--!-->
+                            自動提示
+    </span></button></div></form></div></div><!--!-->
+
+    
+    <!--!--><div class="k-notification-group MyTelerikNotification" style="bottom: 0px;flex-wrap: wrap-reverse; align-items: flex-start; right: 0px;"></div><div class="card shadow-sm"><div class="card-header bg-success text-white"><h5 class="mb-0"><!--!--><span class="telerik-blazor me-2 k-icon k-svg-icon k-svg-i-grid" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M32 32h128v128H32zm160 448h128V352H192zm-160 0h128V352H32zm0-160h128V192H32zm160 0h128V192H192zM352 32v128h128V32zm0 288h128V192H352zM192 160h128V32H192zm160 320h128V352H352z"></path></svg></span><!--!-->
+                    查詢結果 (共 9<!--!--> 筆)
+                </h5></div><!--!-->
+            <div class="card-body p-0"><!--!--><!--!--><!--!--><!--!-->
+        
+        
+        <!--!--><!--!--><!--!-->
+
+        
+        <!--!--><!--!--><!--!-->
+
+        
+        <!--!--><!--!--><!--!-->
+
+        
+        <!--!--><!--!--><!--!-->
+
+        
+        <!--!--><!--!--><!--!-->
+
+        
+        <!--!--><!--!--><!--!-->
+
+        
+        <!--!--><!--!--><!--!-->
+
+        
+        <!--!--><!--!--><!--!-->
+
+        
+        <!--!--><!--!--><!--!--><!--!-->
+        <!--!--><!--!-->
+        <!--!--><!--!-->
+
+    <!--!-->
+
+    <div data-id="15722e73-1f80-40bc-a1a3-350902f53c68" class="telerik-blazor k-grid" dir="ltr" style="height: 600px;"><!--!--><!--!--><!--!--><div class="d-flex align-items-center gap-2 w-100"><!--!--><!--!--><!--!--><button class="telerik-blazor k-button k-button-info" data-id="d5092044-10b4-44e3-a1e4-df91059a943c" dir="ltr" tabindex="0" type="button" aria-disabled="false"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-checkbox-checked" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M64 64v384h384V64zm352 352H96V96h320zm-77.3-269.3L384 192 224 352l-96-96 45.3-45.3 50.7 50.7z"></path></svg></span><span class="k-button-text"><!--!-->
+                全選 (9<!--!--> 筆)
+            </span></button><!--!-->
+
+            <!--!--><!--!--><!--!--><button class="telerik-blazor k-button k-button-light" data-id="5b027d4a-c313-4d5e-8c1d-8c24d6d64d8e" dir="ltr" tabindex="0" type="button" aria-disabled="false"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-checkbox-null" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M192 64h128v32H192zm224 0h-64v32h64v64h32V64zm0 256h32V192h-32zm0 96h-64v32h96v-96h-32zm-224 32h128v-32H192zm-96-96H64v96h96v-32H96zm0-160H64v128h32zM64 64v96h32V96h64V64z"></path></svg></span><span class="k-button-text"><!--!-->
+                清除選取
+            </span></button><!--!-->
+
+            <!--!--><!--!--><!--!--><button class="telerik-blazor k-button k-button-success" data-id="c17848ad-8174-456a-bad8-33465221c11e" dir="ltr" tabindex="0" type="button" aria-disabled="false"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-filter" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M64 64v32l160 160v224l64-64V256L448 96V64z"></path></svg></span><span class="k-button-text"><!--!-->
+                預覽過濾結果 (9<!--!--> 筆)
+            </span></button><!--!-->
+
+            <!--!--><!--!-->
+
+            <div class="vr mx-2"></div>
+
+            <span class="text-muted"><!--!-->
+                已選取: 0<!--!--> 筆
+            </span><!--!-->
+
+            <div class="ms-auto"></div></div><!--!--><!--!--><!--!--><!--!--><!--!--><!--!--><div class="k-toolbar telerik-blazor k-grid-toolbar k-toolbar-scrollable" role="toolbar" data-id="3429c8a6-6ca3-4de0-8ba2-ff84a4f28d6c" dir="ltr" aria-label="Grid toolbar" aria-controls="39ee5ac1-d30b-4528-9fc0-7ee84f6392e2"><div class="k-toolbar-items k-toolbar-items-scroll"><!--!--><!--!--><!--!--><button class="telerik-blazor k-button k-toolbar-button" data-id="3440d6fe-3208-47f3-a030-c4380de9f371" dir="ltr" tabindex="0" type="button" aria-disabled="false"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-file-excel" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m288 304 64 112h-48l-48-84.5-31.5 52.5H256v32h-96l64-112-64-112h48l48 84 48-84h48zm64-272H96c-17.7 0-32 14.3-32 32v384c0 17.7 14.3 32 32 32h320c17.7 0 32-14.3 32-32V128zm64 416H96V64h224v96h96z"></path></svg></span><span class="k-button-text"><!--!-->匯出 Excel</span></button></div></div><!--!--><!--!--><!--!--><!--!--><!--!--><!--!--><!--!--><div class="telerik-blazor k-grouping-header" role="toolbar" data-id="89a33aa4-6013-4ef6-8c10-debd2ca00020" dir="ltr" aria-label="Grid group header" aria-controls="39ee5ac1-d30b-4528-9fc0-7ee84f6392e2"><!--!--><!--!--><!--!--><!--!--><div role="none" data-id="6936bc3b-4b05-470f-9b19-b63941b7a1ab" dir="ltr" class="telerik-blazor k-chip-list"><!--!--><!--!--><!--!--><div role="button" data-field="payeeBkCod" data-title="提示行代號" tabindex="0" class="telerik-blazor k-chip" dir="ltr" data-id="99749bbe-1b53-4ca4-b0be-9464fcc594f0"><!--!--><span class="k-chip-content"><span class="k-chip-label">提示行代號</span></span><!--!-->
+											<span class="k-chip-actions"><span class="k-chip-action k-chip-remove-action" aria-label="Remove" role="button"><!--!--><!--!--><!--!--><span class="telerik-blazor k-icon-sm k-icon k-svg-icon k-svg-i-x-circle" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M256 32C132.3 32 32 132.3 32 256s100.3 224 224 224 224-100.3 224-224S379.7 32 256 32m128 306.7L338.7 384 256 301.3 173.3 384 128 338.7l82.7-82.7-82.7-82.7 45.3-45.3 82.7 82.7 82.7-82.7 45.3 45.3-82.7 82.7z"></path></svg></span></span></span></div></div><!--!--><div class="k-grouping-drop-container" style="touch-action: none;"></div></div><div class="k-grid-aria-root" id="39ee5ac1-d30b-4528-9fc0-7ee84f6392e2" role="grid" aria-label="Data table"><!--!--><div class="k-grid-header k-grid-draggable-header" role="presentation" style="touch-action: none;"><div class="k-grid-header-wrap" role="presentation"><table class="k-grid-header-table k-table" role="presentation" style=""><colgroup><!--!--><col class="k-group-col"><col style="width:50px"><col style="width:140px"><col style="width:140px"><col style="width:140px"><col style="width:200px"><col style="width:150px"><col style="width:120px"><col style="width:130px"><col style="width:140px"><col style="width:130px"></colgroup><!--!-->
+
+            <thead class="k-table-thead" role="rowgroup" data-id="0069a1dc-2093-437f-a2d2-2b34b21775e2"><tr class="k-table-row" role="row" data-render-row-index="0"><th role="columnheader" aria-label="groupable" colspan="1" rowspan="1" class="k-group-cell k-header k-table-th"><!--!--><span class="k-sr-only">Group</span></th><!--!--><th data-has-children="false" data-level="1" data-cell-navigation-id="0" data-parent-col-initialization-index="-1" data-col-initialization-index="0" data-col-index="0" class="k-header k-touch-action-none k-grid-header-sticky k-grid-no-left-border k-first k-table-th" style="left: 0px; right: 0px;" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><!--!--><span class="k-checkbox-wrap"><input type="checkbox" data-id="f353c13b-05b8-402c-b446-40ccd111f423" dir="ltr" class="k-checkbox telerik-blazor" aria-checked="false" aria-label="Select all rows" tabindex="-1"></span><!--!--><span class="k-column-resizer k-touch-action-none"></span></th><!--!--><th data-field="checkNo" data-text="支票號碼" data-has-children="false" data-level="1" data-cell-navigation-id="1" data-parent-col-initialization-index="-1" data-col-initialization-index="1" data-col-index="1" aria-sort="none" aria-haspopup="dialog" class="k-header k-touch-action-none k-filterable k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">支票號碼</span></span><!--!-->
+        <!--!--><!--!--><div data-id="8756e5f6-b4e3-4cb2-b942-c2c07878252c" class="k-grid-filter-menu k-grid-header-menu k-active " title="{0} column filter menu settings" aria-haspopup="dialog" aria-label="{0} column filter menu settings" aria-controls="4fb6e459-e2f5-46a2-bbef-51ef5528c558" aria-expanded="false" tabindex="-1" role="button"><!--!--><!--!--><!--!--><span class="telerik-blazor k-icon k-svg-icon k-svg-i-filter" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M64 64v32l160 160v224l64-64V256L448 96V64z"></path></svg></span></div><!--!--><!--!--><!--!-->
+    </span><!--!--><span class="k-column-resizer k-touch-action-none"></span></th><!--!--><th data-field="payeeBkCod" data-text="提示行代號" data-has-children="false" data-level="1" data-cell-navigation-id="2" data-parent-col-initialization-index="-1" data-col-initialization-index="2" data-col-index="2" aria-sort="none" aria-haspopup="dialog" class="k-header k-touch-action-none k-filterable k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">提示行代號</span></span><!--!-->
+        <!--!--><!--!--><div data-id="b8217e84-6f4d-4325-b4e5-1493a4c9426c" class="k-grid-filter-menu k-grid-header-menu  " title="{0} column filter menu settings" aria-haspopup="dialog" aria-label="{0} column filter menu settings" aria-controls="b43fd18c-4263-470e-9465-575e84d45cde" aria-expanded="false" tabindex="-1" role="button"><!--!--><!--!--><!--!--><span class="telerik-blazor k-icon k-svg-icon k-svg-i-filter" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M64 64v32l160 160v224l64-64V256L448 96V64z"></path></svg></span></div><!--!--><!--!--><!--!-->
+    </span><!--!--><span class="k-column-resizer k-touch-action-none"></span></th><!--!--><th data-field="drwrAcctNo" data-text="發票人帳號" data-has-children="false" data-level="1" data-cell-navigation-id="3" data-parent-col-initialization-index="-1" data-col-initialization-index="3" data-col-index="3" aria-sort="none" aria-haspopup="dialog" class="k-header k-touch-action-none k-filterable k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">發票人帳號</span></span><!--!-->
+        <!--!--><!--!--><div data-id="da746b29-639c-4932-8614-aa1eb9f0dfe9" class="k-grid-filter-menu k-grid-header-menu  " title="{0} column filter menu settings" aria-haspopup="dialog" aria-label="{0} column filter menu settings" aria-controls="c8dec7df-0bcb-4510-b1cd-70d3440cbddc" aria-expanded="false" tabindex="-1" role="button"><!--!--><!--!--><!--!--><span class="telerik-blazor k-icon k-svg-icon k-svg-i-filter" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M64 64v32l160 160v224l64-64V256L448 96V64z"></path></svg></span></div><!--!--><!--!--><!--!-->
+    </span><!--!--><span class="k-column-resizer k-touch-action-none"></span></th><!--!--><th data-field="drwr" data-text="發票人" data-has-children="false" data-level="1" data-cell-navigation-id="4" data-parent-col-initialization-index="-1" data-col-initialization-index="4" data-col-index="4" aria-sort="none" aria-haspopup="dialog" class="k-header k-touch-action-none k-filterable k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">發票人</span></span><!--!-->
+        <!--!--><!--!--><div data-id="588786f9-7942-4c4d-9ff6-c0245e1f3585" class="k-grid-filter-menu k-grid-header-menu  " title="{0} column filter menu settings" aria-haspopup="dialog" aria-label="{0} column filter menu settings" aria-controls="5de0f3eb-5b26-40e2-b4de-8a032dd6deaa" aria-expanded="false" tabindex="-1" role="button"><!--!--><!--!--><!--!--><span class="telerik-blazor k-icon k-svg-icon k-svg-i-filter" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M64 64v32l160 160v224l64-64V256L448 96V64z"></path></svg></span></div><!--!--><!--!--><!--!-->
+    </span><!--!--><span class="k-column-resizer k-touch-action-none"></span></th><!--!--><th data-field="amt" data-text="金額" data-has-children="false" data-level="1" data-cell-navigation-id="5" data-parent-col-initialization-index="-1" data-col-initialization-index="5" data-col-index="5" aria-sort="none" aria-haspopup="dialog" class="k-header k-touch-action-none k-filterable k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">金額</span></span><!--!-->
+        <!--!--><!--!--><div data-id="fc36b048-b97d-4a66-ac14-8a9646877d2d" class="k-grid-filter-menu k-grid-header-menu  " title="{0} column filter menu settings" aria-haspopup="dialog" aria-label="{0} column filter menu settings" aria-controls="862c50e3-204b-45fd-b681-3d0b6f02fa25" aria-expanded="false" tabindex="-1" role="button"><!--!--><!--!--><!--!--><span class="telerik-blazor k-icon k-svg-icon k-svg-i-filter" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M64 64v32l160 160v224l64-64V256L448 96V64z"></path></svg></span></div><!--!--><!--!--><!--!-->
+    </span><!--!--><span class="k-column-resizer k-touch-action-none"></span></th><!--!--><th data-field="checkD" data-text="發票日" data-has-children="false" data-level="1" data-cell-navigation-id="6" data-parent-col-initialization-index="-1" data-col-initialization-index="6" data-col-index="6" aria-sort="none" aria-haspopup="dialog" class="k-header k-touch-action-none k-filterable k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">發票日</span></span><!--!-->
+        <!--!--><!--!--><div data-id="753adbc0-f421-4694-9c8c-288c7a3f05c7" class="k-grid-filter-menu k-grid-header-menu  " title="{0} column filter menu settings" aria-haspopup="dialog" aria-label="{0} column filter menu settings" aria-controls="4af5a768-79c4-4f84-95b9-538c402705ea" aria-expanded="false" tabindex="-1" role="button"><!--!--><!--!--><!--!--><span class="telerik-blazor k-icon k-svg-icon k-svg-i-filter" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M64 64v32l160 160v224l64-64V256L448 96V64z"></path></svg></span></div><!--!--><!--!--><!--!-->
+    </span><!--!--><span class="k-column-resizer k-touch-action-none"></span></th><!--!--><th data-field="checkstatus" data-text="票據狀態" data-has-children="false" data-level="1" data-cell-navigation-id="7" data-parent-col-initialization-index="-1" data-col-initialization-index="7" data-col-index="7" aria-sort="none" aria-haspopup="dialog" class="k-header k-touch-action-none k-filterable k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">票據狀態</span></span><!--!-->
+        <!--!--><!--!--><div data-id="d1a19ea4-bbc9-4c9a-8d65-75d47b9d77df" class="k-grid-filter-menu k-grid-header-menu  " title="{0} column filter menu settings" aria-haspopup="dialog" aria-label="{0} column filter menu settings" aria-controls="214c120a-5c8c-4cc9-8e87-7c07afdd7469" aria-expanded="false" tabindex="-1" role="button"><!--!--><!--!--><!--!--><span class="telerik-blazor k-icon k-svg-icon k-svg-i-filter" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M64 64v32l160 160v224l64-64V256L448 96V64z"></path></svg></span></div><!--!--><!--!--><!--!-->
+    </span><!--!--><span class="k-column-resizer k-touch-action-none"></span></th><!--!--><th data-field="payingBkCod" data-text="付款行代號" data-has-children="false" data-level="1" data-cell-navigation-id="8" data-parent-col-initialization-index="-1" data-col-initialization-index="8" data-col-index="8" aria-sort="none" aria-haspopup="dialog" class="k-header k-touch-action-none k-filterable k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">付款行代號</span></span><!--!-->
+        <!--!--><!--!--><div data-id="a5e91f5a-8ce5-4496-82a7-c55ba43f075f" class="k-grid-filter-menu k-grid-header-menu  " title="{0} column filter menu settings" aria-haspopup="dialog" aria-label="{0} column filter menu settings" aria-controls="96344e0d-7159-468f-a676-a73dd8adb6dd" aria-expanded="false" tabindex="-1" role="button"><!--!--><!--!--><!--!--><span class="telerik-blazor k-icon k-svg-icon k-svg-i-filter" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M64 64v32l160 160v224l64-64V256L448 96V64z"></path></svg></span></div><!--!--><!--!--><!--!-->
+    </span><!--!--><span class="k-column-resizer k-touch-action-none"></span></th><!--!--><th data-text="附言欄" data-has-children="false" data-level="1" data-cell-navigation-id="9" data-parent-col-initialization-index="-1" data-col-initialization-index="9" data-col-index="9" class="k-header k-touch-action-none k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">附言欄</span></span></span><!--!--><span class="k-column-resizer k-touch-action-none"></span></th></tr></thead></table></div></div><div class="k-grid-container"><!--!--><!--!--><!--!--><div class="k-loader-container telerik-blazor k-loader-container-md k-loader-top" dir="ltr" style="display: none;" data-id="e5569237-ef06-420b-8bc8-84167e95afff"><div class="k-loader-container-overlay k-overlay-light"></div><div class="k-loader-container-inner "><!--!--><div class="k-loader telerik-blazor k-loader-spinner-3 k-loader-lg" dir="ltr"><div class="k-loader-canvas"><!--!--><span class="k-loader-segment"></span><!--!--><span class="k-loader-segment"></span><!--!--><span class="k-loader-segment"></span></div></div></div></div><div class="k-grid-content " data-id="81b4e793-f90d-4b14-a3c2-0c0bec481d33" tabindex="-1"><!--!-->
+                            <table data-role="grid" role="presentation" class="k-grid-table k-table " style="height:auto;"><colgroup><!--!--><col class="k-group-col"><col class="" style="width:50px"><col class="" style="width:140px"><col class="" style="width:140px"><col class="" style="width:140px"><col class="" style="width:200px"><col class="" style="width:150px"><col class="" style="width:120px"><col class="" style="width:130px"><col class="" style="width:140px"><col class="" style="width:130px"></colgroup><!--!-->
+                                    <tbody class="k-table-tbody" role="rowgroup"><!--!--><!--!--><tr role="row" class="k-grouping-row k-table-row k-table-group-row" data-render-row-index="1" data-group-level="0"><!--!--><!--!-->
+
+    <!--!--><td role="gridcell" class="k-table-td " colspan="11" data-col-index="0" aria-expanded="true"><p class="k-reset"><!--!--><!--!--><!--!--><span class="telerik-blazor k-icon k-svg-icon k-svg-i-caret-alt-down" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M256 352 128 160h256z"></path></svg></span><div class="d-flex justify-content-between align-items-center p-2 bg-primary bg-opacity-10"><div><!--!--><span class="telerik-blazor me-2 k-icon k-svg-icon k-svg-i-folder" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m242.8 128-32-32H96v288h320V192H128v-32h288c17.7 0 32 14.3 32 32v192c0 17.7-14.3 32-32 32H96c-17.7 0-32-14.3-32-32V96c0-17.7 14.3-32 32-32h128l64 64"></path></svg></span><!--!-->
+                            <strong><!--!-->提示行代號: 0040071</strong></div><!--!-->
+                        <div class="d-flex gap-3"><span class="badge bg-primary"><!--!--> 筆</span><!--!-->
+                            <span class="badge bg-success"><!--!-->總額: NT$ 20,198,230</span></div></div></p></td></tr><!--!--><tr role="row" class="k-table-row k-master-row " data-render-row-index="2" data-row-index="0" data-index="0"><!--!--><td class="k-table-td k-table-group-td k-group-cell" role="gridcell"></td><!--!--><!--!--><td role="gridcell" class="k-table-td k-grid-content-sticky" style="left: 0px; right: 0px;" colspan="1" data-col-index="0"><span><!--!--><span class="k-checkbox-wrap"><input type="checkbox" data-id="3c0596bf-2184-464c-b6af-de91f799854e" dir="ltr" class="k-checkbox k-grid-checkbox telerik-blazor" aria-checked="false" aria-label="Select a row" tabindex="-1"></span></span></td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style=""><span class="badge bg-success">EK0000310</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">0040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">101222333</td><!--!--><td role="gridcell" colspan="1" data-col-index="4" data-cell-selection-index="4" class="k-table-td" style="">賴清德</td><!--!--><td role="gridcell" colspan="1" data-col-index="5" data-cell-selection-index="5" class="k-table-td" style="text-align: right"><span class="fw-bold text-success">NT$ 10,098,765</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="6" data-cell-selection-index="6" class="k-table-td" style=""><span>2026/04/08</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="7" data-cell-selection-index="7" class="k-table-td" style=""><span class="badge bg-success">正常確認</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="8" data-cell-selection-index="8" class="k-table-td" style="">010040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="9" data-cell-selection-index="9" class="k-table-td" style=""><span class="text-muted">失敗交易處理模式為請執票人重新提出電子支票申請作業。</span></td></tr><!--!--><tr role="row" class="k-table-alt-row k-table-row k-master-row " data-render-row-index="3" data-row-index="1" data-index="1"><!--!--><td class="k-table-td k-table-group-td k-group-cell" role="gridcell"></td><!--!--><!--!--><td role="gridcell" class="k-table-td k-grid-content-sticky" style="left: 0px; right: 0px;" colspan="1" data-col-index="0"><span><!--!--><span class="k-checkbox-wrap"><input type="checkbox" data-id="e557a1f6-fbea-41ca-ab4e-b9af73fa445d" dir="ltr" class="k-checkbox k-grid-checkbox telerik-blazor" aria-checked="false" aria-label="Select a row" tabindex="-1"></span></span></td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style=""><span class="badge bg-success">EK0000311</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">0040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">101222333</td><!--!--><td role="gridcell" colspan="1" data-col-index="4" data-cell-selection-index="4" class="k-table-td" style="">賴清德</td><!--!--><td role="gridcell" colspan="1" data-col-index="5" data-cell-selection-index="5" class="k-table-td" style="text-align: right"><span class="fw-bold text-success">NT$ 10,098,765</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="6" data-cell-selection-index="6" class="k-table-td" style=""><span>2026/04/08</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="7" data-cell-selection-index="7" class="k-table-td" style=""><span class="badge bg-success">正常確認</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="8" data-cell-selection-index="8" class="k-table-td" style="">010040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="9" data-cell-selection-index="9" class="k-table-td" style=""><span class="text-muted">失敗交易處理模式為請執票人重新提出電子支票申請作業。</span></td></tr><!--!--><tr role="row" class="k-table-row k-master-row " data-render-row-index="4" data-row-index="2" data-index="2"><!--!--><td class="k-table-td k-table-group-td k-group-cell" role="gridcell"></td><!--!--><!--!--><td role="gridcell" class="k-table-td k-grid-content-sticky" style="left: 0px; right: 0px;" colspan="1" data-col-index="0"><span><!--!--><span class="k-checkbox-wrap"><input type="checkbox" data-id="febed5fa-0f67-4e70-a036-16b91fe8d4b9" dir="ltr" class="k-checkbox k-grid-checkbox telerik-blazor" aria-checked="false" aria-label="Select a row" tabindex="-1"></span></span></td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style=""><span class="badge bg-success">EK0000314</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">0040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">101222333</td><!--!--><td role="gridcell" colspan="1" data-col-index="4" data-cell-selection-index="4" class="k-table-td" style="">賴清德</td><!--!--><td role="gridcell" colspan="1" data-col-index="5" data-cell-selection-index="5" class="k-table-td" style="text-align: right"><span class="fw-bold text-success">NT$ 100</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="6" data-cell-selection-index="6" class="k-table-td" style=""><span>2026/04/08</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="7" data-cell-selection-index="7" class="k-table-td" style=""><span class="badge bg-success">正常確認</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="8" data-cell-selection-index="8" class="k-table-td" style="">010040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="9" data-cell-selection-index="9" class="k-table-td" style=""><span class="text-muted">p</span></td></tr><!--!--><tr role="row" class="k-table-alt-row k-table-row k-master-row " data-render-row-index="5" data-row-index="3" data-index="3"><!--!--><td class="k-table-td k-table-group-td k-group-cell" role="gridcell"></td><!--!--><!--!--><td role="gridcell" class="k-table-td k-grid-content-sticky" style="left: 0px; right: 0px;" colspan="1" data-col-index="0"><span><!--!--><span class="k-checkbox-wrap"><input type="checkbox" data-id="170a68ce-0969-4b7f-9c68-f52e1c71a6f8" dir="ltr" class="k-checkbox k-grid-checkbox telerik-blazor" aria-checked="false" aria-label="Select a row" tabindex="-1"></span></span></td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style=""><span class="badge bg-success">EK0000315</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">0040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">101222333</td><!--!--><td role="gridcell" colspan="1" data-col-index="4" data-cell-selection-index="4" class="k-table-td" style="">賴清德</td><!--!--><td role="gridcell" colspan="1" data-col-index="5" data-cell-selection-index="5" class="k-table-td" style="text-align: right"><span class="fw-bold text-success">NT$ 100</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="6" data-cell-selection-index="6" class="k-table-td" style=""><span>2026/04/08</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="7" data-cell-selection-index="7" class="k-table-td" style=""><span class="badge bg-success">正常確認</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="8" data-cell-selection-index="8" class="k-table-td" style="">010040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="9" data-cell-selection-index="9" class="k-table-td" style=""><span class="text-muted">失敗交易處理模式為請執票人重新提出電子支票申請作業。</span></td></tr><!--!--><tr role="row" class="k-table-row k-master-row " data-render-row-index="6" data-row-index="4" data-index="4"><!--!--><td class="k-table-td k-table-group-td k-group-cell" role="gridcell"></td><!--!--><!--!--><td role="gridcell" class="k-table-td k-grid-content-sticky" style="left: 0px; right: 0px;" colspan="1" data-col-index="0"><span><!--!--><span class="k-checkbox-wrap"><input type="checkbox" data-id="6f2b687b-7641-4224-8f23-f4b5d876c8f8" dir="ltr" class="k-checkbox k-grid-checkbox telerik-blazor" aria-checked="false" aria-label="Select a row" tabindex="-1"></span></span></td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style=""><span class="badge bg-success">EK0000320</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">0040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">101222333</td><!--!--><td role="gridcell" colspan="1" data-col-index="4" data-cell-selection-index="4" class="k-table-td" style="">賴清德</td><!--!--><td role="gridcell" colspan="1" data-col-index="5" data-cell-selection-index="5" class="k-table-td" style="text-align: right"><span class="fw-bold text-success">NT$ 100</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="6" data-cell-selection-index="6" class="k-table-td" style=""><span>2026/04/09</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="7" data-cell-selection-index="7" class="k-table-td" style=""><span class="badge bg-success">正常確認</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="8" data-cell-selection-index="8" class="k-table-td" style="">010040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="9" data-cell-selection-index="9" class="k-table-td" style=""><span class="text-muted">999</span></td></tr><!--!--><tr role="row" class="k-table-alt-row k-table-row k-master-row " data-render-row-index="7" data-row-index="5" data-index="5"><!--!--><td class="k-table-td k-table-group-td k-group-cell" role="gridcell"></td><!--!--><!--!--><td role="gridcell" class="k-table-td k-grid-content-sticky" style="left: 0px; right: 0px;" colspan="1" data-col-index="0"><span><!--!--><span class="k-checkbox-wrap"><input type="checkbox" data-id="f0801cbd-b75c-459c-8498-e8f84d2a1767" dir="ltr" class="k-checkbox k-grid-checkbox telerik-blazor" aria-checked="false" aria-label="Select a row" tabindex="-1"></span></span></td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style=""><span class="badge bg-success">EK0000324</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">0040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">101222333</td><!--!--><td role="gridcell" colspan="1" data-col-index="4" data-cell-selection-index="4" class="k-table-td" style="">N/A</td><!--!--><td role="gridcell" colspan="1" data-col-index="5" data-cell-selection-index="5" class="k-table-td" style="text-align: right"><span class="fw-bold text-success">NT$ 100</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="6" data-cell-selection-index="6" class="k-table-td" style=""><span>2026/04/10</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="7" data-cell-selection-index="7" class="k-table-td" style=""><span class="badge bg-light text-dark">存入託收</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="8" data-cell-selection-index="8" class="k-table-td" style="">010040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="9" data-cell-selection-index="9" class="k-table-td" style=""><span class="text-muted">票據是依《票據法》簽發，無條件支付一定金額的證券，具支付與信用功能，主要分為匯票、本票、支票</span></td></tr><!--!--><tr role="row" class="k-table-row k-master-row " data-render-row-index="8" data-row-index="6" data-index="6"><!--!--><td class="k-table-td k-table-group-td k-group-cell" role="gridcell"></td><!--!--><!--!--><td role="gridcell" class="k-table-td k-grid-content-sticky" style="left: 0px; right: 0px;" colspan="1" data-col-index="0"><span><!--!--><span class="k-checkbox-wrap"><input type="checkbox" data-id="90a12bcd-6d41-4ff7-9660-a10b400e74c8" dir="ltr" class="k-checkbox k-grid-checkbox telerik-blazor" aria-checked="false" aria-label="Select a row" tabindex="-1"></span></span></td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style=""><span class="badge bg-success">EK0000325</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">0040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">101222333</td><!--!--><td role="gridcell" colspan="1" data-col-index="4" data-cell-selection-index="4" class="k-table-td" style="">N/A</td><!--!--><td role="gridcell" colspan="1" data-col-index="5" data-cell-selection-index="5" class="k-table-td" style="text-align: right"><span class="fw-bold text-success">NT$ 100</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="6" data-cell-selection-index="6" class="k-table-td" style=""><span>2026/04/11</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="7" data-cell-selection-index="7" class="k-table-td" style=""><span class="badge bg-light text-dark">存入託收</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="8" data-cell-selection-index="8" class="k-table-td" style="">010040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="9" data-cell-selection-index="9" class="k-table-td" style=""><span class="text-muted">KKKKK</span></td></tr><!--!--><tr role="row" class="k-table-alt-row k-table-row k-master-row " data-render-row-index="9" data-row-index="7" data-index="7"><!--!--><td class="k-table-td k-table-group-td k-group-cell" role="gridcell"></td><!--!--><!--!--><td role="gridcell" class="k-table-td k-grid-content-sticky" style="left: 0px; right: 0px;" colspan="1" data-col-index="0"><span><!--!--><span class="k-checkbox-wrap"><input type="checkbox" data-id="f957a579-fa44-4c3b-9731-a005b8a71812" dir="ltr" class="k-checkbox k-grid-checkbox telerik-blazor" aria-checked="false" aria-label="Select a row" tabindex="-1"></span></span></td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style=""><span class="badge bg-success">EK0000325</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">0040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">101222333</td><!--!--><td role="gridcell" colspan="1" data-col-index="4" data-cell-selection-index="4" class="k-table-td" style="">N/A</td><!--!--><td role="gridcell" colspan="1" data-col-index="5" data-cell-selection-index="5" class="k-table-td" style="text-align: right"><span class="fw-bold text-success">NT$ 100</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="6" data-cell-selection-index="6" class="k-table-td" style=""><span>2026/04/11</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="7" data-cell-selection-index="7" class="k-table-td" style=""><span class="badge bg-light text-dark">存入託收</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="8" data-cell-selection-index="8" class="k-table-td" style="">010040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="9" data-cell-selection-index="9" class="k-table-td" style=""><span class="text-muted">KKKKK</span></td></tr><!--!--><tr role="row" class="k-table-row k-master-row " data-render-row-index="10" data-row-index="8" data-index="8"><!--!--><td class="k-table-td k-table-group-td k-group-cell" role="gridcell"></td><!--!--><!--!--><td role="gridcell" class="k-table-td k-grid-content-sticky" style="left: 0px; right: 0px;" colspan="1" data-col-index="0"><span><!--!--><span class="k-checkbox-wrap"><input type="checkbox" data-id="9b575a69-b226-4e2f-9138-e4bb6914bd70" dir="ltr" class="k-checkbox k-grid-checkbox telerik-blazor" aria-checked="false" aria-label="Select a row" tabindex="-1"></span></span></td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style=""><span class="badge bg-success">EK0000329</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">0040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">101222333</td><!--!--><td role="gridcell" colspan="1" data-col-index="4" data-cell-selection-index="4" class="k-table-td" style="">N/A</td><!--!--><td role="gridcell" colspan="1" data-col-index="5" data-cell-selection-index="5" class="k-table-td" style="text-align: right"><span class="fw-bold text-success">NT$ 100</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="6" data-cell-selection-index="6" class="k-table-td" style=""><span>2026/04/13</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="7" data-cell-selection-index="7" class="k-table-td" style=""><span class="badge bg-light text-dark">存入託收</span></td><!--!--><td role="gridcell" colspan="1" data-col-index="8" data-cell-selection-index="8" class="k-table-td" style="">010040071</td><!--!--><td role="gridcell" colspan="1" data-col-index="9" data-cell-selection-index="9" class="k-table-td" style=""><span class="text-muted">我們的隱私權聲明</span></td></tr><!--!--><tr role="row" class="k-group-footer k-table-row" data-render-row-index="11" data-group-level="0"><!--!--><td class="k-table-td k-table-group-td k-group-cell" role="gridcell"></td><!--!--><td class="k-table-td k-grid-footer-sticky " style="left: 0px; right: 0px;" data-col-index="0" role="gridcell"></td><!--!--><td class="k-table-td  " data-col-index="1" role="gridcell"></td><!--!--><td class="k-table-td  " data-col-index="2" role="gridcell"><div class="text-end fw-bold text-primary"><!--!-->
+                        小計: NT$ 20,198,230</div></td><!--!--><td class="k-table-td  " data-col-index="3" role="gridcell"></td><!--!--><td class="k-table-td  " data-col-index="4" role="gridcell"></td><!--!--><td class="k-table-td  " data-col-index="5" role="gridcell"></td><!--!--><td class="k-table-td  " data-col-index="6" role="gridcell"></td><!--!--><td class="k-table-td  " data-col-index="7" role="gridcell"></td><!--!--><td class="k-table-td  " data-col-index="8" role="gridcell"></td><!--!--><td class="k-table-td  " data-col-index="9" role="gridcell"></td></tr></tbody></table><!--!-->
+                        </div></div><!--!--><div class="k-grid-footer" role="presentation"><div class="k-grid-footer-wrap" role="presentation"><table class="k-grid-footer-table k-table" role="presentation" style=""><colgroup><!--!--><col class="k-group-col"><col style="width:50px"><col style="width:140px"><col style="width:140px"><col style="width:140px"><col style="width:200px"><col style="width:150px"><col style="width:120px"><col style="width:130px"><col style="width:140px"><col style="width:130px"></colgroup><!--!-->
+            <tfoot class="k-table-tfoot" role="rowgroup"><tr class="k-table-row" role="row" data-render-row-index="12"><td role="gridcell" colspan="1" rowspan="1" class="k-table-td k-group-cell k-header"></td><!--!--><td data-col-index="0" class="k-table-td k-grid-footer-sticky" style="left: 0px; right: 0px;" role="gridcell"></td><!--!--><td data-col-index="1" class="k-table-td" role="gridcell"></td><!--!--><td data-col-index="2" class="k-table-td" role="gridcell"></td><!--!--><td data-col-index="3" class="k-table-td" role="gridcell"></td><!--!--><td data-col-index="4" class="k-table-td" role="gridcell"></td><!--!--><td data-col-index="5" class="k-table-td" role="gridcell"><div class="fw-bold text-primary text-end"><!--!-->
+                        總計: NT$ 20,198,230</div></td><!--!--><td data-col-index="6" class="k-table-td" role="gridcell"></td><!--!--><td data-col-index="7" class="k-table-td" role="gridcell"></td><!--!--><td data-col-index="8" class="k-table-td" role="gridcell"></td><!--!--><td data-col-index="9" class="k-table-td" role="gridcell"></td></tr></tfoot></table></div></div></div><!--!--><!--!--><!--!--><!--!--><div id="eb0e6293-ad3d-4858-bb44-d8bdf0641abc" data-id="1009229f-2cfe-4ebf-863e-80933bf95e9e" class="telerik-blazor k-pager k-grid-pager k-pager-responsive" dir="ltr" tabindex="-1" data-role="pager" role="application" aria-controls="39ee5ac1-d30b-4528-9fc0-7ee84f6392e2" aria-label="Page navigation, page 1 of 1" aria-roledescription="pager" aria-keyshortcuts="Enter ArrowRight ArrowLeft"><div class="k-pager-numbers-wrap"><!--!--><button type="button" data-index="0" title="首页" class="k-pager-nav k-button-flat k-button k-pager-first k-icon-button k-disabled" tabindex="-1" aria-disabled="true"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-caret-alt-to-left" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M352 384 160 256l192-128zM128 128v256h32V128z"></path></svg></span></button><!--!-->
+
+            <!--!--><button type="button" data-index="1" title="上一页" class="k-pager-nav k-button-flat k-button k-icon-button k-disabled" tabindex="-1" aria-disabled="true"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-caret-alt-left" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m160 256 192-128v256z"></path></svg></span></button><!--!--><div class="k-pager-numbers" data-adaptive="true" data-title="pager-numbers"><!--!--><button type="button" title="Page 1" class="k-button-flat k-button k-button-primary k-selected" data-index="2" tabindex="-1" aria-current="页"><span class="k-button-text">1</span></button></div><!--!--><span class="k-pager-input" style="display: none;"><span data-adaptive="true" data-title="pager-page-label">页</span><!--!-->
+    <!--!--><!--!--><span class="k-numerictextbox k-input k-disabled telerik-blazor" dir="ltr"><input data-index="2" disabled="" tabindex="-1" class="k-input-inner" aria-disabled="true" aria-readonly="false" aria-label="Select a page" role="spinbutton" data-id="2b47cd81-9651-4f7c-9dd7-82f41d7f6794" _bl_a217ebe1-389c-49ca-8690-4db735d7f5ca=""></span><!--!-->
+    <span>共 1 </span></span><!--!--><button type="button" data-index="4" title="下一页" class="k-pager-nav k-button-flat k-button k-icon-button k-disabled" tabindex="-1" aria-disabled="true"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-caret-alt-right" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M352 256 160 384V128z"></path></svg></span></button><!--!-->
+
+            <!--!--><button type="button" data-index="5" title="末页" class="k-pager-nav k-button-flat k-button k-pager-last k-icon-button k-disabled" tabindex="-1" aria-disabled="true"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-caret-alt-to-right" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m128 128 192 128-192 128zm224 256V128h-32v256z"></path></svg></span></button></div><span class="k-pager-info" data-adaptive="true" data-title="pager-info-label">顯示条目 1 - 9, 共 9 项</span></div></div><!--!--><!--!--></div></div><div class="result-display mt-3"><pre style="color: #00ff00; margin-bottom: 0; padding-bottom: 4px;"><!--!-->📄 FTP 檔案內容(c:/PresentFTPCenter/20260508/error/EC_004071_FILE002.txt
+)</pre><!--!-->
+                <!--!--><!--!--><!--!--><!--!--><!--!-->
+                        <!--!--><!--!--><!--!-->
+                        <!--!--><!--!--><!--!-->
+                        <!--!--><!--!--><!--!-->
+
+    <!--!-->
+
+    <div data-id="583559de-a635-4f18-bfc3-3383db95f9cf" class="telerik-blazor k-grid mt-1" dir="ltr" style="height: 400px;"><!--!--><div class="k-grid-aria-root" id="8764a943-490f-4fdd-9b0d-aa27d4a86fad" role="grid" aria-label="Data table"><!--!--><div class="k-grid-header" role="presentation"><div class="k-grid-header-wrap" role="presentation"><table class="k-grid-header-table k-table" role="presentation" style=""><colgroup><col style="width:80px"><col style="width:120px"><col style="width:120px"><col style=""></colgroup><!--!-->
+
+            <thead class="k-table-thead" role="rowgroup" data-id="eb13fa63-a712-4a61-ab3d-0fe087fac75a"><tr class="k-table-row" role="row" data-render-row-index="0"><!--!--><th data-has-children="false" data-level="1" data-cell-navigation-id="0" data-parent-col-initialization-index="-1" data-col-initialization-index="0" data-col-index="0" aria-sort="none" class="k-header k-touch-action-none k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">行號</span></span></span></th><!--!--><th data-has-children="false" data-level="1" data-cell-navigation-id="1" data-parent-col-initialization-index="-1" data-col-initialization-index="1" data-col-index="1" aria-sort="none" class="k-header k-touch-action-none k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">支票號碼</span></span></span></th><!--!--><th data-has-children="false" data-level="1" data-cell-navigation-id="2" data-parent-col-initialization-index="-1" data-col-initialization-index="2" data-col-index="2" aria-sort="none" class="k-header k-touch-action-none k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">金額</span></span></span></th><!--!--><th data-has-children="false" data-level="1" data-cell-navigation-id="3" data-parent-col-initialization-index="-1" data-col-initialization-index="3" data-col-index="3" aria-sort="none" class="k-header k-touch-action-none k-table-th" data-role="columnsorter" role="columnheader" rowspan="1" colspan="1"><span class="k-cell-inner"><span class="k-link"><span class="k-column-title">原始資料</span></span></span></th></tr></thead></table></div></div><div class="k-grid-container"><!--!--><!--!--><!--!--><div class="k-loader-container telerik-blazor k-loader-container-md k-loader-top" dir="ltr" style="display: none;" data-id="365eaa96-e2f2-42bb-bbeb-5aef7254008a"><div class="k-loader-container-overlay k-overlay-light"></div><div class="k-loader-container-inner "><!--!--><div class="k-loader telerik-blazor k-loader-spinner-3 k-loader-lg" dir="ltr"><div class="k-loader-canvas"><!--!--><span class="k-loader-segment"></span><!--!--><span class="k-loader-segment"></span><!--!--><span class="k-loader-segment"></span></div></div></div></div><div class="k-grid-content " data-id="782da384-e067-4cae-b123-2a7cc06c2af5" tabindex="-1"><!--!-->
+                            <table data-role="grid" role="presentation" class="k-grid-table k-table " style="height:auto;"><colgroup><col class="" style="width:80px"><col class="" style="width:120px"><col class="" style="width:120px"><col class="" style=""></colgroup><!--!-->
+                                    <tbody class="k-table-tbody" role="rowgroup"><!--!--><!--!--><tr role="row" class="k-table-row k-master-row " data-render-row-index="1" data-row-index="0" data-index="0"><!--!--><!--!--><!--!--><td role="gridcell" colspan="1" data-col-index="0" data-cell-selection-index="0" class="k-table-td" style="">1</td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style="">EK0000310</td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">10,098,765</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">01004071 | EK0000310 | 07004071 | 101222333 | 61 | 0010098765 | 20260408</td></tr><!--!--><tr role="row" class="k-table-alt-row k-table-row k-master-row " data-render-row-index="2" data-row-index="1" data-index="1"><!--!--><!--!--><!--!--><td role="gridcell" colspan="1" data-col-index="0" data-cell-selection-index="0" class="k-table-td" style="">2</td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style="">EK0000311</td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">10,098,765</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">01004071 | EK0000311 | 07004071 | 101222333 | 61 | 0010098765 | 20260408</td></tr><!--!--><tr role="row" class="k-table-row k-master-row " data-render-row-index="3" data-row-index="2" data-index="2"><!--!--><!--!--><!--!--><td role="gridcell" colspan="1" data-col-index="0" data-cell-selection-index="0" class="k-table-td" style="">3</td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style="">EK0000314</td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">100</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">01004071 | EK0000314 | 07004071 | 101222333 | 61 | 0000000100 | 20260408</td></tr><!--!--><tr role="row" class="k-table-alt-row k-table-row k-master-row " data-render-row-index="4" data-row-index="3" data-index="3"><!--!--><!--!--><!--!--><td role="gridcell" colspan="1" data-col-index="0" data-cell-selection-index="0" class="k-table-td" style="">4</td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style="">EK0000315</td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">100</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">01004071 | EK0000315 | 07004071 | 101222333 | 61 | 0000000100 | 20260408</td></tr><!--!--><tr role="row" class="k-table-row k-master-row " data-render-row-index="5" data-row-index="4" data-index="4"><!--!--><!--!--><!--!--><td role="gridcell" colspan="1" data-col-index="0" data-cell-selection-index="0" class="k-table-td" style="">5</td><!--!--><td role="gridcell" colspan="1" data-col-index="1" data-cell-selection-index="1" class="k-table-td" style="">EK0000320</td><!--!--><td role="gridcell" colspan="1" data-col-index="2" data-cell-selection-index="2" class="k-table-td" style="">100</td><!--!--><td role="gridcell" colspan="1" data-col-index="3" data-cell-selection-index="3" class="k-table-td" style="">01004071 | EK0000320 | 07004071 | 101222333 | 61 | 0000000100 | 20260409</td></tr></tbody></table><!--!-->
+                        </div></div></div><!--!--><!--!--><!--!--><!--!--><div id="c80c5a81-d4c3-4c10-80c0-597e28b67620" data-id="bdd47b6e-23e0-4b58-8d5f-6c2cfb8aa8e8" class="telerik-blazor k-pager k-grid-pager k-pager-responsive" dir="ltr" tabindex="-1" data-role="pager" role="application" aria-controls="8764a943-490f-4fdd-9b0d-aa27d4a86fad" aria-label="Page navigation, page 1 of 1" aria-roledescription="pager" aria-keyshortcuts="Enter ArrowRight ArrowLeft"><div class="k-pager-numbers-wrap"><!--!--><button type="button" data-index="0" title="首页" class="k-pager-nav k-button-flat k-button k-pager-first k-icon-button k-disabled" tabindex="-1" aria-disabled="true"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-caret-alt-to-left" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M352 384 160 256l192-128zM128 128v256h32V128z"></path></svg></span></button><!--!-->
+
+            <!--!--><button type="button" data-index="1" title="上一页" class="k-pager-nav k-button-flat k-button k-icon-button k-disabled" tabindex="-1" aria-disabled="true"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-caret-alt-left" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m160 256 192-128v256z"></path></svg></span></button><!--!--><div class="k-pager-numbers" data-adaptive="true" data-title="pager-numbers"><!--!--><button type="button" title="Page 1" class="k-button-flat k-button k-button-primary k-selected" data-index="2" tabindex="-1" aria-current="页"><span class="k-button-text">1</span></button></div><!--!--><span class="k-pager-input" style="display: none;"><span data-adaptive="true" data-title="pager-page-label">页</span><!--!-->
+    <!--!--><!--!--><span class="k-numerictextbox k-input k-disabled telerik-blazor" dir="ltr"><input data-index="2" disabled="" tabindex="-1" class="k-input-inner" aria-disabled="true" aria-readonly="false" aria-label="Select a page" role="spinbutton" data-id="ded33150-0a0b-499d-947c-7a68cdec1406" _bl_d9a70f9b-c726-422f-b0f9-777b0ad7860f=""></span><!--!-->
+    <span>共 1 </span></span><!--!--><button type="button" data-index="4" title="下一页" class="k-pager-nav k-button-flat k-button k-icon-button k-disabled" tabindex="-1" aria-disabled="true"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-caret-alt-right" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="M352 256 160 384V128z"></path></svg></span></button><!--!-->
+
+            <!--!--><button type="button" data-index="5" title="末页" class="k-pager-nav k-button-flat k-button k-pager-last k-icon-button k-disabled" tabindex="-1" aria-disabled="true"><!--!--><!--!--><!--!--><span class="telerik-blazor k-button-icon k-icon k-svg-icon k-svg-i-caret-alt-to-right" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!--><path d="m128 128 192 128-192 128zm224 256V128h-32v256z"></path></svg></span></button></div><span class="k-pager-info" data-adaptive="true" data-title="pager-info-label">顯示条目 1 - 5, 共 5 项</span></div></div><!--!--><!--!--></div><div class="error-display"><!--!--><h5 style="color: #ffffff; margin-bottom: 0.5rem;">⚠️ 錯誤訊息</h5>
+                <pre style="margin: 0; color: #ffffff; white-space: pre-wrap; word-wrap: break-word;">銀行 0040071: 過濾掉 4 筆無效資料</pre></div></div><!--!--><!--!--><div class="k-animation-container telerik-blazor " data-id="38921454-d959-4762-9df8-a3d917479876" id="7d907959-c86d-4e67-b371-5d26c3a10559" dir="ltr" style="width: auto; overflow: visible; left: 1711.24px; top: 265.115px; z-index: 10002;"><!--!--><div data-id="a263f0bc-139b-477b-8f32-6a0243020ab0" style="" class="k-child-animation-container"></div></div><!--!--><!--!--><!--!--><!--!-->
+            <!--!--><!--!--><div class="k-animation-container telerik-blazor" data-id="6a715ad5-18fb-4b3a-80fb-2a315ada6682" id="ce447dae-04ac-47d5-9f83-7e261977c1a1" dir="ltr" style="width: auto; left: 677.196px; top: 583.038px; z-index: 10002; display: none;"><!--!--><div data-id="b1fa3db2-18e0-40a5-bc16-ebb39fa44cf3" style="transition-duration: 300ms; display: none;" class="k-child-animation-container"></div></div><!--!--><div class="k-animation-container telerik-blazor " data-id="0b9aef07-d64e-48d5-9240-a27954f9dbd0" id="104d418c-0de9-473b-9a61-01d52fcd27a2" dir="ltr" style="width: auto; left: -10000px; top: 0px; display: none;"><!--!--><div data-id="93386d0b-a038-4f72-9096-6e9c5f4671b0" style="transition-duration: 300ms;display: none" class="k-child-animation-container"></div></div><!--!--><div class="k-animation-container telerik-blazor " data-id="8034d4b6-2310-4e0b-a7d3-575df9db39c4" id="0024845d-dbdf-453f-9880-22c8374517d7" dir="ltr" style="width: auto; left: -10000px; top: 0px; display: none;"><!--!--><div data-id="34dd8a46-f7b1-4dfc-997d-bdb80007b33b" style="transition-duration: 300ms;display: none" class="k-child-animation-container"></div></div><!--!--><div class="k-animation-container telerik-blazor " data-id="2360733d-21fd-4158-be99-ef9d3d64831b" id="a49e1dc1-9b27-4dbc-8260-184d9a3a2474" dir="ltr" style="width: auto; left: -10000px; top: 0px; display: none;"><!--!--><div data-id="763a03b2-6539-4f93-9a65-037530d3f6c9" style="transition-duration: 300ms;display: none" class="k-child-animation-container"></div></div><!--!--><div class="k-animation-container telerik-blazor " data-id="18d0124a-8292-47d4-9618-6c095fc9bdf0" id="33c7d3c5-6eb8-497d-8df2-189595ad96b5" dir="ltr" style="width: auto; left: -10000px; top: 0px; display: none;"><!--!--><div data-id="1606b8e8-5191-4d9d-a946-2497ce36fb37" style="transition-duration: 300ms;display: none" class="k-child-animation-container"></div></div><!--!--><div class="k-animation-container telerik-blazor " data-id="7bcf75ff-c11d-42f5-a02c-ec453d449500" id="c995351c-9a82-42c2-8f5c-ca2ccfa0b747" dir="ltr" style="width: auto; left: -10000px; top: 0px; display: none;"><!--!--><div data-id="a63d60e5-ac08-453c-be1f-78cd9640b5ac" style="transition-duration: 300ms;display: none" class="k-child-animation-container"></div></div><!--!--><div class="k-animation-container telerik-blazor " data-id="d78e77d2-ca65-4298-83fe-c2a2421b37dc" id="abcd5ed5-bd86-4d24-8b28-9eaece3555c2" dir="ltr" style="width: auto; left: -10000px; top: 0px; display: none;"><!--!--><div data-id="e14d7b97-0fca-434a-bdc6-fad56aaa5240" style="transition-duration: 300ms;display: none" class="k-child-animation-container"></div></div><!--!--><div class="k-animation-container telerik-blazor " data-id="36dbdba9-5b37-4fa1-9fe4-da37895886f2" id="4ce0951e-2cbd-4ebc-a1f5-edb86349d591" dir="ltr" style="width: auto; left: -10000px; top: 0px; display: none;"><!--!--><div data-id="9ea01f1a-d7df-43b5-b239-c5693f191c17" style="transition-duration: 300ms;display: none" class="k-child-animation-container"></div></div><!--!--><!--!--><!--!--><!--!-->
+            <!--!--><!--!-->
+
+<!--!--><!--!-->
+<!--!--><!--!-->
+<!--!--><!--!-->
+
+<!--!--><!--!-->
+
+
+<!--!--><style>
+    .container-fluid::-webkit-scrollbar {
+        width: 10px;
+    }
+    
+    .container-fluid::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 5px;
+    }
+    
+    .container-fluid::-webkit-scrollbar-thumb {
+        background: #28a745;
+        border-radius: 5px;
+    }
+    
+    .container-fluid::-webkit-scrollbar-thumb:hover {
+        background: #218838;
+    }
+
+    .MyTelerikNotification .k-notification-container .k-notification {
+        width: 300px;
+        height: 150px;
+        font-size: 1.5em;
+        align-self: start;
+    }
+ 
+    /* ✅ 修正：深色背景 + 亮綠色文字（終端機風格） */
+    .result-display {
+        background-color: #1e1e1e;
+        color: #00ff00;
+        padding: 0;
+        border-radius: 4px;
+        font-family: 'Courier New', monospace;
+        white-space: pre-wrap;
+        overflow: hidden;
+        border: 2px solid #00ff00;
+        box-shadow: 0 0 10px rgba(0, 255, 0, 0.2);
+        margin-top: 0.5rem;
+    }
+
+    .result-display h5 {
+        color: inherit !important;
+        margin: 0;
+        padding: 0.5rem;
+        background-color: rgba(0, 255, 0, 0.1);
+        border-bottom: 1px solid #00ff00;
+    }
+
+        .result-display .k-grid .mt-1 {
+        margin: 0;
+        border: none;
+    }
+    /* ✅ 修正：紅色背景 + 白色文字（更清晰） */
+    .error-display {
+        background-color: #dc3545;
+        color: #ffffff; /* 改為白色，更清晰 */
+        padding: 1.5rem;
+        border-radius: 4px;
+        font-family: 'Courier New', monospace;
+        white-space: pre-wrap;
+        overflow-x: auto;
+        overflow-y: auto;
+        margin-top: 1rem;
+        min-height: 100px;
+        max-height: 400px;
+        border: 2px solid #a71d2a;
+        box-shadow: 0 0 10px rgba(220, 53, 69, 0.3);
+    }
+
+    /* ✅ 確保 pre 標籤繼承顏色 */
+    .result-display pre,
+    .error-display pre {
+        color: inherit;
+        background: transparent;
+        border: none;
+        padding: 0;
+    }
+
+    /* ✅ 確保標題可見 */
+    .result-display h5,
+    .error-display h5 {
+        color: inherit !important;
+    }
+
+    .parsed-records-grid {
+        /* 使用系統預設字型，並調整字型大小 */
+        font-family: Arial, sans-serif !important;
+        font-size: 0.875rem; /* 14px */
+    }
+
+    /* ✅ 美化：FTP 路径卡片 */
+    .bg-success.bg-opacity-10 {
+        background-color: rgba(25, 135, 84, 0.1) !important;
+    }
+    
+    /* ✅ 美化：结果和错误区块 */
+    .result-section .card,
+    .error-section .card {
+        border-width: 2px;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .result-section .card:hover,
+    .error-section .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    }
+    
+    /* ✅ 美化：Grid 样式 */
+    .parsed-records-grid .k-grid-header {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    
+    .parsed-records-grid .k-grid-content tr:hover {
+        background-color: rgba(25, 135, 84, 0.05);
+    }
+    
+    /* ✅ 美化：错误列表 */
+    .error-list {
+        font-family: 'Courier New', monospace;
+    }
+    
+    .error-list .alert {
+        border-left: 4px solid #dc3545;
+    }
+    
+    /* ✅ 美化：卡片标题 */
+    .card-header h5,
+    .card-header h6 {
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+    
+    /* ✅ 美化：badge 样式 */
+    .badge {
+        padding: 0.5em 0.8em;
+        font-weight: 500;
+    }
+    
+    /* ✅ 美化：输入框 */
+    .input-group-text {
+        font-weight: 600;
+    }
+    
+    /* ✅ 美化：代码显示 */
+    code {
+        background-color: #f8f9fa;
+        padding: 2px 6px;
+        border-radius: 3px;
+        border: 1px solid #dee2e6;
+    }
+    
+    /* ✅ 美化：滚动条 */
+    .error-list::-webkit-scrollbar {
+        width: 8px;
+    }
+    
+    .error-list::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+    }
+    
+    .error-list::-webkit-scrollbar-thumb {
+        background: #dc3545;
+        border-radius: 4px;
+    }
+    
+    .error-list::-webkit-scrollbar-thumb:hover {
+        background: #c82333;
+    }
+
+    /* ✅ 美化：分组标题 */
+    .k-grouping-row {
+        background-color: #f8f9fa !important;
+        font-weight: 600 !important;
+    }
+    
+    .k-grouping-row:hover {
+        background-color: #e9ecef !important;
+    }
+    
+    /* ✅ 美化：分组折叠图标 */
+    .k-icon.k-i-collapse,
+    .k-icon.k-i-expand {
+        color: #0d6efd;
+    }
+    
+    /* ✅ 美化：分组页脚 */
+    .k-group-footer {
+        background-color: #f8f9fa;
+        font-weight: 500;
+    }
+</style></article><!--!-->
+
+
+                                <div align="right" class="top-row px-4" b-dg0a6zbpi8=""><p style="margin-top: 0px; margin-bottom: 0px;" b-dg0a6zbpi8=""><!--!-->©2026<!--!--> - 影像電腦股份有限公司</p></div></main></div></div></div><!--!-->
+
+<cultureselector b-dg0a6zbpi8=""></cultureselector><!--!-->
+<!--!--><div id="blazor-error-ui" b-dg0a6zbpi8="">
+    An unhandled error has occurred.
+    <a href="https://localhost:7006/" class="reload" b-dg0a6zbpi8="">Reload</a>
+    <a class="dismiss" b-dg0a6zbpi8="">🗙</a></div><!--!--><!--!-->
+
+<!--!--><!--!-->
+<!--!--><!--!-->
+<!--!--><!--!-->
+
+<!--!--><!--!-->
+ 
+
+<!--!--><style b-dg0a6zbpi8="">
+    .k-splitter {
+    border-width: 0px;
+    }
+
+    .watermark {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 99;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100'%3E %3Ctext x='10' y='50' font-size='20' fill='rgba(0,0,0,0.2)'%3EMy%20Watermark%3C/text%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 400px 200px;
+    transform: rotate(-30deg); /* Rotates the entire background */
+    }
+    .content {
+    position: relative;
+    z-index: 0;
+    }
+</style><!--!--><!--!-->
+
+<!--!--><!--!-->
+<!--!--><!--!-->
+<!--!--><!--!-->
+
+<!--!--><!--!-->
+        <!--!-->
+    <script src="./票交所自動提示支票查詢_files/blazor.web.js.下載"></script>
+<!-- Visual Studio Browser Link -->
+<script type="text/javascript" src="./票交所自動提示支票查詢_files/browserLink" async="async" id="__browserLink_initializationData" data-requestid="fade0b5615cf408488dcd4f24c7a6af0" data-requestmappingfromserver="false" data-connecturl="http://localhost:56173/1b35cf4a577f4e4d950a68a863e439f6/browserLink"></script>
+<!-- End Browser Link -->
+<script src="./票交所自動提示支票查詢_files/aspnetcore-browser-refresh.js.下載"></script></body></html>

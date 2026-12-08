@@ -1,0 +1,2784 @@
+﻿@page "/formCodeManager"
+
+@rendermode InteractiveServer
+
+@using System.Net;
+@using System.Net.Http;
+@using System.Net.Http.Headers
+@using System.ComponentModel.DataAnnotations
+@using BlazorNICheck.Common
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using NIECheckCommon.Common
+@using Newtonsoft.Json
+@using WebBCPV1.Models
+@using BlazorAdminV3
+@using BlazorAdminV3.Models
+@using BlazorAdminV3.Common
+@using Telerik.DataSource;
+@using Telerik.DataSource.Extensions;
+@using Telerik.Blazor.Components.FileSelect
+@inject IHttpClientFactory httpClientFactory
+@inject IHttpContextAccessor httpContextAccessor
+@inject IJSRuntime jsRuntime
+@inject IWebHostEnvironment HostingEnvironment
+@inject NavigationManager NavigationManager
+@inject NavigationManager MyNavigationManager
+@inject ProtectedSessionStorage ProtectedSessionStore
+<TelerikRootComponent>
+@if (ValidLogin)
+{
+    <div class="demo-section" style="height:100%; display: block; align-items: center; justify-content: center;">
+        <table cellpadding="1" cellspacing="1" style="width:100%; border:0px;">
+            <tbody>
+                <tr>
+                    <td align="left" valign="middle" style="border:0px;">
+                        <h2>
+                            <font class="fontsize2">● 通用表單編號 - 2-2.通用表單編號 Manager 審核</font>
+                        </h2>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="right" valign="bottom" style="border:0px;">
+                        <table cellpadding="1" cellspacing="1" style="width:100%; border:0px;">
+                            <tbody>
+                                <tr>
+                                    <td align="right" valign="middle" style="width:calc(100% - 165px); border:0px;">
+                                        <label class="k-label k-form-label" style="display:inline-block; text-align:right;">列表是否分頁：</label>
+                                        <TelerikCheckBox Id="isPagable" @bind-Value="@isPagable" />
+                                        <label for="isPagable" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#424242">是</font></label>
+                                    </td>
+                                    <td align="center" valign="middle" style="width:165px; border:0px;">
+                                        @{
+                                            <label class="k-label k-form-label" style="display:inline-block; text-align:right;">(每頁筆數：</label>
+                                            <TelerikComboBox Id="pageSize" Data="@MyPageSizesData" TextField="Text" ValueField="Value" @bind-Value="@MySelectPageSizeData" Placeholder="請選取..." Width="75px" AllowCustom="false" ShowClearButton="false" Filterable="true">
+                                            </TelerikComboBox>
+                                            <label class="k-label k-form-label" style="display:inline-block; text-align:right;">)</label>
+											
+                                            pageSize = Int32.Parse(MySelectPageSizeData);
+                                        }
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <div style="padding:5px; align-items:flex-start; border-radius:10px; border:2px solid #BDC7D7; height:calc(100% - 82.5px);">
+            <div class="placeholders" align="center" style="background-color:#5087F7; border:1px solid #000; height:25px;">
+                <h5>
+                    <span style="color:#fff;">
+                        <b>通用表單編號</b>
+                    </span>
+                </h5>
+            </div>
+            <div class="placeholders" align="center" style="border:solid #000; border-top-width:0px; border-left-width:0.5px; border-right-width:0.5px; border-bottom-width:0.5px; height:calc(100% - 25px);">
+                <div style="background-color:#BDC7D7; border:0.5px solid #BDC7D7;">
+                    <h6 style="margin-top: 4px; margin-bottom: 4px;">
+                        <b>待審核資料(通用表單編號)列表</b>
+                    </h6>
+                </div>
+                <div class="placeholders" align="center" style="border:solid #000;border-top-width:0.5px; border-left-width:0px; border-right-width:0px; border-bottom-width:0.5px; height:calc(100% - 27.5px); display: block;">
+                    <TelerikGrid Id="MainGrid"
+                                  @ref="@GridRef"
+                                  Data=@MyData
+                                  TItem="@GenericFormCodeViewing"
+                                  FilterMode="Telerik.Blazor.GridFilterMode.FilterMenu" EditMode="@GridEditMode" SortMode="@SortMode.Single"
+                                  Pageable="@isPagable" Sortable="true" Reorderable="true" Resizable="true" Groupable="true" Navigable="true"
+                                  PageSize="@pageSize"
+                                  Width="100%" Height="100%"
+                                  OnRowClick="@RowClickHandler" OnEdit="@EditHandler">
+                        <GridToolBarTemplate>
+                            <div style="padding:0px; align-items:center; width:100%;">
+                                <div align="left" style="padding-left:5px; width:50%; display:inline;">
+                                    &nbsp;
+                                </div>
+                                <div align="right" style="padding-right:5px; width:50%;">
+                                    <GridCommandButton Command="MyToolbarCommand" Icon="@SvgIcon.ArrowRight" ThemeColor="primary" OnClick="@MyCommandFromToolbar">已審核資料</GridCommandButton>
+                                </div>
+                            </div>
+                        </GridToolBarTemplate>
+                        <GridSettings>
+                            <GridPopupEditSettings Title="@PopupTitle" Width="750px" MinWidth="750px" MaxWidth="750px" Height="550px" MinHeight="550px" MaxHeight="550px" Class="popup-class"></GridPopupEditSettings>
+                            <GridPopupEditFormSettings>
+                                <FormTemplate Context="gridPopupEditFormTemplateContext">
+                                    @{
+                                        EditItem = gridPopupEditFormTemplateContext.Item as GenericFormCodeViewing;
+
+                                        <TelerikForm Model="@EditItem"
+                                                      ValidationMessageType="@FormValidationMessageType.Inline"
+                                                      Columns="2" ColumnSpacing="25px"
+                                                      Orientation="@FormOrientation.Horizontal"
+                                                      ButtonsLayout="@FormButtonsLayout.Stretch"
+                                                      OnValidSubmit="@SubmitHandler">
+                                            <FormValidation>
+                                                <DataAnnotationsValidator />
+                                            </FormValidation>
+                                            <FormItems>
+                                                <FormItem Field="FormCode" LabelText="表單編號" Enabled="false">
+                                                    <Template>
+                                                        <div style="display:flex; padding:0px; align-items:center; width:100%; margin-top:36px;">
+                                                            <div align="left" style="width:34%;">
+                                                                <label for="FormCode" class="k-label k-form-label" style="display:inline-block; text-align:left;">&nbsp;&nbsp;<font color="#424242">表單編號：</font></label>
+                                                            </div>
+                                                            <div align="left" style="padding-left:5px; width:66%;">
+                                                                <TelerikTextBox Id="FormCode" @bind-Value="@EditItem.FormCode"></TelerikTextBox>
+                                                                <TelerikValidationMessage For="@(() => EditItem.FormCode)"></TelerikValidationMessage>
+                                                            </div>
+                                                        </div>
+                                                    </Template>
+                                                </FormItem>
+                                                <FormItem Field="FormName" LabelText="表單名稱" Enabled="false">
+                                                    <Template>
+                                                        <div style="display:blox; padding:0px; align-items:center; width:100%;">
+                                                            <p align="right"><b><font size="1" color="red">● 以下 * 為必填欄位，再請確認是否已填寫，謝謝...</font></b></p>
+                                                            <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                <div align="left" style="width:34%;">
+                                                                    <label for="FormName" class="k-label k-form-label" style="display:inline-block; text-align:left;">&nbsp;&nbsp;<font color="#424242">表單名稱：</font></label>
+                                                                </div>
+                                                                <div align="left" style="padding-left:5px; width:66%;">
+                                                                    <TelerikTextBox Id="FormName" @bind-Value="@EditItem.FormName"></TelerikTextBox>
+                                                                    <TelerikValidationMessage For="@(() => EditItem.FormName)"></TelerikValidationMessage>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </Template>
+                                                </FormItem>
+                                                <FormItem Field="FormFileName" LabelText="附件 PDF 檔案" ColSpan="2" Enabled="@isEditableM">
+                                                    <Template>
+                                                        @{
+                                                            <div style="display:flex; padding:0px; align-items:center; width:100%; height:120px;">
+                                                                <div align="left" style="width:16.5%;">
+                                                                    <label for="FormFileName" class="k-label k-form-label" style="display:inline-block; text-align:left;"><b><font color="red">*</font></b>&nbsp;<font color="#424242">附件 PDF 檔案：</font></label>
+                                                                    <div align="left" style="width:100%; margin-top:4px; font-size:12px; font-style:italic;">
+                                                                        &nbsp;
+                                                                    </div>
+                                                                </div>
+                                                                <div align="left" style="padding-left:5px; width:83.5%;">
+                                                                    <TelerikFileSelect Id="FormFileName" accept=".pdf" AllowedExtensions="@AllowedExtensions" MaxFileSize="@MaxFileSize" Multiple="false" Files="@InitialFiles" OnSelect="@PDFSelectHandler" OnRemove="@PDFRemoveHandler">
+                                                                        <SelectFilesButtonTemplate>
+                                                                            <TelerikSvgIcon Icon="@SvgIcon.Upload" />
+                                                                            檔案上傳
+                                                                        </SelectFilesButtonTemplate>
+                                                                    </TelerikFileSelect>
+                                                                    <div align="left" style="width:100%; margin-top:4px; font-size:12px; font-style:italic;">
+                                                                        ○ 檔案格式限制：<strong> PDF(*.pdf) </strong>，檔案大小限制：<strong>5 MB(最大)</strong>。
+                                                                    </div>
+                                                                    <TelerikValidationMessage For="@(() => EditItem.FormFileName)"></TelerikValidationMessage>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                    </Template>
+                                                </FormItem>
+                                                <FormItem Field="AgentCode" LabelText="經辦代碼" Enabled="false">
+                                                    <Template>
+                                                        <div style="display:blox; padding:0px; align-items:center; width:100%;">
+                                                            <p align="left" style="margin-bottom: 0px;"><b><font size="4" color="#424242">※ 審核資訊</font></b></p>
+                                                            <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                <div align="left" style="width:34%;">
+                                                                    <label for="AgentCode" class="k-label k-form-label" style="display:inline-block; text-align:left;">&nbsp;&nbsp;<font color="#424242">經辦代碼：</font></label>
+                                                                </div>
+                                                                <div align="left" style="padding-left:5px; width:66%;">
+                                                                    <TelerikTextBox Id="AgentCode" @bind-Value="@EditItem.AgentCode"></TelerikTextBox>
+                                                                    <TelerikValidationMessage For="@(() => EditItem.AgentCode)"></TelerikValidationMessage>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </Template>
+                                                </FormItem>
+                                                <FormItem Field="Status" LabelText="審核狀態" Enabled="@isEditableM">
+                                                    <Template>
+                                                        @{
+                                                            @if (MyStatusData.Count > 0)
+                                                            {
+                                                                <div style="display:flex; padding:0px; align-items:center; width:100%; margin-top:26px;">
+                                                                    <div align="left" style="width:34%;">
+                                                                        <label for="Status" class="k-label k-form-label" style="display:inline-block; text-align:left;"><b><font color="red">*</font></b>&nbsp;<font color="#424242">審核狀態：</font></label>
+                                                                    </div>
+                                                                    <div align="left" style="padding-left:5px; width:66%;">
+                                                                        <TelerikComboBox Id="Status" Data="@MyStatusData" TextField="Text" ValueField="Value" @bind-Value="@MySelectStatusData" Placeholder="請選取..." AllowCustom="false" ShowClearButton="false" Filterable="true">
+                                                                        </TelerikComboBox>
+                                                                        <TelerikValidationMessage For="@(() => EditItem.Status)"></TelerikValidationMessage>
+                                                                    </div>
+                                                                </div>
+
+                                                                if ((MySelectStatusData != "") && (MySelectStatusData != null))
+                                                                    EditItem.Status = "" + MySelectStatusData;
+                                                                else
+                                                                    EditItem.Status = "";
+
+                                                                //Dialogs.AlertAsync(EditItem.Status + "...");
+                                                            }
+                                                            else
+                                                            {
+                                                                <div style="display:flex; padding:0px; align-items:center; width:100%; margin-top:26px;">
+                                                                    <div align="left" style="width:34%;">
+                                                                        <label for="Status" class="k-label k-form-label" style="display:inline-block; text-align:left;"><b><font color="red">*</font></b>&nbsp;<font color="#424242">審核狀態：</font></label>
+                                                                    </div>
+                                                                    <div align="left" style="padding-left:5px; width:66%;">
+                                                                        <TelerikComboBox Id="Status" Data="@MyStatusData" TextField="Text" ValueField="Value" @bind-Value="@MySelectStatusData" Placeholder="請選取..." AllowCustom="false" ShowClearButton="false" Filterable="true">
+                                                                        </TelerikComboBox>
+                                                                        <TelerikValidationMessage For="@(() => EditItem.Status)"></TelerikValidationMessage>
+                                                                    </div>
+                                                                </div>
+
+                                                                EditItem.Status = "";
+
+                                                                //Dialogs.AlertAsync(EditItem.Status + "...");
+                                                            }
+                                                        }
+                                                    </Template>
+                                                </FormItem>
+                                                <FormItem Field="ApproveContent" LabelText="審核意見" ColSpan="2" Enabled="@isEditableM">
+                                                    <Template>
+                                                        <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                            <div align="left" style="width:16.5%;">
+                                                                <label for="ApproveContent" class="k-label k-form-label" style="display:inline-block; text-align:left;">&nbsp;&nbsp;<font color="#424242">審核意見：</font></label>
+                                                            </div>
+                                                            <div align="left" style="padding-left:5px; width:83.5%;">
+                                                                <div @onkeydown:stopPropagation>
+                                                                    <TelerikTextArea Id="ApproveContent" @bind-Value="@EditItem.ApproveContent" Rows="3" DebounceDelay="0" Placeholder="請輸入 ..." />
+                                                                </div>
+                                                                <TelerikValidationMessage For="@(() => EditItem.ApproveContent)"></TelerikValidationMessage>
+                                                            </div>
+                                                        </div>
+                                                    </Template>
+                                                </FormItem>
+                                                <FormItem Field="ApprovePath" LabelText="批准路徑" ColSpan="2" Enabled="false">
+                                                    <Template>
+                                                        <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                            <div align="left" style="width:16.5%;">
+                                                                <label for="ApprovePath" class="k-label k-form-label" style="display:inline-block; text-align:left;">&nbsp;&nbsp;<font color="#424242">批准路徑：</font></label>
+                                                            </div>
+                                                            <div align="left" style="padding-left:5px; width:83.5%;">
+                                                                <TelerikTextBox Id="ApprovePath" @bind-Value="@EditItem.ApprovePath" Enabled="false"></TelerikTextBox>
+                                                                <TelerikValidationMessage For="@(() => EditItem.ApprovePath)"></TelerikValidationMessage>
+                                                            </div>
+                                                        </div>
+                                                    </Template>
+                                                </FormItem>
+                                            </FormItems>
+                                            <FormButtons>
+                                                <TelerikButton Icon="@nameof(SvgIcon.Save)" ThemeColor="primary" Enabled="@isEditableM">送出</TelerikButton>
+                                                <TelerikButton Icon="@nameof(SvgIcon.Cancel)" ButtonType="@ButtonType.Button" ThemeColor="primary" OnClick="@CancelHandler" Enabled="@isEditableM">取消</TelerikButton>
+                                            </FormButtons>
+                                        </TelerikForm>
+                                    }
+                                </FormTemplate>
+                            </GridPopupEditFormSettings>
+                        </GridSettings>
+                        <GridColumns>
+                            <GridColumn Field=@nameof(GenericFormCodeViewing.Id) Title="ID" Visible="false" />
+                            <GridColumn Field=@nameof(GenericFormCodeViewing.FormCode) Title="表單編號" Width="calc((100% - 240px) * 0.275)" MinResizableWidth="150" HeaderClass="align-center" TextAlign="@ColumnTextAlign.Center" Groupable="false" FilterOperators="@TextOperators2" DefaultFilterOperator="@FilterOperator.IsEqualTo" />
+                            <GridColumn Field=@nameof(GenericFormCodeViewing.FormName) Title="表單名稱" Width="calc((100% - 240px) * 0.275)" MinResizableWidth="150" HeaderClass="align-center" TextAlign="@ColumnTextAlign.Center" FilterOperators="@TextOperators2" DefaultFilterOperator="@FilterOperator.IsEqualTo" />
+                            <GridColumn Field=@nameof(GenericFormCodeViewing.AgentCode) Title="經辦代碼" Width="calc((100% - 240px) * 0.225)" MinResizableWidth="150" HeaderClass="align-center" TextAlign="@ColumnTextAlign.Center" FilterOperators="@TextOperators2" DefaultFilterOperator="@FilterOperator.IsEqualTo" />
+                            <GridColumn Field=@nameof(GenericFormCodeViewing.ApprovePath) Title="批准路徑" MinResizableWidth="150" HeaderClass="align-left" TextAlign="@ColumnTextAlign.Left" Groupable="false" FilterOperators="@TextOperators2" DefaultFilterOperator="@FilterOperator.IsEqualTo" />
+                            <GridColumn Field=@nameof(GenericFormCodeViewing.Revision) Title="修訂版號" Width="150px" Resizable="false" HeaderClass="align-center" TextAlign="@ColumnTextAlign.Center" FilterOperators="@NumericOperators2" DefaultFilterOperator="@FilterOperator.IsEqualTo" />
+                            <GridCommandColumn Width="90px" Reorderable="false" Resizable="false">
+                                <GridCommandButton Command="Edit" Icon="@SvgIcon.Pencil" ThemeColor="primary">審核</GridCommandButton>
+                            </GridCommandColumn>
+                        </GridColumns>
+                        <NoDataTemplate>
+                            <p>
+                                <br>
+                                查無資料...
+                            </p>
+                        </NoDataTemplate>
+                        <DetailTemplate Context="productItem">
+                            @{
+                                GenericFormCodeViewing genericFormCodeViewing = (GenericFormCodeViewing)productItem;
+
+
+                                <TelerikTabStrip @bind-ActiveTabIndex="@ActiveTabIndex">
+                                    <TabStripTab Title="詳細資料...">
+                                        <div class="demo-section" style="width:100%; height:auto; border: 1px solid #eaeaea; padding: 0px 20px 0px 20px;">
+                                            <TelerikForm Model="@genericFormCodeViewing"
+                                                         Columns="2"
+                                                         Orientation="@FormOrientation.Horizontal">
+                                                <FormItems>
+                                                    <FormItem Field="@nameof(genericFormCodeViewing.FormCode)" LabelText="表單編號">
+                                                        <Template>
+                                                            <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                <div align="right" style="padding-right:5px; width:26%;">
+                                                                    <label for="FormCode" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">表單編號：</font></label>
+                                                                </div>
+                                                                <div align="left" style="padding-left:5px; width:74%;">
+                                                                    <TelerikTextBox Id="FormCode" @bind-Value="@genericFormCodeViewing.FormCode" Enabled="false"></TelerikTextBox>
+                                                                </div>
+                                                            </div>
+                                                        </Template>
+                                                    </FormItem>
+                                                    <FormItem Field="@nameof(genericFormCodeViewing.FormName)" LabelText="表單名稱">
+                                                        <Template>
+                                                            <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                <div align="right" style="padding-right:5px; width:26%;">
+                                                                    <label for="FormName" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">表單名稱：</font></label>
+                                                                </div>
+                                                                <div align="left" style="padding-left:5px; width:74%;">
+                                                                    <TelerikTextBox Id="FormName" @bind-Value="@genericFormCodeViewing.FormName" Enabled="false"></TelerikTextBox>
+                                                                </div>
+                                                            </div>
+                                                        </Template>
+                                                    </FormItem>
+                                                    <FormItem Field="@nameof(genericFormCodeViewing.FormFileName)" LabelText="附件 PDF 檔案" ColSpan="2">
+                                                        <Template>
+                                                            <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                <div align="right" style="padding-right:5px; width:13%;">
+                                                                    <label for="FormFileName" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">附件 PDF 檔案：</font></label>
+                                                                </div>
+                                                                <div align="left" style="padding-left:5px; width:87%;">
+                                                                    <TelerikTextBox Id="FormFileName" @bind-Value="@genericFormCodeViewing.FormFileName" Width="calc(100% - 101px)" Enabled="false"></TelerikTextBox>
+                                                                    <TelerikButton Icon="@nameof(SvgIcon.FilePdf)" ThemeColor="primary" OnClick="@SelectSecondTab">檢視檔案</TelerikButton>
+                                                                </div>
+                                                            </div>
+                                                        </Template>
+                                                    </FormItem>
+                                                    <FormItem Field="@nameof(genericFormCodeViewing.AgentCode)" LabelText="經辦代碼" ColSpan="2">
+                                                        <Template>
+                                                            <div style="display:blox; padding:0px; align-items:center; width:100%;">
+                                                                <p align="left" style="margin-bottom: 0px;"><b><font size="4" color="#424242">※ 核可資訊</font></b></p>
+                                                                <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                    <div align="right" style="padding-right:5px; width:13%;">
+                                                                        <label for="AgentCode" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">經辦代碼：</font></label>
+                                                                    </div>
+                                                                    <div align="left" style="padding-left:5px; width:87%;">
+                                                                        <TelerikTextBox Id="AgentCode" @bind-Value="@genericFormCodeViewing.AgentCode" Enabled="false"></TelerikTextBox>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </Template>
+                                                    </FormItem>
+                                                    <FormItem Field="@nameof(genericFormCodeViewing.ApprovePath)" LabelText="批准路徑" ColSpan="2">
+                                                        <Template>
+                                                            <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                <div align="right" style="padding-right:5px; width:13%;">
+                                                                    <label for="AssognedTo" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">批准路徑：</font></label>
+                                                                </div>
+                                                                <div align="left" style="padding-left:5px; width:87%;">
+                                                                    <TelerikTextBox Id="AssognedTo" @bind-Value="@genericFormCodeViewing.ApprovePath" Enabled="false"></TelerikTextBox>
+                                                                </div>
+                                                            </div>
+                                                        </Template>
+                                                    </FormItem>
+                                                    <FormItem Field="@nameof(genericFormCodeViewing.CreateDateTime)" LabelText="建立 日期/時間：">
+                                                        <Template>
+                                                            <div style="display:blox; padding:0px; align-items:center; width:100%;">
+                                                                <p align="left" style="margin-bottom: 0px;"><b><font size="4" color="#424242">※ 其他資訊</font></b></p>
+                                                                <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                    <div align="right" style="padding-right:5px; width:26%;">
+                                                                        <label for="CreateDateTime" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">建立 日期/時間：</font></label>
+                                                                    </div>
+                                                                    <div align="left" style="padding-left:5px; width:74%;">
+                                                                        <TelerikDateTimePicker Id="CreateDateTime" Min="@Min" Max="@Max" @bind-Value="@genericFormCodeViewing.CreateDateTime" Format="yyyy/MM/dd HH:mm:ss" Placeholder="   " Enabled="false"></TelerikDateTimePicker>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </Template>
+                                                    </FormItem>
+                                                    <FormItem Field="@nameof(genericFormCodeViewing.CreateUserID)" LabelText="建立人員">
+                                                        <Template>
+                                                            <div style="display:flex; padding:0px; align-items:center; width:100%; margin-top: 26px;">
+                                                                <div align="right" style="padding-right:5px; width:26%;">
+                                                                    <label for="CreateUserID" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">建立人員：</font></label>
+                                                                </div>
+                                                                <div align="left" style="padding-left:5px; width:74%;">
+                                                                    <TelerikTextBox Id="CreateUserID" @bind-Value="@genericFormCodeViewing.CreateUserID" Enabled="false"></TelerikTextBox>
+                                                                </div>
+                                                            </div>
+                                                        </Template>
+                                                    </FormItem>
+                                                    <FormItem Field="@nameof(genericFormCodeViewing.RevisionDateTime)" LabelText="修改 日期/時間：">
+                                                        <Template>
+                                                            <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                <div align="right" style="padding-right:5px; width:26%;">
+                                                                    <label for="RevisionDateTime" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">修改 日期/時間：</font></label>
+                                                                </div>
+                                                                <div align="left" style="padding-left:5px; width:74%;">
+                                                                    <TelerikDateTimePicker Id="RevisionDateTime" Min="@Min" Max="@Max" @bind-Value="@genericFormCodeViewing.RevisionDateTime" Format="yyyy/MM/dd HH:mm:ss" Placeholder="   " Enabled="false"></TelerikDateTimePicker>
+                                                                </div>
+                                                            </div>
+                                                        </Template>
+                                                    </FormItem>
+                                                    <FormItem Field="@nameof(genericFormCodeViewing.RevisionUserID)" LabelText="修改人員">
+                                                        <Template>
+                                                            <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                <div align="right" style="padding-right:5px; width:26%;">
+                                                                    <label for="RevisionUserID" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">修改人員：</font></label>
+                                                                </div>
+                                                                <div align="left" style="padding-left:5px; width:74%;">
+                                                                    <TelerikTextBox Id="RevisionUserID" @bind-Value="@genericFormCodeViewing.RevisionUserID" Enabled="false"></TelerikTextBox>
+                                                                </div>
+                                                            </div>
+                                                        </Template>
+                                                    </FormItem>
+                                                    <FormItem Field="@nameof(genericFormCodeViewing.Revision)" LabelText="修訂版號" ColSpan="2">
+                                                        <Template>
+                                                            <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                <div align="right" style="padding-right:5px; width:13%;">
+                                                                    <label for="Revision" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">修訂版號：</font></label>
+                                                                </div>
+                                                                <div align="left" style="padding-left:5px; width:87%;">
+                                                                    <TelerikNumericTextBox Max="100" Min="0" Step="1" @bind-Value="@genericFormCodeViewing.Revision" Enabled="false"></TelerikNumericTextBox>
+                                                                </div>
+                                                            </div>
+                                                        </Template>
+                                                    </FormItem>
+                                                </FormItems>
+                                                <FormButtons>
+                                                    <TelerikButton Icon="@nameof(SvgIcon.Save)" Visible="false">儲存</TelerikButton>
+                                                </FormButtons>
+                                            </TelerikForm>
+                                        </div>
+                                    </TabStripTab>
+                                    <TabStripTab Title="PDF 檔案檢視">
+                                        <div width="100%">
+                                            <TelerikPdfViewer Data="@genericFormCodeViewing.FormFileContent"
+                                                               OnDownload="@((PdfViewerDownloadEventArgs args) => PdfDownloadHandler(genericFormCodeViewing, args))"
+                                                               Height="550px">
+                                                <PdfViewerToolBar>
+                                                    <PdfViewerToolBarPagerTool />
+                                                    <PdfViewerToolBarSpacer />
+                                                    <PdfViewerToolBarZoomTool />
+                                                    <PdfViewerToolBarSpacer />
+                                                    <PdfViewerToolBarSelectionTool />
+                                                    <PdfViewerToolBarSeparator />
+                                                    <PdfViewerToolBarSearchTool />
+                                                    <PdfViewerToolBarSeparator />
+                                                    <PdfViewerToolBarDownloadTool />
+                                                    <PdfViewerToolBarPrintTool />
+                                                </PdfViewerToolBar>
+                                            </TelerikPdfViewer>
+                                        </div>
+                                    </TabStripTab>
+                                    <TabStripTab Title="資料(屬性)列表">
+                                        <TelerikGrid Class="subgrid"
+                                                      @ref="@GridSubRef"
+                                                      Data="@genericFormCodeViewing.GenericFormProperties"
+                                                      TItem="@GenericFormCodeViewingProperty"
+                                                      FilterMode="Telerik.Blazor.GridFilterMode.FilterMenu" EditMode="@GridEditMode" SortMode="@SortMode.Single"
+                                                      Pageable="@isPagable" Sortable="true" Reorderable="true" Resizable="true" Groupable="true" Navigable="true"
+                                                      PageSize="@pageSize"
+                                                      Width="100%" Height="550px"
+                                                      OnAdd="@((GridCommandEventArgs args) => AddSubHandler(genericFormCodeViewing, args))" OnEdit="@((GridCommandEventArgs args) => EditSubHandler(genericFormCodeViewing, args))">
+                                            <GridToolBarTemplate>
+                                                <div style="padding:0px; align-items:center; width:100%;">
+                                                    <div align="left" style="padding-left:5px; width:50%; display:inline;">
+                                                        <GridCommandButton Command="Add" Icon="@SvgIcon.Plus" ThemeColor="primary">新增(屬性)資料</GridCommandButton>
+                                                    </div>
+                                                    <div align="right" style="padding-right:5px; width:50%;">
+                                                        &nbsp;
+                                                    </div>
+                                                </div>
+                                            </GridToolBarTemplate>
+                                            <GridSettings>
+                                                <GridPopupEditSettings Title="@PopupSubTitle" Width="750px" MinWidth="750px" MaxWidth="750px" Height="217px" MinHeight="217px" MaxHeight="217px" Class="popup-class"></GridPopupEditSettings>
+                                                <GridPopupEditFormSettings>
+                                                    <FormTemplate Context="gridPopupEditFormTemplateSubContext">
+                                                        @{
+                                                            EditItem = genericFormCodeViewing;
+                                                            EditSubItem = gridPopupEditFormTemplateSubContext.Item as GenericFormCodeViewingProperty;
+
+                                                            <TelerikForm Model="@EditSubItem"
+                                                                         ValidationMessageType="@FormValidationMessageType.Inline"
+                                                                         Columns="2" ColumnSpacing="25px"
+                                                                         Orientation="@FormOrientation.Horizontal"
+                                                                         ButtonsLayout="@FormButtonsLayout.Stretch"
+                                                                         OnValidSubmit="@SubmitSubHandler">
+                                                                <FormValidation>
+                                                                    <DataAnnotationsValidator />
+                                                                </FormValidation>
+                                                                <FormItems>
+                                                                    <FormItem Field="Tag" LabelText="屬性標籤" Enabled="@isEditableD">
+                                                                        <Template>
+                                                                            <div style="display:flex; padding:0px; align-items:center; width:100%; margin-top:36px;">
+                                                                                <div align="left" style="width:23.5%;">
+                                                                                    <label for="Tag" class="k-label k-form-label" style="display:inline-block; text-align:left;"><b><font color="red">*</font></b>&nbsp;<font color="#424242">屬性標籤：</font></label>
+                                                                                </div>
+                                                                                <div align="left" style="padding-left:5px; width:76.5%;">
+                                                                                    <TelerikTextBox Id="Tag" @bind-Value="@EditSubItem.Tag" Placeholder="請輸入..."></TelerikTextBox>
+                                                                                    <TelerikValidationMessage For="@(() => EditSubItem.Tag)"></TelerikValidationMessage>
+                                                                                </div>
+                                                                            </div>
+                                                                        </Template>
+                                                                    </FormItem>
+                                                                    <FormItem Field="Value" LabelText="屬性值" Enabled="@isEditableD_2">
+                                                                        <Template>
+                                                                            <div style="display:blox; padding:0px; align-items:center; width:100%;">
+                                                                                <p align="right"><b><font size="1" color="red">● 以下 * 為必填欄位，再請確認是否已填寫，謝謝...</font></b></p>
+                                                                                <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                                    <div align="left" style="width:23.5%;">
+                                                                                        <label for="Value" class="k-label k-form-label" style="display:inline-block; text-align:left;"><b><font color="red">*</font></b>&nbsp;<font color="#424242">屬性值：</font></label>
+                                                                                    </div>
+                                                                                    <div align="left" style="padding-left:5px; width:76.5%;">
+                                                                                        <TelerikTextBox Id="Value" @bind-Value="@EditSubItem.Value" Placeholder="請輸入..."></TelerikTextBox>
+                                                                                        <TelerikValidationMessage For="@(() => EditSubItem.Value)"></TelerikValidationMessage>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        </Template>
+                                                                    </FormItem>
+                                                                </FormItems>
+                                                                <FormButtons>
+                                                                    <TelerikButton Icon="@nameof(SvgIcon.Save)" ThemeColor="primary" Enabled="@isEditableD_2">儲存</TelerikButton>
+                                                                    <TelerikButton Icon="@nameof(SvgIcon.Cancel)" ButtonType="@ButtonType.Button" ThemeColor="primary" OnClick="@CancelSubHandler" Enabled="@isEditableD_2">取消</TelerikButton>
+                                                                </FormButtons>
+                                                            </TelerikForm>
+                                                        }
+                                                    </FormTemplate>
+                                                </GridPopupEditFormSettings>
+                                            </GridSettings>
+                                            <GridColumns>
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingProperty.Id) Title="ID" Visible="false" />
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingProperty.index) Title="Index" Visible="false" />
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingProperty.GenericFormCodeId) Title="GenericFormCodeId" Visible="false" />
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingProperty.Tag) Title="屬性標籤" Width="calc((100% - 161px) * 0.25)" MinResizableWidth="150" HeaderClass="align-center" TextAlign="@ColumnTextAlign.Center" Groupable="false" FilterOperators="@TextOperators2" DefaultFilterOperator="@FilterOperator.IsEqualTo" />
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingProperty.Value) Title="屬性值" MinResizableWidth="150" HeaderClass="align-left" TextAlign="@ColumnTextAlign.Left" FilterOperators="@TextOperators2" DefaultFilterOperator="@FilterOperator.IsEqualTo" />
+                                                <GridCommandColumn Context="dataSubItem" Width="161px" Reorderable="false" Resizable="false">
+                                                    @{
+                                                        var subProduct = (GenericFormCodeViewingProperty)dataSubItem;
+
+
+                                                        @if (subProduct.CreateUserID == blazorAppContext.UserName)
+                                                        {
+                                                            <GridCommandButton Command="Edit" Icon="@SvgIcon.Pencil" ThemeColor="primary">修改</GridCommandButton>
+                                                            <GridCommandButton Command="CustomDelete" Icon="@SvgIcon.Trash" ThemeColor="primary" OnClick="@((GridCommandEventArgs args) => DeleteSubHandler(genericFormCodeViewing, args))">刪除</GridCommandButton>
+                                                        }
+                                                    }
+                                                </GridCommandColumn>
+                                            </GridColumns>
+                                            <NoDataTemplate>
+                                                <p>
+                                                    <br>
+                                                    查無資料...
+                                                </p>
+                                            </NoDataTemplate>
+                                            <DetailTemplate Context="productSubItem">
+                                                @{
+                                                    GenericFormCodeViewingProperty genericFormCodeViewingProperty = (GenericFormCodeViewingProperty)productSubItem;
+
+
+                                                    <TelerikTabStrip>
+                                                        <TabStripTab Title="詳細資料...">
+                                                            <div class="demo-section" style="width:100%; height:auto; border: 1px solid #eaeaea; padding: 0px 20px 0px 20px;">
+                                                                <TelerikForm Model="@genericFormCodeViewingProperty"
+                                                                             Columns="2"
+                                                                             Orientation="@FormOrientation.Horizontal">
+                                                                    <FormItems>
+                                                                        <FormItem Field="@nameof(genericFormCodeViewingProperty.Tag)" LabelText="屬性標籤">
+                                                                            <Template>
+                                                                                <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                                    <div align="right" style="padding-right:5px; width:26%;">
+                                                                                        <label for="Tag" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">屬性標籤：</font></label>
+                                                                                    </div>
+                                                                                    <div align="left" style="padding-left:5px; width:74%;">
+                                                                                        <TelerikTextBox Id="Tag" @bind-Value="@genericFormCodeViewingProperty.Tag" Enabled="false"></TelerikTextBox>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </Template>
+                                                                        </FormItem>
+                                                                        <FormItem Field="@nameof(genericFormCodeViewingProperty.Value)" LabelText="屬性值">
+                                                                            <Template>
+                                                                                <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                                    <div align="right" style="padding-right:5px; width:26%;">
+                                                                                        <label for="Value" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">屬性值：</font></label>
+                                                                                    </div>
+                                                                                    <div align="left" style="padding-left:5px; width:74%;">
+                                                                                        <TelerikTextBox Id="Value" @bind-Value="@genericFormCodeViewingProperty.Value" Enabled="false"></TelerikTextBox>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </Template>
+                                                                        </FormItem>
+                                                                        <FormItem Field="@nameof(genericFormCodeViewingProperty.CreateDateTime)" LabelText="建立 日期/時間：">
+                                                                            <Template>
+                                                                                <div style="display:blox; padding:0px; align-items:center; width:100%;">
+                                                                                    <p align="left" style="margin-bottom: 0px;"><b><font size="4" color="#424242">※ 其他資訊</font></b></p>
+                                                                                    <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                                        <div align="right" style="padding-right:5px; width:26%;">
+                                                                                            <label for="CreateDateTime" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">建立 日期/時間：</font></label>
+                                                                                        </div>
+                                                                                        <div align="left" style="padding-left:5px; width:74%;">
+                                                                                            <TelerikDateTimePicker Id="CreateDateTime" Min="@Min" Max="@Max" @bind-Value="@genericFormCodeViewingProperty.CreateDateTime" Format="yyyy/MM/dd HH:mm:ss" Placeholder="   " Enabled="false"></TelerikDateTimePicker>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </Template>
+                                                                        </FormItem>
+                                                                        <FormItem Field="@nameof(genericFormCodeViewingProperty.CreateUserID)" LabelText="建立人員">
+                                                                            <Template>
+                                                                                <div style="display:flex; padding:0px; align-items:center; width:100%; margin-top:26px;">
+                                                                                    <div align="right" style="padding-right:5px; width:26%;">
+                                                                                        <label for="CreateUserID" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">建立人員：</font></label>
+                                                                                    </div>
+                                                                                    <div align="left" style="padding-left:5px; width:74%;">
+                                                                                        <TelerikTextBox Id="CreateUserID" @bind-Value="@genericFormCodeViewingProperty.CreateUserID" Enabled="false"></TelerikTextBox>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </Template>
+                                                                        </FormItem>
+                                                                        <FormItem Field="@nameof(genericFormCodeViewingProperty.ModifyDateTime)" LabelText="修改 日期/時間：">
+                                                                            <Template>
+                                                                                <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                                    <div align="right" style="padding-right:5px; width:26%;">
+                                                                                        <label for="ModifyDateTime" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">修改 日期/時間：</font></label>
+                                                                                    </div>
+                                                                                    <div align="left" style="padding-left:5px; width:74%;">
+                                                                                        <TelerikDateTimePicker Id="ModifyDateTime" Min="@Min" Max="@Max" @bind-Value="@genericFormCodeViewingProperty.ModifyDateTime" Format="yyyy/MM/dd HH:mm:ss" Placeholder="   " Enabled="false"></TelerikDateTimePicker>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </Template>
+                                                                        </FormItem>
+                                                                        <FormItem Field="@nameof(genericFormCodeViewingProperty.ModifyUserID)" LabelText="修改人員">
+                                                                            <Template>
+                                                                                <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                                    <div align="right" style="padding-right:5px; width:26%;">
+                                                                                        <label for="ModifyUserID" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">修改人員：</font></label>
+                                                                                    </div>
+                                                                                    <div align="left" style="padding-left:5px; width:74%;">
+                                                                                        <TelerikTextBox Id="ModifyUserID" @bind-Value="@genericFormCodeViewingProperty.ModifyUserID" Enabled="false"></TelerikTextBox>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </Template>
+                                                                        </FormItem>
+                                                                    </FormItems>
+                                                                    <FormButtons>
+                                                                        <TelerikButton Icon="@nameof(SvgIcon.Save)" Visible="false">儲存</TelerikButton>
+                                                                    </FormButtons>
+                                                                </TelerikForm>
+                                                            </div>
+                                                        </TabStripTab>
+                                                    </TelerikTabStrip>
+                                                }
+                                            </DetailTemplate>
+                                        </TelerikGrid>
+                                    </TabStripTab>
+                                    <TabStripTab Title="資料(簽核記錄)列表">
+                                        <TelerikGrid Class="subgrid2"
+                                                      Data="@genericFormCodeViewing.GenericFormApproveLogs"
+                                                      FilterMode="Telerik.Blazor.GridFilterMode.FilterMenu" SortMode="@SortMode.Single"
+                                                      Pageable="@isPagable" Sortable="true" Reorderable="true" Resizable="true" Groupable="true" Navigable="true"
+                                                      PageSize="@pageSize"
+                                                      Width="100%" Height="550px">
+                                            <GridToolBarTemplate>
+                                                <div style="padding:0px; align-items:center; width:100%;">
+                                                    <div align="left" style="padding-left:5px; width:50%; display:inline;">
+                                                        &nbsp;
+                                                    </div>
+                                                    <div align="right" style="padding-right:5px; width:50%;">
+                                                        &nbsp;
+                                                    </div>
+                                                </div>
+                                            </GridToolBarTemplate>
+                                            <GridColumns>
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingApproveLog.Id) Title="ID" Visible="false" />
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingApproveLog.index) Title="Index" Visible="false" />
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingApproveLog.GenericFormCodeId) Title="GenericFormCodeId" Visible="false" />
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingApproveLog.ApproveStep) Title="簽核步驟" Width="150px" Resizable="false" HeaderClass="align-center" TextAlign="@ColumnTextAlign.Center" FilterOperators="@TextOperators2" DefaultFilterOperator="@FilterOperator.IsEqualTo" />
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingApproveLog.ApproverCode) Title="簽核人編號" Width="calc((100% - 475px) * 0.5)" MinResizableWidth="175" HeaderClass="align-center" TextAlign="@ColumnTextAlign.Center" FilterOperators="@TextOperators2" DefaultFilterOperator="@FilterOperator.IsEqualTo" />
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingApproveLog.ApproverName) Title="簽核人姓名" MinResizableWidth="175" HeaderClass="align-center" TextAlign="@ColumnTextAlign.Center" FilterOperators="@TextOperators2" DefaultFilterOperator="@FilterOperator.IsEqualTo" />
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingApproveLog.Status) Title="簽核狀態" Width="150px" Resizable="false" HeaderClass="align-center" TextAlign="@ColumnTextAlign.Center" FilterOperators="@TextOperators2" DefaultFilterOperator="@FilterOperator.IsEqualTo" />
+                                                <GridColumn Field=@nameof(GenericFormCodeViewingApproveLog.ApproveDateTime) Title="簽核 日期/時間" DisplayFormat="{0:yyyy/MM/dd HH:mm:ss}" Width="175px" Resizable="false" Filterable="false" Groupable="false" HeaderClass="align-center" TextAlign="@ColumnTextAlign.Center" />
+                                            </GridColumns>
+                                            <NoDataTemplate>
+                                                <p>
+                                                    <br>
+                                                    查無資料...
+                                                </p>
+                                            </NoDataTemplate>
+                                            <DetailTemplate Context="productSubItem2">
+                                                @{
+                                                    GenericFormCodeViewingApproveLog genericFormCodeViewingApproveLog = (GenericFormCodeViewingApproveLog)productSubItem2;
+
+
+                                                    <TelerikTabStrip>
+                                                        <TabStripTab Title="詳細資料...">
+                                                            <div class="demo-section" style="width:100%; height:auto; border: 1px solid #eaeaea; padding: 0px 20px 0px 20px;">
+                                                                <TelerikForm Model="@genericFormCodeViewingApproveLog"
+                                                                             Columns="2"
+                                                                             Orientation="@FormOrientation.Horizontal">
+                                                                    <FormItems>
+                                                                        <FormItem Field="@nameof(genericFormCodeViewingApproveLog.ApproveStep)" LabelText="簽核步驟" ColSpan="2">
+                                                                            <Template>
+                                                                                <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                                    <div align="right" style="padding-right:5px; width:13%;">
+                                                                                        <label for="ApproveStep" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">簽核步驟：</font></label>
+                                                                                    </div>
+                                                                                    <div align="left" style="padding-left:5px; width:87%;">
+                                                                                        <TelerikTextBox Id="ApproveStep" @bind-Value="@genericFormCodeViewingApproveLog.ApproveStep" Enabled="false"></TelerikTextBox>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </Template>
+                                                                        </FormItem>
+                                                                        <FormItem Field="@nameof(genericFormCodeViewingApproveLog.ApproverCode)" LabelText="簽核人編號">
+                                                                            <Template>
+                                                                                <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                                    <div align="right" style="padding-right:5px; width:26%;">
+                                                                                        <label for="ApproverCode" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">簽核人編號：</font></label>
+                                                                                    </div>
+                                                                                    <div align="left" style="padding-left:5px; width:74%;">
+                                                                                        <TelerikTextBox Id="ApproverCode" @bind-Value="@genericFormCodeViewingApproveLog.ApproverCode" Enabled="false"></TelerikTextBox>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </Template>
+                                                                        </FormItem>
+                                                                        <FormItem Field="@nameof(genericFormCodeViewingApproveLog.ApproverName)" LabelText="簽核人姓名">
+                                                                            <Template>
+                                                                                <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                                    <div align="right" style="padding-right:5px; width:26%;">
+                                                                                        <label for="ApproverName" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">簽核人姓名：</font></label>
+                                                                                    </div>
+                                                                                    <div align="left" style="padding-left:5px; width:74%;">
+                                                                                        <TelerikTextBox Id="ApproverName" @bind-Value="@genericFormCodeViewingApproveLog.ApproverName" Enabled="false"></TelerikTextBox>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </Template>
+                                                                        </FormItem>
+                                                                        <FormItem Field="@nameof(genericFormCodeViewingApproveLog.Status)" LabelText="簽核狀態">
+                                                                            <Template>
+                                                                                @{
+                                                                                    var itemStr = "";
+
+
+                                                                                    if (genericFormCodeViewingApproveLog.Status == "暫存草稿")
+                                                                                        itemStr = "Drafting";
+                                                                                    else if (genericFormCodeViewingApproveLog.Status == "案件待審核")
+                                                                                        itemStr = "Pending";
+                                                                                    else if (genericFormCodeViewingApproveLog.Status == "案件已審核")
+                                                                                        itemStr = "Normal";
+                                                                                    else if (genericFormCodeViewingApproveLog.Status == "案件已退件")
+                                                                                        itemStr = "Reject";
+                                                                                    else if (genericFormCodeViewingApproveLog.Status == "案件已結案")
+                                                                                        itemStr = "Finished";
+
+                                                                                    <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                                        <div align="right" style="padding-right:5px; width:26%;">
+                                                                                            <label for="Status" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">簽核狀態：</font></label>
+                                                                                        </div>
+                                                                                        <div align="left" style="padding-left:5px; width:74%;">
+                                                                                            <TelerikComboBox Id="Status" Data="@MyStatusData_2" TextField="Text" ValueField="Value" @bind-Value="@itemStr" Placeholder="   " AllowCustom="false" ShowClearButton="false" Filterable="true" Enabled="false">
+                                                                                            </TelerikComboBox>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                }
+                                                                            </Template>
+                                                                        </FormItem>
+                                                                        <FormItem Field="@nameof(genericFormCodeViewingApproveLog.ApproveDateTime)" LabelText="簽核 日期/時間">
+                                                                            <Template>
+                                                                                <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                                    <div align="right" style="padding-right:5px; width:26%;">
+                                                                                        <label for="ApproveDateTime" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">簽核 日期/時間：</font></label>
+                                                                                    </div>
+                                                                                    <div align="left" style="padding-left:5px; width:74%;">
+                                                                                        <TelerikDateTimePicker Id="ApproveDateTime" Min="@Min" Max="@Max" @bind-Value="@genericFormCodeViewingApproveLog.ApproveDateTime" Format="yyyy/MM/dd HH:mm:ss" Placeholder="   " Enabled="false"></TelerikDateTimePicker>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </Template>
+                                                                        </FormItem>
+                                                                        <FormItem Field="@nameof(genericFormCodeViewingApproveLog.ApproveContent)" LabelText="簽核意見" ColSpan="2">
+                                                                            <Template>
+                                                                                <div style="display:flex; padding:0px; align-items:center; width:100%;">
+                                                                                    <div align="right" style="padding-right:5px; width:13%;">
+                                                                                        <label for="ApproveContent" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#aeaeae">簽核意見：</font></label>
+                                                                                    </div>
+                                                                                    <div align="left" style="padding-left:5px; width:87%;">
+                                                                                        <div @onkeydown:stopPropagation>
+                                                                                            <TelerikTextArea Id="ApproveContent" @bind-Value="@genericFormCodeViewingApproveLog.ApproveContent" Rows="3" DebounceDelay="0" ReadOnly />
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </Template>
+                                                                        </FormItem>
+                                                                    </FormItems>
+                                                                    <FormButtons>
+                                                                        <TelerikButton Icon="@nameof(SvgIcon.Save)" Visible="false">儲存</TelerikButton>
+                                                                    </FormButtons>
+                                                                </TelerikForm>
+                                                            </div>
+                                                        </TabStripTab>
+                                                    </TelerikTabStrip>
+                                                }
+                                            </DetailTemplate>
+                                        </TelerikGrid>
+                                    </TabStripTab>
+                                </TelerikTabStrip>
+                            }
+                        </DetailTemplate>
+                    </TelerikGrid>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="demo-section" style="height:100%; display: flex; align-items: center; justify-content: center;">
+        <div class="demo-alert demo-alert-success" role="alert">
+            <TelerikLoader Visible="true"
+                            Size="@ThemeConstants.Loader.Size.Small"
+                            ThemeColor="@ThemeConstants.Loader.ThemeColor.Primary"
+                            Type="@LoaderType.Pulsing" />
+            &nbsp;
+            @labelStr
+        </div>
+    </div>
+}
+</TelerikRootComponent>
+
+<style>
+    .demo-notification {
+        position: absolute;
+    }
+
+    .demo-notification .k-notification {
+        width: 530px;
+    }
+
+    .notification-parent {
+        position: relative;
+        height: 70px;
+    }
+
+    .k-notification-container {
+        margin: 6px 0;
+    }
+
+    #demo-runner {
+        height: 320px;
+    }
+
+    /* non-sortable headers align */
+    .k-grid th.align-center {
+        text-align: center;
+    }
+    .k-grid th.align-left {
+        text-align: left;
+    }
+    .k-grid th.align-right {
+        text-align: right;
+    }
+    /* sortable headers align */
+    th.align-center .k-cell-inner > .k-link {
+        justify-content: center;
+    }
+    th.align-left .k-cell-inner > .k-link {
+        justify-content: left;
+    }
+    th.align-right .k-cell-inner > .k-link {
+        justify-content: right;
+    }
+    
+    .popup-class {
+        border-radius:8px;
+    }
+    .popup-class .k-window-titlebar {
+        border-radius:8px;
+    }
+
+    .k-pdf-viewer-pages .k-icon-xxxl, .k-pdf-viewer-pages .k-upload {
+        display: none;
+    }
+</style>
+
+@logger
+
+@code
+{
+    [CascadingParameter]
+    private DialogFactory Dialogs { get; set; }
+    //----------//----------//----------//----------//----------//
+    private BlazorAppContext blazorAppContext = new();
+    //----------
+    List<GenericFormCodeViewing> MyData { get; set; }
+    //----------
+    public static ICollection<ComboboxData> MyStatusData { get; set; } = new List<ComboboxData>
+    {
+		new ComboboxData { Text = "案件已結案", Value = "案件已結案", Selected = true }
+    };
+    public static ICollection<ComboboxData> MyStatusData_2 { get; set; } = new List<ComboboxData>
+    {
+		new ComboboxData { Text = "暫存草稿", Value = "Drafting", Selected = true },
+		new ComboboxData { Text = "案件待審核", Value = "Pending", Selected = false },
+		new ComboboxData { Text = "案件已審核", Value = "Normal", Selected = false },
+		new ComboboxData { Text = "案件已退件", Value = "Reject", Selected = false },
+		new ComboboxData { Text = "案件已結案", Value = "Finished", Selected = false }
+    };
+    public static ICollection<ComboboxData> MyPageSizesData { get; set; } = new List<ComboboxData>
+    {
+        new ComboboxData { Text = "5", Value = "5", Selected = true },
+        new ComboboxData { Text = "10", Value = "10", Selected = false }
+    };
+    //-----
+    private string MySelectStatusData { get; set; } = "";
+    private string MySelectPageSizeData { get; set; } = "10";
+    //----------
+    public DateTime Min = new DateTime(1990, 1, 1, 0, 0, 0);
+    public DateTime Max = new DateTime(2050, 12, 31, 23, 59, 59);
+    //----------
+    public List<string> AllowedExtensions { get; set; } = new List<string>() { ".pdf" };
+    //-----
+    public Dictionary<string, CancellationTokenSource> Tokens { get; set; } = new Dictionary<string, CancellationTokenSource>();
+    //-----
+    private List<FileSelectFileInfo> InitialFiles { get; set; } = new List<FileSelectFileInfo>();
+    //-----
+    public int MaxFileSize { get; set; } = 1024 * 1024 * 5; //5 MB
+    //----------
+    private GridEditMode GridEditMode { get; set; } = GridEditMode.Popup;
+    //-----
+    public List<FilterListOperator> TextOperators = new List<FilterListOperator>
+    {
+        new FilterListOperator { Operator = FilterOperator.IsEqualTo, Text = "等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsNotEqualTo, Text = "不等於..." },
+        new FilterListOperator { Operator = FilterOperator.StartsWith, Text = "開頭是..." },
+        new FilterListOperator { Operator = FilterOperator.EndsWith, Text = "結尾是..." },
+        new FilterListOperator { Operator = FilterOperator.Contains, Text = "包含..." },
+        new FilterListOperator { Operator = FilterOperator.DoesNotContain, Text = "不包含..." },
+        //----------
+        new FilterListOperator { Operator = FilterOperator.IsNullOrEmpty, Text = "無值" },
+        new FilterListOperator { Operator = FilterOperator.IsNotNullOrEmpty, Text = "有值" }
+    };
+    public List<FilterListOperator> TextOperators2 = new List<FilterListOperator>
+    {
+        new FilterListOperator { Operator = FilterOperator.IsEqualTo, Text = "等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsNotEqualTo, Text = "不等於..." },
+        new FilterListOperator { Operator = FilterOperator.StartsWith, Text = "開頭是..." },
+        new FilterListOperator { Operator = FilterOperator.EndsWith, Text = "結尾是..." },
+        new FilterListOperator { Operator = FilterOperator.Contains, Text = "包含..." },
+        new FilterListOperator { Operator = FilterOperator.DoesNotContain, Text = "不包含..." }
+    };
+    public List<FilterListOperator> NumericOperators = new List<FilterListOperator>
+    {
+        new FilterListOperator { Operator = FilterOperator.IsEqualTo, Text = "等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsNotEqualTo, Text = "不等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsGreaterThanOrEqualTo, Text = "大於/等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsGreaterThan, Text = "大於..." },
+        new FilterListOperator { Operator = FilterOperator.IsLessThanOrEqualTo, Text = "小於/等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsLessThan, Text = "小於..." },
+        //----------
+        new FilterListOperator { Operator = FilterOperator.IsNull, Text = "為空" },
+        new FilterListOperator { Operator = FilterOperator.IsNotNull, Text = "非空" }
+    };
+    public List<FilterListOperator> NumericOperators2 = new List<FilterListOperator>
+    {
+        new FilterListOperator { Operator = FilterOperator.IsEqualTo, Text = "等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsNotEqualTo, Text = "不等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsGreaterThanOrEqualTo, Text = "大於/等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsGreaterThan, Text = "大於..." },
+        new FilterListOperator { Operator = FilterOperator.IsLessThanOrEqualTo, Text = "小於/等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsLessThan, Text = "小於..." }
+    };
+    public List<FilterListOperator> DateTimeOperators = new List<FilterListOperator>
+    {
+        new FilterListOperator { Operator = FilterOperator.IsEqualTo, Text = "等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsNotEqualTo, Text = "不等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsGreaterThanOrEqualTo, Text = "晚於/等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsGreaterThan, Text = "晚於..." },
+        new FilterListOperator { Operator = FilterOperator.IsLessThanOrEqualTo, Text = "早於/等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsLessThan, Text = "早於..." },
+        //----------
+        new FilterListOperator { Operator = FilterOperator.IsNull, Text = "為空" },
+        new FilterListOperator { Operator = FilterOperator.IsNotNull, Text = "非空" }
+    };
+    public List<FilterListOperator> DateTimeOperators2 = new List<FilterListOperator>
+    {
+        new FilterListOperator { Operator = FilterOperator.IsEqualTo, Text = "等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsNotEqualTo, Text = "不等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsGreaterThanOrEqualTo, Text = "晚於/等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsGreaterThan, Text = "晚於..." },
+        new FilterListOperator { Operator = FilterOperator.IsLessThanOrEqualTo, Text = "早於/等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsLessThan, Text = "早於..." }
+    };
+    public List<FilterListOperator> BooleanOperators = new List<FilterListOperator>
+    {
+        new FilterListOperator { Operator = FilterOperator.IsEqualTo, Text = "等於..." },
+        new FilterListOperator { Operator = FilterOperator.IsNotEqualTo, Text = "不等於..." }
+    };
+    //-----------
+    private string PopupTitle { get; set; } = "";
+    private string PopupSubTitle { get; set; } = "";
+    //-----
+    public TelerikGrid<GenericFormCodeViewing> GridRef { get; set; }
+    public TelerikGrid<GenericFormCodeViewingProperty> GridSubRef { get; set; }
+    //-----
+    public GenericFormCodeViewing EditItem { get; set; } = new();
+    public GenericFormCodeViewingProperty EditSubItem { get; set; } = new();
+    //-----
+    private bool isEditableM { get; set; } = true;
+    private bool isEditableD { get; set; } = true;
+    private bool isEditableD_2 { get; set; } = true;
+    private bool isPagable { get; set; } = true;
+    //----
+    private int pageSize = 10;
+    //-----
+    private bool submitOperation { get; set; } = false;
+    private bool deleteOperation { get; set; } = false;
+    private bool cancelOperation { get; set; } = false;
+    //-----
+    private static bool validateOperationM { get; set; } = true;
+    private static bool validateOperationM_2 { get; set; } = true;
+    private static bool validateOperationD { get; set; } = true;
+    private static bool validateOperationD_2 { get; set; } = true;
+    //----------
+    public int ActiveTabIndex { get; set; } = 0;
+    //----------
+    MarkupString logger;
+    //----------
+    public bool ValidLogin { get; set; } = false;
+    //----------
+    public string labelStr = "載入中，請稍後...";
+
+
+    // this method and field just display what happened for visual cues in this example
+    void AppendToLog(string commandName, GridCommandEventArgs args)
+    {
+        string currAction = string.Format(
+            "<br />Command: <strong>{0}</strong>; is cancelled: <strong>{1}</strong>; is the item new: <strong>{2}</strong>",
+            //----------
+            commandName,
+            args.IsCancelled,
+            args.IsNew
+        );
+
+
+        logger = new MarkupString(logger + "" + currAction);
+    }
+    //----------//----------//----------//----------//
+    protected async Task GetGridData()
+    {
+        ValidLogin = false;
+        //----------//----------//----------//----------//----------//
+        MyData = new();
+
+        MyData = await GenerateGenericFormCodes(blazorAppContext, httpClientFactory, Dialogs);
+        //----------//----------//----------//----------//----------//
+        ValidLogin = true;
+    }
+    //----------//----------//----------//----------//----------//
+    //- Master -
+    async Task RowClickHandler(GridRowClickEventArgs args)
+    {
+        var model = args.Item as GenericFormCodeViewing;
+
+
+        ActiveTabIndex = 0;
+
+        if (args.EventArgs is KeyboardEventArgs keyboardEventArgs)
+            Console.WriteLine($"The user pressed {keyboardEventArgs.Key} on row {model.FormCode} and column {args.Field}.");
+        else if (args.EventArgs is MouseEventArgs mouseEventArgs)
+            Console.WriteLine($"The user clicked {mouseEventArgs.ClientX} {mouseEventArgs.ClientY} on row {model.FormCode} and column {args.Field}.");
+    }
+    //- Detail -
+    //Code Enter Here
+
+    //- Master -
+    //Code Enter Here
+    //- Detail -
+    private void AddSubHandler(GenericFormCodeViewing genericFormCodeViewing, GridCommandEventArgs args)
+    {
+        GenericFormCodeViewingProperty item = (GenericFormCodeViewingProperty)args.Item;
+
+
+        PopupSubTitle = "新增(通用表單編號屬性)資料";
+        //-----
+        isEditableD = true;
+        isEditableD_2 = true;
+
+        //// Set default values for new items
+        item.GenericFormCodeId = genericFormCodeViewing.Id;
+
+        //AppendToLog("Add(Detail)", args);
+    }
+    //----------
+    //- Master -
+    async Task EditHandler(GridCommandEventArgs args)
+    {
+        GenericFormCodeViewing item = (GenericFormCodeViewing)args.Item;
+
+
+        MySelectStatusData = "";
+        //----------
+        if (!string.IsNullOrEmpty(item.FormFileName))
+        {
+            InitialFiles = new List<FileSelectFileInfo>()
+            {
+                new FileSelectFileInfo(){ Id="1", Name="" + item.FormFileName, Extension=".pdf"}
+            };
+        }
+        else
+            InitialFiles  = new List<FileSelectFileInfo>();
+
+        PopupTitle = "(通用表單編號)資料審核";
+        //-----
+        isEditableM = true;
+
+        //AppendToLog("Edit(Master)", args);
+    }
+    //- Detail -
+    private void EditSubHandler(GenericFormCodeViewing genericFormCodeViewing, GridCommandEventArgs args)
+    {
+        PopupSubTitle = "修改(通用表單編號屬性)資料";
+        //-----
+        isEditableD = false;
+        isEditableD_2 = true;
+
+        //AppendToLog("Edit(Detail)", args);
+    }
+
+    //- Master -
+    //Code Enter Here
+    //- Detail -
+    //Code Enter Here
+    //----------
+    //- Master -
+    //Code Enter Here
+    //- Detail -
+    //Code Enter Here
+    //----------
+    //- Master -
+    async Task SubmitHandler()
+    {
+        submitOperation = await Dialogs.ConfirmAsync("確定送出？", "確認...");
+
+        if (submitOperation)
+        {
+            isEditableM = false;
+            //----------
+            validateOperationM = true;
+            validateOperationM_2 = true;
+
+            // perform actual data source operations here through your service
+            if (blazorAppContext != null)
+            {
+                if (!string.IsNullOrEmpty(blazorAppContext.Token)) //20231102_David
+                {
+                    using (var _httpClient = httpClientFactory.CreateClient())
+                    {
+                        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token);
+                        //----------//----------//----------//----------//----------//
+                        var _client = new swaggerClient(new MySetting().ApiUrl, _httpClient);
+                        //----------
+                        string ErrorMsg = "";
+
+
+                        try
+                        {
+                            //-- 附件 PDF 檔案 --
+                            //Code Enter Here
+                            //----------
+                            //-- 審核狀態 --
+                            //if (ErrorMsg == "")
+                            //{
+                                if (string.IsNullOrEmpty(EditItem.Status))
+                                    ErrorMsg = "[審核狀態]不得為空白，請選取"; //20231006_David
+                                else
+                                {
+                                    //if (EditItem.Status != "Finished")
+                                    if (EditItem.Status != "案件已結案")
+                                    ErrorMsg = "[審核狀態]不得為空白，請選取"; //20231006_David
+                                }
+                            //}
+                            //-- 審核意見 --
+                            //Code Enter Here
+
+                            if (ErrorMsg != "")
+                            {
+                                await Task.Delay(1000); //simulate actual long running async operation
+                                //----------//----------//----------//----------//----------//
+                                await Dialogs.AlertAsync("無法送出：輸入錯誤(" + ErrorMsg + ")...");
+
+                                validateOperationM = false;
+                            }
+                            else
+                            {
+                                var query = await _client.GetGenericFormAsync(EditItem.Id);
+
+
+                                if (query != null)
+                                {
+									if ((query.Status == "Pending") || (query.Status == "Normal"))
+                                    {
+                                        UserSearchData us = new();
+
+
+                                        us.Role = "MR";
+                                        //----------//----------//----------//----------//
+                                        var userGet = await _client.GetUsersOnRoleAsync(us);
+                                        //----------//----------//----------//----------//----------//
+                                        var list = query.ApprovePath.Split(".");
+                                        //-----
+                                        string PMStr = "";
+                                        string MRStr = "";
+										//----------
+										int counterPM = 0;
+                                        //----------
+                                        string ApproverStr = "";
+                                        //----------
+                                        bool flagAP = false;
+
+
+                                        if (list.Length > 0)
+                                        {
+                                            foreach (var item in list)
+                                            {
+                                                if ((item.IndexOf("PM(", 0) != -1) || (item.IndexOf("PM'(", 0) != -1) || (item.IndexOf("PM''(", 0) != -1))
+                                                {
+                                                    if (PMStr == "")
+                                                        PMStr = "" + item;
+                                                    else
+                                                        PMStr += "." + item;
+													//----------
+													counterPM += 1;	
+                                                }
+                                                else if ((item.IndexOf("MR(", 0) != -1) || (item.IndexOf("MR'(", 0) != -1))
+                                                {
+                                                    if (MRStr == "")
+                                                        MRStr = "" + item;
+                                                    else
+                                                        MRStr += "." + item;
+                                                }
+                                            }
+                                        }
+										
+										if (query.Status == "Pending")
+										{
+											if (counterPM == 0)
+												flagAP = true;
+										}
+										else if (query.Status == "Normal")
+											flagAP = true;
+										
+										if (flagAP)
+										{
+											var ApprovePathArray = MRStr.Split(".");
+											//-----
+											string ApprovePathStr = "";
+											//----------
+											bool flagAP2 = false;
+
+
+											for (int j = 0; j < ApprovePathArray.Length; j++)
+											{
+												string ApprovePath = "" + ApprovePathArray[j].Trim();
+
+
+												if (ApprovePath.IndexOf("MR(", 0) != -1)
+												{
+													ApproverStr = "" + ApprovePath.Substring(3, ApprovePath.Length - 4);
+													if (ApproverStr == "anyone")
+													{
+														foreach (var user in userGet.Rows)
+														{
+															if (user.UserName == blazorAppContext.UserName)
+															{
+																flagAP2 = true;
+
+																break;
+															}
+														}
+													}
+													else
+													{
+														if (ApproverStr == blazorAppContext.UserName)
+															flagAP2 = true;
+													}
+
+													break;
+												}
+											}
+
+											if (flagAP2)
+											{
+												flagAP2 = false;
+
+												if (ApprovePathStr == "")
+													ApprovePathStr += PMStr;
+												else
+													ApprovePathStr += "." + PMStr;
+												for (int k = 0; k < ApprovePathArray.Length; k++)
+												{
+													string ApprovePath = "" + ApprovePathArray[k].Trim();
+
+
+													if (ApprovePath.IndexOf("MR(", 0) != -1)
+													{
+														if (!flagAP2)
+														{
+															flagAP2 = true;
+															//----------//----------//----------//----------//----------//
+															ApproverStr = "" + ApprovePath.Substring(3, ApprovePath.Length - 4);
+
+															if (ApprovePathStr == "")
+															{
+																if (EditItem.Status == "案件已結案")
+																	ApprovePathStr += "MR'(" + ApproverStr + ")";
+															}
+															else
+															{
+																if (EditItem.Status == "案件已結案")
+																	ApprovePathStr += ".MR'(" + ApproverStr + ")";
+															}
+														}
+														else
+														{
+															if (ApprovePathStr == "")
+																ApprovePathStr += ApprovePath;
+															else
+																ApprovePathStr += "." + ApprovePath;
+														}
+													}
+													else
+													{
+														if (ApprovePathStr == "")
+															ApprovePathStr += ApprovePath;
+														else
+															ApprovePathStr += "." + ApprovePath;
+													}
+												}
+												//----------//----------//----------//----------//----------//
+                                                GenericFormApproveLog genericFormApproveLogOne = new GenericFormApproveLog(); //20250103_David_儲存簽核紀錄
+												//----------
+												DateTimeOffset dtNow = DateTime.Now;
+
+
+												if (!string.IsNullOrEmpty(EditItem.FormFileName))
+												{
+													if (!string.IsNullOrEmpty(EditItem.FormFileName.Trim()))
+														query.FormFileName = EditItem.FormFileName.Trim();
+													else
+														query.FormFileName = null;
+												}
+												else
+													query.FormFileName = null;
+												if (EditItem.FormFileContent != null)
+													query.FormFileContent = EditItem.FormFileContent;
+												else
+													query.FormFileContent = null;
+												//----------
+												if (!string.IsNullOrEmpty(EditItem.Status))
+												{
+													if (!string.IsNullOrEmpty(EditItem.Status.Trim()))
+													{
+														query.Status = EditItem.Status.Trim();
+
+														if (query.Status == "暫存草稿")
+															query.Status = "Drafting";
+														else if (query.Status == "案件待審核")
+															query.Status = "Pending";
+														else if (query.Status == "案件已審核")
+															query.Status = "Normal";
+														else if (query.Status == "案件已退件")
+															query.Status = "Reject";
+														else if (query.Status == "案件已結案")
+															query.Status = "Finished";
+													}
+													else
+														query.Status = null;
+												}
+												else
+													query.Status = null;
+												if (!string.IsNullOrEmpty(ApprovePathStr))
+													query.ApprovePath = ApprovePathStr;
+												else
+													query.ApprovePath = null;
+                                                //20250103_David_儲存簽核紀錄(START)
+												if (!string.IsNullOrEmpty(EditItem.NextStep)) //20250103_David
+												{
+													if (!string.IsNullOrEmpty(EditItem.NextStep.Trim()))
+														genericFormApproveLogOne.ApproveStep = EditItem.NextStep.Trim();
+													else
+														genericFormApproveLogOne.ApproveStep = null;
+												}
+												else
+													genericFormApproveLogOne.ApproveStep = null;
+												genericFormApproveLogOne.ApproverCode = blazorAppContext.UserName; //20250103_David
+												genericFormApproveLogOne.ApproverName = blazorAppContext.UName; //20250103_David
+												if (!string.IsNullOrEmpty(EditItem.Status)) //20250103_David
+												{
+													if (!string.IsNullOrEmpty(EditItem.Status.Trim()))
+													{
+														genericFormApproveLogOne.Status = EditItem.Status.Trim();
+
+														if (genericFormApproveLogOne.Status == "暫存草稿")
+															genericFormApproveLogOne.Status = "Drafting";
+														else if (genericFormApproveLogOne.Status == "案件待審核")
+															genericFormApproveLogOne.Status = "Pending";
+														else if (genericFormApproveLogOne.Status == "案件已審核")
+															genericFormApproveLogOne.Status = "Normal";
+														else if (genericFormApproveLogOne.Status == "案件已退件")
+															genericFormApproveLogOne.Status = "Reject";
+														else if (genericFormApproveLogOne.Status == "案件已結案")
+															genericFormApproveLogOne.Status = "Finished";
+													}
+													else
+														genericFormApproveLogOne.Status = null;
+												}
+												else
+													genericFormApproveLogOne.Status = null;
+												if (!string.IsNullOrEmpty(EditItem.ApproveContent)) //20250103_David
+												{
+													if (!string.IsNullOrEmpty(EditItem.ApproveContent.Trim()))
+														genericFormApproveLogOne.ApproveContent = EditItem.ApproveContent.Trim();
+													else
+														genericFormApproveLogOne.ApproveContent = null;
+												}
+												else
+													genericFormApproveLogOne.ApproveContent = null;
+												genericFormApproveLogOne.ApproveDateTime = dtNow; //20250103_David
+											
+												query.ListGenericFormApproveLogs.Add(genericFormApproveLogOne); //20250103_David
+                                                //20250103_David_儲存簽核紀錄(END)
+
+												await _client.PutGenericFormAsync(EditItem.Id, query);
+											}
+											else
+											{
+												await Task.Delay(1000); //simulate actual long running async operation
+												//----------//----------//----------//----------//----------//
+												await Dialogs.AlertAsync("您非該通用表單編號資料流程之目前簽核人，無法送出...");
+
+												validateOperationM_2 = false;
+											}
+										}
+										else
+                                        {
+                                            await Task.Delay(1000); //simulate actual long running async operation
+                                            //----------//----------//----------//----------//----------//
+                                            await Dialogs.AlertAsync("您非該通用表單編號資料流程之目前簽核人，無法送出...");
+
+                                            validateOperationM_2 = false;
+                                        }
+                                    }
+                                    else
+                                    {
+                                        await Task.Delay(1000); //simulate actual long running async operation
+                                        //----------//----------//----------//----------//----------//
+                                        await Dialogs.AlertAsync("該通用表單編號資料已結案，無法送出...");
+
+                                        validateOperationM_2 = false;
+                                    }
+                                }
+                                else
+                                {
+                                    await Task.Delay(1000); //simulate actual long running async operation
+                                    //----------//----------//----------//----------//----------//
+                                    await Dialogs.AlertAsync("該通用表單編號資料已先被刪除，無法送出...");
+
+                                    validateOperationM_2 = false;
+                                }
+                            }
+                        }
+                        catch (Exception e)
+                        {
+                            //await Task.Delay(1000); //simulate actual long running async operation
+                            //----------//----------//----------//----------//----------//
+                            //await Dialogs.AlertAsync("無法送出：系統錯誤(" + e.Message + ")...");
+
+                            //validateOperationM = false;
+                        }
+                    }
+                }
+            }
+
+            if (validateOperationM)
+            {
+                if (validateOperationM_2)
+                {
+                    await Task.Delay(1000); //simulate actual long running async operation
+                    //----------//----------//----------//----------//----------//
+                    await Dialogs.AlertAsync("該通用表單編號資料已結案，並送出...");
+                }
+                    
+                // update the local view-model data with the service data
+                await GetGridData();
+                //----------//----------//----------//----------//----------//
+                var state = GridRef?.GetState();
+
+
+                state.OriginalEditItem = null;
+                //----------
+                state.EditItem = null;
+                state.InsertedItem = null;
+
+                await GridRef?.SetStateAsync(state);
+            }
+            else
+                isEditableM = true;
+        }
+		//else
+		//{
+			//await Task.Delay(1000); //simulate actual long running async operation
+			//----------//----------//----------//----------//----------//
+			//await Dialogs.AlertAsync("該操作已取消...");
+		//}
+    }
+    //- Detail -
+    async Task SubmitSubHandler()
+    {
+        if (EditSubItem.Id != default)
+            submitOperation = await Dialogs.ConfirmAsync("確定修改？", "確認...");
+        else
+            submitOperation = await Dialogs.ConfirmAsync("確定新增？", "確認...");
+
+        if (submitOperation)
+        {
+            if (EditSubItem.Id != default)
+            {
+                isEditableD_2 = false;
+                //----------
+                validateOperationD = true;
+                validateOperationD_2 = true;
+
+                // perform actual data source operations here through your service
+                if (blazorAppContext != null)
+                {
+                    if (!string.IsNullOrEmpty(blazorAppContext.Token)) //20231102_David
+                    {
+                        using (var _httpClient = httpClientFactory.CreateClient())
+                        {
+                            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token);
+                            //----------//----------//----------//----------//----------//
+                            var _client = new swaggerClient(new MySetting().ApiUrl, _httpClient);
+                            //----------
+                            string ErrorMsg = "";
+
+
+                            try
+                            {
+                                DateTimeOffset dtNow = DateTime.Now;
+
+
+                                //- 屬性值 -
+                                if (string.IsNullOrEmpty(EditSubItem.Value))
+                                    ErrorMsg = "[屬性值]不得 輸入空字串/為空白，請輸入"; //20231006_David
+                                else
+                                {
+                                    if (string.IsNullOrEmpty(EditSubItem.Value.Trim()))
+                                        ErrorMsg = "[屬性值]不得 輸入空字串/為空白，請輸入"; //20231006_David
+                                }
+
+                                if (ErrorMsg != "")
+                                {
+                                    await Task.Delay(1000); //simulate actual long running async operation
+                                    //----------//----------//----------//----------//----------//
+                                    await Dialogs.AlertAsync("無法修改：輸入錯誤(" + ErrorMsg + ")...");
+
+                                    validateOperationD = false;
+                                }
+                                else
+                                {
+                                    var query = await _client.GetGenericFormAsync(EditItem.Id);
+
+
+                                    if (query != null)
+                                    {
+										if ((query.Status == "Pending") || (query.Status == "Normal"))
+                                        {
+                                            UserSearchData us = new();
+
+
+                                            us.Role = "MR";
+                                            //----------//----------//----------//----------//
+                                            var userGet = await _client.GetUsersOnRoleAsync(us);
+                                            //----------//----------//----------//----------//----------//
+                                            var list = query.ApprovePath.Split(".");
+                                            //-----
+                                            string MRStr = "";
+											//----------
+											int counterPM = 0;
+                                            //----------
+                                            string ApproverStr = "";
+											//----------
+											bool flagAP = false;
+
+
+                                            if (list.Length > 0)
+                                            {
+                                                foreach (var item in list)
+                                                {
+													if ((item.IndexOf("PM(", 0) != -1) || (item.IndexOf("PM'(", 0) != -1) || (item.IndexOf("PM''(", 0) != -1))
+														counterPM += 1;
+													else if ((item.IndexOf("MR(", 0) != -1) || (item.IndexOf("MR'(", 0) != -1))
+                                                    {
+                                                        if (MRStr == "")
+                                                            MRStr = "" + item;
+                                                        else
+                                                            MRStr += "." + item;
+                                                    }
+                                                }
+                                            }
+										
+											if (query.Status == "Pending")
+											{
+												if (counterPM == 0)
+													flagAP = true;
+											}
+											else if (query.Status == "Normal")
+												flagAP = true;
+												
+											if (flagAP)
+											{
+												var ApprovePathArray = MRStr.Split(".");
+												//-----
+												string ApprovePathStr = "";
+												//----------
+												bool flagAP2 = false;
+
+
+												for (int j = 0; j < ApprovePathArray.Length; j++)
+												{
+													string ApprovePath = "" + ApprovePathArray[j].Trim();
+
+
+													if (ApprovePath.IndexOf("MR(", 0) != -1)
+													{
+														ApproverStr = "" + ApprovePath.Substring(3, ApprovePath.Length - 4);
+														if (ApproverStr == "anyone")
+														{
+															foreach (var user in userGet.Rows)
+															{
+																if (user.UserName == blazorAppContext.UserName)
+																{
+																	flagAP2 = true;
+
+																	break;
+																}
+															}
+														}
+														else
+														{
+															if (ApproverStr == blazorAppContext.UserName)
+																flagAP2 = true;
+														}
+
+														break;
+													}
+												}
+
+												if (flagAP2)
+												{
+													bool isThereSub = false; //20240307_David
+
+
+													if ((query.ListGenericFormProperties != null) && (query.ListGenericFormProperties.ToList().Count() > 0))
+													{
+														List<GenericFormProperty> GenericFormPropertyList = query.ListGenericFormProperties.ToList();
+
+
+														if (GenericFormPropertyList.Count() > 0)
+														{
+															bool flagDB = false;
+
+
+															foreach (var itemSub in query.ListGenericFormProperties)
+															{
+																if (itemSub.Id == EditSubItem.Id)
+																{
+																	if (itemSub.Value != EditSubItem.Value.Trim())
+																	{
+																		flagDB = true;
+																		//----------//----------//----------//----------//----------//
+																		query.ListGenericFormProperties.Remove(itemSub);
+																		//----------//----------//----------//----------//
+																		GenericFormProperty genericFormPropertyOne = new GenericFormProperty();
+
+
+																		genericFormPropertyOne.Tag = EditSubItem.Tag;
+																		if (!string.IsNullOrEmpty(EditSubItem.Value))
+																		{
+																			if (!string.IsNullOrEmpty(EditSubItem.Value.Trim()))
+																				genericFormPropertyOne.Value = EditSubItem.Value.Trim();
+																			else
+																				genericFormPropertyOne.Value = null;
+																		}
+																		else
+																			genericFormPropertyOne.Value = null;
+																		//----------
+																		genericFormPropertyOne.CreateDateTime = EditSubItem.CreateDateTime;
+																		genericFormPropertyOne.CreateUserID = EditSubItem.CreateUserID; //20240925_David
+																		genericFormPropertyOne.ModifyDateTime = dtNow;
+																		genericFormPropertyOne.ModifyUserID = blazorAppContext.UserName; //20240925_David
+
+																		query.ListGenericFormProperties.Add(genericFormPropertyOne);
+																	}
+																	//----------
+																	isThereSub = true;
+
+																	break;
+																}
+															}
+
+															if (isThereSub)
+															{
+																if (flagDB)
+																{
+																	var v = _client.PutGenericFormAsync(query.Id, query);
+
+
+																	v.Wait();
+
+																	query = await _client.GetGenericFormAsync(EditItem.Id);
+																}
+																else
+																{
+																	await Task.Delay(1000); //simulate actual long running async operation
+																	//----------//----------//----------//----------//----------//
+																	await Dialogs.AlertAsync("該通用表單屬性資料無任何異動，不進行修改...");
+
+																	validateOperationD_2 = false;
+																}
+															}
+															else
+															{
+																await Task.Delay(1000); //simulate actual long running async operation
+																//----------//----------//----------//----------//----------//
+																await Dialogs.AlertAsync("該通用表單屬性資料已先被刪除，無法修改...");
+
+																validateOperationD_2 = false;
+																//----------//----------//----------//----------//
+																query = await _client.GetGenericFormAsync(EditItem.Id);
+															}
+															//----------//----------//----------//----------//
+															for (int i = 0; i < MyData.Count; i++)
+															{
+																if (MyData[i].Id == EditItem.Id)
+																{
+																	MyData[i].GenericFormProperties.Clear();
+
+																	foreach (var genericFormProperty in query.ListGenericFormProperties)
+																	{
+																		BlazorAdminV3.Models.GenericFormCodeViewingProperty genericFormCodeViewingProperty = new(); //20241226_David
+
+
+																		ObjectCloner.DuckCopyDeep(genericFormCodeViewingProperty, genericFormProperty); //20241226_David
+
+																		//MyData[i].GenericFormProperties.Add(genericFormProperty);
+																		MyData[i].GenericFormProperties.Add(genericFormCodeViewingProperty); //20241226_David
+																	}
+
+																	break;
+																}
+															}
+														}
+													}
+													else
+													{
+														await Task.Delay(1000); //simulate actual long running async operation
+														//----------//----------//----------//----------//----------//
+														await Dialogs.AlertAsync("該通用表單屬性資料已先被刪除，無法修改...");
+
+														validateOperationD_2 = false;
+														//----------//----------//----------//----------//
+														for (int i = 0; i < MyData.Count; i++)
+														{
+															if (MyData[i].Id == EditItem.Id)
+															{
+																MyData[i].GenericFormProperties.Clear();
+
+																break;
+															}
+														}
+													}
+												}
+												else
+												{
+													await Task.Delay(1000); //simulate actual long running async operation
+													//----------//----------//----------//----------//----------//
+													await Dialogs.AlertAsync("您非該通用表單編號資料流程之目前簽核人，無法修改此通用表單編號屬性資料...");
+
+													validateOperationD_2 = false;
+
+													// update the local view-model data with the service data
+													await GetGridData();
+												}
+											}
+                                            else
+                                            {
+                                                await Task.Delay(1000); //simulate actual long running async operation
+                                                //----------//----------//----------//----------//----------//
+                                                await Dialogs.AlertAsync("您非該通用表單編號資料流程之目前簽核人，無法修改此通用表單編號屬性資料...");
+
+                                                validateOperationD_2 = false;
+
+                                                // update the local view-model data with the service data
+                                                await GetGridData();
+                                            }
+                                        }
+                                        else
+                                        {
+                                            await Task.Delay(1000); //simulate actual long running async operation
+                                            //----------//----------//----------//----------//----------//
+                                            await Dialogs.AlertAsync("該通用表單編號資料已結案，無法修改此通用表單編號屬性資料...");
+
+                                            validateOperationD_2 = false;
+
+                                            // update the local view-model data with the service data
+                                            await GetGridData();
+                                        }
+                                    }
+                                    else
+                                    {
+                                        await Task.Delay(1000); //simulate actual long running async operation
+                                        //----------//----------//----------//----------//----------//
+                                        await Dialogs.AlertAsync("該通用表單編號資料已先被刪除，無法修改此通用表單編號屬性資料...");
+
+                                        validateOperationD_2 = false;
+
+                                        // update the local view-model data with the service data
+                                        await GetGridData();
+                                    }
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                //await Task.Delay(1000); //simulate actual long running async operation
+                                //----------//----------//----------//----------//----------//
+                                //await Dialogs.AlertAsync("無法修改：系統錯誤(" + e.Message + ")...");
+
+                                //validateOperationD = false;
+                            }
+                        }
+                    }
+                }
+
+                if (validateOperationD)
+                {
+                    if (validateOperationD_2)
+                    {
+                        await Task.Delay(1000); //simulate actual long running async operation
+                        //----------//----------//----------//----------//----------//
+                        await Dialogs.AlertAsync("該通用表單編號屬性資料已修改...");
+                    }
+
+                    // update the local view-model data with the service data
+                    //await GetGridData();
+                    //----------//----------//----------//----------//
+                    var state = GridSubRef?.GetState();
+
+
+                    state.OriginalEditItem = null;
+                    //----------
+                    state.EditItem = null;
+                    state.InsertedItem = null;
+
+                    await GridSubRef?.SetStateAsync(state);
+                }
+                else
+                    isEditableD_2 = true;
+            }
+            else
+            {
+                isEditableD = false;
+                isEditableD_2 = false;
+                //----------
+                validateOperationD = true;
+                validateOperationD_2 = true;
+
+                // perform actual data source operations here through your service
+                if (blazorAppContext != null)
+                {
+                    if (!string.IsNullOrEmpty(blazorAppContext.Token)) //20231102_David
+                    {
+                        using (var _httpClient = httpClientFactory.CreateClient())
+                        {
+                            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token);
+                            //----------//----------//----------//----------//----------//
+                            var _client = new swaggerClient(new MySetting().ApiUrl, _httpClient);
+                            //----------
+                            string ErrorMsg = "";
+
+
+                            try
+                            {
+                                DateTimeOffset dtNow = DateTime.Now;
+
+
+                                //-- 屬性標籤 --
+                                if (string.IsNullOrEmpty(EditSubItem.Tag))
+                                    ErrorMsg = "[屬性標籤]不得 輸入空字串/為空白，請輸入"; //20231006_David
+                                else
+                                {
+                                    if (string.IsNullOrEmpty(EditSubItem.Tag.Trim()))
+                                        ErrorMsg = "[屬性標籤]不得 輸入空字串/為空白，請輸入"; //20231006_David
+                                }
+                                //-- 屬性值 --
+                                if (ErrorMsg == "")
+                                {
+                                    if (string.IsNullOrEmpty(EditSubItem.Value))
+                                        ErrorMsg = "[屬性值]不得 輸入空字串/為空白，請輸入"; //20231006_David
+                                    else
+                                    {
+                                        if (string.IsNullOrEmpty(EditSubItem.Value.Trim()))
+                                            ErrorMsg = "[屬性值]不得 輸入空字串/為空白，請輸入"; //20231006_David
+                                    }
+                                }
+
+                                if (ErrorMsg != "")
+                                {
+                                    await Task.Delay(1000); //simulate actual long running async operation
+                                    //----------//----------//----------//----------//----------//
+                                    await Dialogs.AlertAsync("無法新增：輸入錯誤(" + ErrorMsg + ")...");
+
+                                    validateOperationD = false;
+                                }
+                                else
+                                {
+                                    var query = await _client.GetGenericFormAsync(EditItem.Id);
+
+
+                                    if (query != null)
+                                    {
+										if ((query.Status == "Pending") || (query.Status == "Normal"))
+                                        {
+                                            UserSearchData us = new();
+
+
+                                            us.Role = "MR";
+                                            //----------//----------//----------//----------//
+                                            var userGet = await _client.GetUsersOnRoleAsync(us);
+                                            //----------//----------//----------//----------//----------//
+                                            var list = query.ApprovePath.Split(".");
+                                            //-----
+                                            string MRStr = "";
+                                            //----------
+											int counterPM = 0;
+											//----------
+                                            string ApproverStr = "";
+											//----------
+											bool flagAP = false;
+
+
+                                            if (list.Length > 0)
+                                            {
+                                                foreach (var item in list)
+                                                {
+													if ((item.IndexOf("PM(", 0) != -1) || (item.IndexOf("PM'(", 0) != -1) || (item.IndexOf("PM''(", 0) != -1))
+														counterPM += 1;
+													else if ((item.IndexOf("MR(", 0) != -1) || (item.IndexOf("MR'(", 0) != -1))
+                                                    {
+                                                        if (MRStr == "")
+                                                            MRStr = "" + item;
+                                                        else
+                                                            MRStr += "." + item;
+                                                    }
+                                                }
+                                            }
+										
+											if (query.Status == "Pending")
+											{
+												if (counterPM == 0)
+													flagAP = true;
+											}
+											else if (query.Status == "Normal")
+												flagAP = true;
+											
+											if (flagAP)
+											{
+												var ApprovePathArray = MRStr.Split(".");
+												//-----
+												string ApprovePathStr = "";
+												//----------
+												bool flagAP2 = false;
+
+
+												for (int j = 0; j < ApprovePathArray.Length; j++)
+												{
+													string ApprovePath = "" + ApprovePathArray[j].Trim();
+
+
+													if (ApprovePath.IndexOf("MR(", 0) != -1)
+													{
+														ApproverStr = "" + ApprovePath.Substring(3, ApprovePath.Length - 4);
+														if (ApproverStr == "anyone")
+														{
+															foreach (var user in userGet.Rows)
+															{
+																if (user.UserName == blazorAppContext.UserName)
+																{
+																	flagAP2 = true;
+
+																	break;
+																}
+															}
+														}
+														else
+														{
+															if (ApproverStr == blazorAppContext.UserName)
+																flagAP2 = true;
+														}
+
+														break;
+													}
+												}
+
+												if (flagAP2)
+												{
+													bool isThereSub = false; //20240307_David
+
+
+													foreach (var genericFormProperty in query.ListGenericFormProperties)
+													{
+														if (genericFormProperty.Tag == EditSubItem.Tag.Trim())
+														{
+															isThereSub = true;
+
+															break;
+														}
+													}
+
+													if (isThereSub)
+													{
+														await Task.Delay(1000); //simulate actual long running async operation
+														//----------//----------//----------//----------//----------//
+														await Dialogs.AlertAsync("無法新增：資料錯誤(該通用表單編號已存在相同[屬性標籤]之通用表單編號屬性資料，請重新輸入)...");
+
+														validateOperationD = false;
+													}
+													else
+													{
+														GenericFormProperty genericFormPropertyOne = new GenericFormProperty();
+
+
+														if (!string.IsNullOrEmpty(EditSubItem.Tag))
+														{
+															if (!string.IsNullOrEmpty(EditSubItem.Tag.Trim()))
+																genericFormPropertyOne.Tag = EditSubItem.Tag.Trim();
+															else
+																genericFormPropertyOne.Tag = null;
+														}
+														else
+															genericFormPropertyOne.Tag = null;
+														if (!string.IsNullOrEmpty(EditSubItem.Value))
+														{
+															if (!string.IsNullOrEmpty(EditSubItem.Value.Trim()))
+																genericFormPropertyOne.Value = EditSubItem.Value.Trim();
+															else
+																genericFormPropertyOne.Value = null;
+														}
+														else
+															genericFormPropertyOne.Value = null;
+														//----------
+														genericFormPropertyOne.CreateDateTime = dtNow;
+														genericFormPropertyOne.CreateUserID = blazorAppContext.UserName; //20240925_David
+														genericFormPropertyOne.ModifyDateTime = dtNow;
+														genericFormPropertyOne.ModifyUserID = blazorAppContext.UserName; //20240925_David
+
+														query.ListGenericFormProperties.Add(genericFormPropertyOne);
+														//----------//----------//----------//----------//
+														var v = _client.PutGenericFormAsync(query.Id, query);
+
+
+														v.Wait();
+
+														query = await _client.GetGenericFormAsync(EditItem.Id);
+														//----------//----------//----------//----------//
+														for (int i = 0; i < MyData.Count; i++)
+														{
+															if (MyData[i].Id == EditItem.Id)
+															{
+																MyData[i].GenericFormProperties.Clear();
+
+																foreach (var genericFormProperty in query.ListGenericFormProperties)
+																{
+																	BlazorAdminV3.Models.GenericFormCodeViewingProperty genericFormCodeViewingProperty = new(); //20241226_David
+
+
+																	ObjectCloner.DuckCopyDeep(genericFormCodeViewingProperty, genericFormProperty); //20241226_David
+
+																	//MyData[i].GenericFormProperties.Add(genericFormProperty);
+																	MyData[i].GenericFormProperties.Add(genericFormCodeViewingProperty); //20241226_David
+																}
+
+																break;
+															}
+														}
+													}
+												}
+												else
+												{
+													await Task.Delay(1000); //simulate actual long running async operation
+													//----------//----------//----------//----------//----------//
+													await Dialogs.AlertAsync("您非該通用表單編號資料流程之目前簽核人，無法新增通用表單編號屬性資料...");
+
+													validateOperationD_2 = false;
+
+													// update the local view-model data with the service data
+													await GetGridData();
+												}
+											}
+											else
+											{
+												await Task.Delay(1000); //simulate actual long running async operation
+												//----------//----------//----------//----------//----------//
+												await Dialogs.AlertAsync("您非該通用表單編號資料流程之目前簽核人，無法新增通用表單編號屬性資料...");
+
+												validateOperationD_2 = false;
+
+												// update the local view-model data with the service data
+												await GetGridData();
+											}
+                                        }
+                                        else
+                                        {
+                                            await Task.Delay(1000); //simulate actual long running async operation
+                                            //----------//----------//----------//----------//----------//
+                                            await Dialogs.AlertAsync("該通用表單編號資料已結案，無法新增通用表單編號屬性資料...");
+
+                                            validateOperationD_2 = false;
+
+                                            // update the local view-model data with the service data
+                                            await GetGridData();
+                                        }
+                                    }
+                                    else
+                                    {
+                                        await Task.Delay(1000); //simulate actual long running async operation
+                                        //----------//----------//----------//----------//----------//
+                                        await Dialogs.AlertAsync("該通用表單編號資料已先被刪除，無法新增通用表單編號屬性資料...");
+
+                                        validateOperationD_2 = false;
+
+                                        // update the local view-model data with the service data
+                                        await GetGridData();
+                                    }
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                //await Task.Delay(1000); //simulate actual long running async operation
+                                //----------//----------//----------//----------//----------//
+                                //await Dialogs.AlertAsync("無法新增：系統錯誤(" + e.Message + ")...");
+
+                                //validateOperationD = false;
+                            }
+                        }
+                    }
+                }
+
+                if (validateOperationD)
+                {
+                    if (validateOperationD_2)
+                    {
+                        await Task.Delay(1000); //simulate actual long running async operation
+                        //----------//----------//----------//----------//----------//
+                        await Dialogs.AlertAsync("已新增通用表單屬性資料...");
+                    }
+
+                    // update the local view-model data with the service data
+                    //await GetGridData();
+                    //----------//----------//----------//----------//
+                    var state = GridSubRef?.GetState();
+
+
+                    state.OriginalEditItem = null;
+                    //----------
+                    state.EditItem = null;
+                    state.InsertedItem = null;
+
+                    await GridSubRef?.SetStateAsync(state);
+                }
+                else
+                {
+                    isEditableD = true;
+                    isEditableD_2 = true;
+                }
+            }
+        }
+		//else
+		//{
+			//await Task.Delay(1000); //simulate actual long running async operation
+			//----------//----------//----------//----------//----------//
+			//await Dialogs.AlertAsync("該操作已取消...");
+		//}
+    }
+
+    //- Master -
+    //Code Enter Here
+    //- Detail -
+    private async Task DeleteSubHandler(GenericFormCodeViewing genericFormCodeViewing, GridCommandEventArgs args)
+    {
+        deleteOperation = await Dialogs.ConfirmAsync("確定刪除？", "操作確認...");
+
+        if (!deleteOperation)
+        {
+			//await Task.Delay(1000); //simulate actual long running async operation
+			//----------//----------//----------//----------//----------//
+			//await Dialogs.AlertAsync("該操作已取消...");
+			
+            //stop the event
+            args.IsCancelled = true;
+        }
+        else
+        {
+            await Task.Delay(100); //simulate actual long running async operation
+            //----------//----------//----------//----------//----------//
+            GenericFormCodeViewingProperty itemToDelete = (GenericFormCodeViewingProperty)args.Item;
+
+
+            // perform actual data source operations here through your service
+            if (blazorAppContext != null)
+            {
+                if (!string.IsNullOrEmpty(blazorAppContext.Token)) //20231102_David
+                {
+                    using (var _httpClient = httpClientFactory.CreateClient())
+                    {
+                        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token);
+                        //----------//----------//----------//----------//----------//
+                        var _client = new swaggerClient(new MySetting().ApiUrl, _httpClient);
+                        //----------//----------//----------//----------//
+                        var query = await _client.GetGenericFormAsync(genericFormCodeViewing.Id);
+                        //----------
+                        bool isThereSub = false; //20240307_David
+
+
+                        if (query != null)
+                        {
+							if ((query.Status == "Pending") || (query.Status == "Normal"))
+                            {
+                                UserSearchData us = new();
+
+
+                                us.Role = "MR";
+                                //----------//----------//----------//----------//
+                                var userGet = await _client.GetUsersOnRoleAsync(us);
+                                //----------//----------//----------//----------//----------//
+                                var list = query.ApprovePath.Split(".");
+                                //-----
+                                string MRStr = "";
+								//----------
+								int counterPM = 0;
+                                //----------
+                                string ApproverStr = "";
+								//----------
+								bool flagAP = false;
+
+
+                                if (list.Length > 0)
+                                {
+                                    foreach (var item in list)
+                                    {
+                                        if ((item.IndexOf("PM(", 0) != -1) || (item.IndexOf("PM'(", 0) != -1) || (item.IndexOf("PM''(", 0) != -1))
+											counterPM += 1;
+                                        else if ((item.IndexOf("MR(", 0) != -1) || (item.IndexOf("MR'(", 0) != -1))
+                                        {
+                                            if (MRStr == "")
+                                                MRStr = "" + item;
+                                            else
+                                                MRStr += "." + item;
+                                        }
+                                    }
+                                }
+								
+								if (query.Status == "Pending")
+								{
+									if (counterPM == 0)
+										flagAP = true;
+								}
+                                else if (query.Status == "Normal")
+									flagAP = true;
+									
+								if (flagAP)
+								{
+									var ApprovePathArray = MRStr.Split(".");
+									//-----
+									string ApprovePathStr = "";
+									//----------
+									bool flagAP2 = false;
+
+
+									for (int j = 0; j < ApprovePathArray.Length; j++)
+									{
+										string ApprovePath = "" + ApprovePathArray[j].Trim();
+
+
+										if (ApprovePath.IndexOf("MR(", 0) != -1)
+										{
+											ApproverStr = "" + ApprovePath.Substring(3, ApprovePath.Length - 4);
+											if (ApproverStr == "anyone")
+											{
+												foreach (var user in userGet.Rows)
+												{
+													if (user.UserName == blazorAppContext.UserName)
+													{
+														flagAP2 = true;
+
+														break;
+													}
+												}
+											}
+											else
+											{
+												if (ApproverStr == blazorAppContext.UserName)
+													flagAP2 = true;
+											}
+
+											break;
+										}
+									}
+
+									if (flagAP2)
+									{
+										if ((query.ListGenericFormProperties != null) && (query.ListGenericFormProperties.ToList().Count() > 0))
+										{
+                                            List<GenericFormProperty> GenericFormPropertyList = query.ListGenericFormProperties.ToList();
+
+
+											if (GenericFormPropertyList.Count() > 0)
+											{
+                                                if (query.ListGenericFormProperties.Any(e => e.Id == itemToDelete.Id))
+													isThereSub = true;
+											}
+										}
+
+										if (isThereSub)
+										{
+                                            var genericFormPropertyOne = query.ListGenericFormProperties.First(e => e.Id == itemToDelete.Id);
+
+
+                                            query.ListGenericFormProperties.Remove(genericFormPropertyOne);
+											//----------//----------//----------//----------//----------//
+											var v = _client.PutGenericFormAsync(query.Id, query);
+
+
+											v.Wait();
+											//----------//----------//----------//----------//
+											await Dialogs.AlertAsync("該通用表單編號屬性資料已刪除...");
+										}
+										else
+											await Dialogs.AlertAsync("該通用表單編號屬性資料已先被刪除...");
+									}
+									else
+										await Dialogs.AlertAsync("您非該通用表單編號資料流程之目前簽核人，無法刪除此通用表單編號屬性資料...");
+								}
+								else
+									await Dialogs.AlertAsync("您非該通用表單編號資料流程之目前簽核人，無法刪除此通用表單編號屬性資料...");
+                            }
+                            else
+                                await Dialogs.AlertAsync("該通用表單編號資料已結案，無法刪除此通用表單編號屬性資料...");
+                        }
+                        else
+                            await Dialogs.AlertAsync("該通用表單編號資料已先被刪除，連帶刪除此通用表單編號屬性資料...");
+                        
+                        // update the local view-model data with the service data
+                        await GetGridData();
+                    }
+                }
+            }
+        }
+
+        //AppendToLog("Delete(Detail)", args);
+    }
+
+    //- Master -
+    async Task CancelHandler()
+    {
+        cancelOperation = await Dialogs.ConfirmAsync("確定取消此次操作？", "操作取消確認...");
+
+        if (cancelOperation)
+        {
+            //await Task.Delay(100); //simulate actual long running async operation
+            //----------//----------//----------//----------//----------//
+            var state = GridRef?.GetState();
+
+
+            state.OriginalEditItem = null;
+            //----------
+            state.EditItem = null;
+            state.InsertedItem = null;
+
+            await GridRef?.SetStateAsync(state);
+        }
+    }
+    //- Detail -
+    private async Task CancelSubHandler()
+    {
+        cancelOperation = await Dialogs.ConfirmAsync("確定取消此次操作？", "操作取消確認...");
+
+        if (cancelOperation)
+        {
+            //await Task.Delay(100); //simulate actual long running async operation
+            //----------//----------//----------//----------//----------//
+            var state = GridSubRef?.GetState();
+
+
+            state.OriginalEditItem = null;
+            //----------
+            state.EditItem = null;
+            state.InsertedItem = null;
+
+            await GridSubRef?.SetStateAsync(state);
+        }
+    }
+
+    //- Master -
+    private async Task MyCommandFromToolbar(GridCommandEventArgs args)
+    {
+        NavigationManager.NavigateTo(NavigationManager.BaseUri + "formCodeManager_2");
+    }
+    //- Detail1 -
+    //Code Enter Here
+    //----------//----------//----------//----------//
+    void SelectSecondTab()
+    {
+        ActiveTabIndex = 1;
+    }
+    //----------//----------//----------//
+    private async Task PDFSelectHandler(FileSelectEventArgs args)
+    {
+        bool flag = true;
+
+
+        foreach (var file in args.Files)
+        {
+            if (!file.InvalidExtension)
+            {
+                if (file.InvalidMaxFileSize)
+                {
+                    await Task.Delay(1000); //simulate actual long running async operation
+                    //----------//----------//----------//----------//----------//
+                    await Dialogs.AlertAsync("上傳檔案(" + file.Name + ")超過限制大小，請重新上傳...");
+
+                    flag = false;
+
+                    break;
+                }
+            }
+            else
+            {
+                await Task.Delay(1000); //simulate actual long running async operation
+                //----------//----------//----------//----------//----------//
+                await Dialogs.AlertAsync("上傳檔案(" + file.Name + ")非指定格式，請重新上傳...");
+
+                flag = false;
+
+                break;
+            }
+        }
+
+        if (flag)
+        {
+            foreach (var file in args.Files)
+            {
+                // save to SQL server
+                EditItem.FormFileName = file.Name;
+                EditItem.FormFileContent = await UploadFile(file);
+            }
+        }
+        else
+            args.IsCancelled = true;
+    }
+    private async Task PDFRemoveHandler(FileSelectEventArgs args)
+    {
+        // delete from SQL server
+        EditItem.FormFileName = null;
+        EditItem.FormFileContent = null;
+
+        foreach (var file in args.Files)
+        {
+            // If you're still uploading the file, cancel the process first.
+            Tokens[file.Id].Cancel();
+
+            Tokens.Remove(file.Id);
+            //----------//----------//----------//----------//
+            await Task.Delay(1);
+        }
+    }
+
+    private async Task<byte[]> UploadFile(FileSelectFileInfo file)
+    {
+        byte[] bytes;
+
+
+        using (MemoryStream ms = new())
+        {
+            await file.Stream.CopyToAsync(ms);
+
+            bytes = ms.ToArray();
+        }
+
+
+        return bytes;
+    }
+    //----------//----------//----------//
+    private void PdfDownloadHandler(GenericFormCodeViewing genericFormCodeViewing, PdfViewerDownloadEventArgs args)
+    {
+        args.FileName = genericFormCodeViewing.FormFileName;
+    }
+    //----------//----------//----------//----------//----------//
+    //-相關事件-
+    protected override async Task OnInitializedAsync()
+    {
+        bool b = httpContextAccessor.HttpContext.Response.HasStarted;
+        //----------
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+
+
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+
+        if (blazorAppContext != null)
+        {
+            if (!string.IsNullOrEmpty(blazorAppContext.Token)) //20231102_David
+            {
+                MyStatusData.Clear();
+
+                //- Others -
+				//Code Enter Here
+                //- Master/Detail -
+                await GetGridData();
+
+                base.OnInitialized();
+                //----------//----------//----------//----------//----------//
+				labelStr = "重新載入中，請稍後...";
+            }
+            else
+            {
+                ValidLogin = false;
+
+                await ProtectedSessionStore.DeleteAsync("BlazorAppContext");
+                await Task.Delay(2500); // simulate actual long running async operation
+
+                await Dialogs.AlertAsync("你尚未登入客戶 軟/硬 體維護系統(或太久未操作遭系統登出)，請重新登入...");
+
+                NavigationManager.NavigateTo(NavigationManager.BaseUri + "logout", forceLoad: true);
+            }
+        }
+        else
+        {
+            ValidLogin = false;
+
+            await Task.Delay(5000); // simulate actual long running async operation
+
+            await Dialogs.AlertAsync("你尚未登入客戶 軟/硬 體維護系統(或太久未操作遭系統登出)，請重新登入...");
+
+            NavigationManager.NavigateTo(NavigationManager.BaseUri + "logout", forceLoad: true);
+        }
+    }
+    //==========//==========//==========//==========//==========//
+    #region Sample Data and Models
+    public static async Task<List<GenericFormCodeViewing>> GenerateGenericFormCodes(BlazorAppContext blazorAppContext, IHttpClientFactory httpClientFactory, DialogFactory Dialogs)
+    {
+        await Task.Delay(100); // simulate actual long running async operation
+        //----------//----------//----------//----------//----------//
+        List<GenericFormCodeViewing> requests = new List<GenericFormCodeViewing>();
+
+
+        if (blazorAppContext != null)
+        {
+            if (!string.IsNullOrEmpty(blazorAppContext.Token)) //20231102_David
+            {
+                using (var _httpClient = httpClientFactory.CreateClient())
+                {
+                    _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token);
+                    //----------//----------//----------//----------//----------//
+                    var _client = new swaggerClient(new MySetting().ApiUrl, _httpClient);
+
+
+                    try
+                    {
+                        UserSearchData us = new();
+
+
+                        us.Role = "MR";
+                        //----------//----------//----------//----------//
+                        var userGet = await _client.GetUsersOnRoleAsync(us);
+                        //----------
+                        var listGenericFormCodes = await _client.GetGenericFormsAsync();
+
+
+                        foreach (var genericFormCode in listGenericFormCodes)
+                        {
+                            if ((genericFormCode.Status == "Pending") || (genericFormCode.Status == "Normal"))
+                            {
+                                var list = genericFormCode.ApprovePath.Split(".");
+                                //-----
+                                string PMStr = "";
+                                string MRStr = "";
+                                //----------
+                                string NextStepStr = "";
+                                string NextStepApproverStr = "";
+								//----------
+								int counterPM = 0;
+								//----------
+								bool flag = false;
+
+
+                                if (list.Length > 0)
+                                {
+                                    foreach (var item in list)
+                                    {
+                                        if ((item.IndexOf("PM(", 0) != -1) || (item.IndexOf("PM'(", 0) != -1) || (item.IndexOf("PM''(", 0) != -1))
+                                        {
+                                            if (PMStr == "")
+                                                PMStr = "" + item;
+                                            else
+                                                PMStr += "." + item;
+											//----------
+											counterPM += 1;
+                                        }
+                                        else if ((item.IndexOf("MR(", 0) != -1) || (item.IndexOf("MR'(", 0) != -1))
+                                        {
+                                            if (MRStr == "")
+                                                MRStr = "" + item;
+                                            else
+                                                MRStr += "." + item;
+                                        }
+                                    }
+                                }
+								
+								if (genericFormCode.Status == "Pending")
+								{
+									if (counterPM == 0)
+										flag = true;
+								}
+								else if (genericFormCode.Status == "Normal")
+									flag = true;
+								
+								if (flag)
+								{
+									var ApprovePathArray = MRStr.Split(".");
+									//----------
+									bool flag2 = false;
+									
+									
+									NextStepStr = "Manager 審核";
+									for (int i = 0; i < ApprovePathArray.Length; i++)
+									{
+										string ApprovePath = "" + ApprovePathArray[i].Trim();
+
+
+										if (ApprovePath.IndexOf("MR(", 0) != -1)
+										{
+											NextStepApproverStr = "" + ApprovePath.Substring(3, ApprovePath.Length - 4);
+											if (NextStepApproverStr == "anyone")
+											{
+												NextStepApproverStr = "任一 Manager 人員";
+												foreach (var user in userGet.Rows)
+												{
+													if (user.UserName == blazorAppContext.UserName)
+													{
+														flag2 = true;
+
+														break;
+													}
+												}
+											}
+											else
+											{
+												if (NextStepApproverStr == blazorAppContext.UserName)
+													flag2 = true;
+												else
+													NextStepApproverStr = "";
+											}
+											
+											break;
+										}
+									}
+
+									if (flag2)
+									{
+										GenericFormCodeViewing genericFormCodeViewing = new();
+										//----------
+										int index = 0;
+										int index2 = 0; //20250103_David
+
+
+										//- Master -
+										genericFormCodeViewing.Id = genericFormCode.Id;
+										//----------
+										genericFormCodeViewing.FormCode = genericFormCode.FormCode;
+										genericFormCodeViewing.FormName = genericFormCode.FormName;
+										//----------
+										genericFormCodeViewing.FormFileName = genericFormCode.FormFileName;
+										genericFormCodeViewing.FormFileContent = genericFormCode.FormFileContent;
+										//----------
+										genericFormCodeViewing.Status = "案件已審核";
+										genericFormCodeViewing.AgentCode = genericFormCode.AgentCode;
+										genericFormCodeViewing.ApprovePath = genericFormCode.ApprovePath;
+										genericFormCodeViewing.ApprovePM = "" + PMStr;
+										genericFormCodeViewing.ApproveMA = "" + MRStr;
+										genericFormCodeViewing.NextStep = "" + NextStepStr;
+										genericFormCodeViewing.NextStepApprover = "" + NextStepApproverStr;
+										//----------
+										genericFormCodeViewing.CreateDateTime = genericFormCode.CreateDateTime;
+										genericFormCodeViewing.CreateUserID = genericFormCode.CreateUserID;
+										genericFormCodeViewing.RevisionDateTime = genericFormCode.RevisionDateTime;
+										genericFormCodeViewing.RevisionUserID = genericFormCode.RevisionUserID;
+										genericFormCodeViewing.Revision = genericFormCode.Revision;
+										//- Detail -
+										genericFormCodeViewing.GenericFormProperties = new();
+										genericFormCodeViewing.GenericFormApproveLogs = new(); //20250103_David
+										foreach (var item in genericFormCode.ListGenericFormProperties)
+										{
+											BlazorAdminV3.Models.GenericFormCodeViewingProperty genericFormCodeViewingPropertyItem = new(); //20241226_David
+
+
+											index += 1;
+
+											genericFormCodeViewingPropertyItem.Id = item.Id;
+											//----------
+											genericFormCodeViewingPropertyItem.index = index;
+											//-----
+											genericFormCodeViewingPropertyItem.GenericFormCodeId = item.GenericFormCodeId;
+											//----------
+											genericFormCodeViewingPropertyItem.Tag = item.Tag;
+											genericFormCodeViewingPropertyItem.Value = item.Value;
+											//----------
+											genericFormCodeViewingPropertyItem.CreateDateTime = item.CreateDateTime;
+											genericFormCodeViewingPropertyItem.CreateUserID = item.CreateUserID;
+											genericFormCodeViewingPropertyItem.ModifyDateTime = item.ModifyDateTime;
+											genericFormCodeViewingPropertyItem.ModifyUserID = item.ModifyUserID;
+											//----------
+											genericFormCodeViewingPropertyItem.RowRevision = item.RowRevision;
+
+											genericFormCodeViewing.GenericFormProperties.Add(genericFormCodeViewingPropertyItem); //20241226_David
+										}
+										foreach (var item2 in genericFormCode.ListGenericFormApproveLogs) //20250103_David
+										{
+											BlazorAdminV3.Models.GenericFormCodeViewingApproveLog genericFormCodeViewingApproveLogItem = new();
+
+
+											index2 += 1;
+
+											genericFormCodeViewingApproveLogItem.Id = item2.Id;
+											//----------
+											genericFormCodeViewingApproveLogItem.index = index2;
+											//-----
+											genericFormCodeViewingApproveLogItem.GenericFormCodeId = item2.GenericFormCodeId;
+											//----------
+											genericFormCodeViewingApproveLogItem.ApproveStep = item2.ApproveStep;
+											genericFormCodeViewingApproveLogItem.ApproverCode = item2.ApproverCode;
+											genericFormCodeViewingApproveLogItem.ApproverName = item2.ApproverName;
+											if (item2.Status == "Drafting")
+												genericFormCodeViewingApproveLogItem.Status = "暫存草稿";
+											else if (item2.Status == "Pending")
+												genericFormCodeViewingApproveLogItem.Status = "案件待審核";
+											else if (item2.Status == "Normal")
+												genericFormCodeViewingApproveLogItem.Status = "案件已審核";
+											else if (item2.Status == "Reject")
+												genericFormCodeViewingApproveLogItem.Status = "案件已退件";
+											else if (item2.Status == "Finished")
+												genericFormCodeViewingApproveLogItem.Status = "案件已結案";
+											genericFormCodeViewingApproveLogItem.ApproveContent = item2.ApproveContent;
+											genericFormCodeViewingApproveLogItem.ApproveDateTime = item2.ApproveDateTime;
+
+											genericFormCodeViewing.GenericFormApproveLogs.Add(genericFormCodeViewingApproveLogItem);
+										}
+
+										requests.Add(genericFormCodeViewing);
+									}
+								}
+                            }
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        await Dialogs.AlertAsync("無法讀取：系統錯誤(" + e.Message + ")...");
+
+                        requests = new List<GenericFormCodeViewing>();
+                    }
+                }
+            }
+        }
+
+
+        return requests;
+    }
+    #endregion Sample Data and Models
+}

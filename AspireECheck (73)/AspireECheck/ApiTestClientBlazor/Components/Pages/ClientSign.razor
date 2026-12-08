@@ -1,0 +1,870 @@
+@page "/client-sign"
+
+@using ApiTestClientBlazor.Services
+@inject NIBankECheckQueryService BankECheckService
+@inject CustodialSigningService SigningService
+@inject PasskeyService PasskeyService
+
+@* Converted from ApiTestClient (WPF) NIAdminV1Pane's "用戶端簽章" (Client Sign) panel - ClientSignPanel /
+   ClientSignSubmitButton_Click / LookupPayingBankInfoAsync / LookupPayeeBankInfoAsync /
+   LookupDrawerInfoAsync / LookupPayeeMaskedNameAsync / IssueCheckWindow / AddProofWindow /
+   IssueCheckButton_Click in NIAdminV1Pane.xaml[.cs] + Windows/IssueCheckWindow.xaml[.cs] +
+   Windows/AddProofWindow.xaml[.cs]. Ported as the "Full flow" (checkBaseInfo/payeeInfo entry through
+   簽發支票/SendCheck submission), placed under the "憑證代管簽章" nav group per the user's own direction.
+
+   Despite its name, the actual PKCS#7 signing step is NOT done on this client/browser - per explicit
+   instruction, it goes through CustodialSigningService.SignStringAsync, which calls NIAdminV1's
+   api/Account/SignString: the certificate lives server-side (its thumbprint recorded in the current
+   user's AspNetUserTokens via the already-built "憑證代管簽章設定"/ImportPfxToStore flow), and the PKCS#7
+   envelope itself is computed on the NIAdminV1 server. This page only builds the string to sign
+   (GetBase64ToSign) and submits the resulting envelope (SendCheck) - no local certificate store, no
+   "Detached" checkbox, no digest-algorithm choice: NIAdminV1's SignString/SignStringMul now always sign
+   non-detached (see AccountController.cs's own comment on that change) so that NIBankECheck's SendCheck
+   (via TransData.ToUserSignedInfo/Pkcs7ContentExtractor.Extract) can recover the original payload
+   straight from the envelope - there is no real choice left to offer here. *@
+
+<h2>用戶端簽章（Client Sign）</h2>
+<p style="color:#666;">
+    對應 ApiTestClient (WPF) NIAdminV1Pane 的「用戶端簽章」窗格：組出支票基本資訊與執票人資訊、
+    以代管憑證計算簽章，再查詢相關銀行/發票人資訊後簽發支票。
+    <b>簽章運算本身並非在本機（瀏覽器端）進行</b>，而是沿用「憑證代管簽章設定」頁面已匯入
+    AspNetUserTokens 的代管憑證，由 NIAdminV1 伺服端（<code>api/Account/SignString</code>）代為計算。
+</p>
+
+<h4>第一步：支票基本資訊與執票人資訊</h4>
+<table style="border-collapse:separate; width:720px;">
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">從已綁定支票帳戶選擇：</td>
+        <td style="padding:4px;">
+            <TelerikDropDownList Data="@BindingOptions" TextField="Label" ValueField="Key"
+                                  Value="@SelectedBindingKey" ValueChanged="@((string? v) => OnBindingPicked(v))"
+                                  Width="360px" DefaultText="（或自行輸入下方的付款行代號／發票人帳號）" />
+            @if (BindingOptions.Count == 0)
+            {
+                <div style="color:#999; font-size:12px;">
+                    目前尚未綁定任何支票帳戶，可至「憑證代管簽章設定」頁面新增後再回來選擇。
+                </div>
+            }
+        </td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">支票號碼（checkNo，9 碼，如 AB1234567）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@CheckNo" Width="200px" MaxLength="9" /></td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">發票日（checkD）：</td>
+        <td style="padding:4px;"><TelerikDatePicker @bind-Value="@CheckD" Width="200px" /></td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">幣別（currCod）：</td>
+        <td style="padding:4px;"><b>TWD</b>（固定幣別，不可更改）</td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">金額（amt）：</td>
+        <td style="padding:4px;"><TelerikNumericTextBox @bind-Value="@Amt" Min="1" Width="200px" /></td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">支票種類（checkType）：</td>
+        <td style="padding:4px;">
+            <TelerikDropDownList Data="@CheckTypeOptions" TextField="Name" ValueField="Code"
+                                  @bind-Value="@CheckType" Width="220px" />
+        </td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">付款行代號（payingBkCod，9 碼）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@PayingBkCod" Width="200px" MaxLength="9" /></td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">發票人帳號（drwrAcctNo）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@DrwrAcctNo" Width="200px" MaxLength="9" /></td>
+    </tr>
+    <tr>
+        <td colspan="2" style="padding:8px 4px 4px;"><hr style="border-top:1px dashed #ccc;" /></td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">提示行代號（payeeBkCod，9 碼）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@PayeeBkCod" Width="200px" MaxLength="9" /></td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">執票人帳號（payeeAcctInfo，最多 16 碼，左補 0）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@PayeeAcctInfo" Width="200px" MaxLength="16" /></td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">執票人身分識別代碼（payeeNo）：</td>
+        <td style="padding:4px;">
+            <TelerikDropDownList Data="@PayeeNoOptions" TextField="Name" ValueField="Code"
+                                  @bind-Value="@PayeeNo" Width="280px" />
+        </td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px; vertical-align:top;">執票人身份資訊（payeeIdNo）：</td>
+        <td style="padding:4px;"><TelerikTextArea @bind-Value="@PayeeIdNo" Width="400px" Rows="2" /></td>
+    </tr>
+    <tr>
+        <td></td>
+        <td style="padding:4px;">
+            <TelerikButton Icon="@SvgIcon.Pencil" ThemeColor="primary" OnClick="@GetBase64AndSignAsync" Enabled="@(!IsSigning)">
+                取得 Base64 並以代管憑證簽章
+            </TelerikButton>
+        </td>
+    </tr>
+    @if (!string.IsNullOrEmpty(SignStatusMessage))
+    {
+        <tr>
+            <td></td>
+            <td style="padding:4px; color:@(IsSignError ? "#c00" : "#2a7a2a");">@SignStatusMessage</td>
+        </tr>
+    }
+    @if (!string.IsNullOrEmpty(ToBeSignBase64))
+    {
+        <tr>
+            <td style="width:200px; text-align:right; padding:4px; vertical-align:top;">待簽章 Base64：</td>
+            <td style="padding:4px;"><TelerikTextArea @bind-Value="@ToBeSignBase64" Enabled="false" Width="500px" Rows="3" /></td>
+        </tr>
+    }
+    @if (!string.IsNullOrEmpty(Pkcs7Base64))
+    {
+        <tr>
+            <td style="width:200px; text-align:right; padding:4px; vertical-align:top;">簽章結果（PKCS#7 Base64）：</td>
+            <td style="padding:4px;"><TelerikTextArea @bind-Value="@Pkcs7Base64" Enabled="false" Width="500px" Rows="3" /></td>
+        </tr>
+    }
+</table>
+
+@if (!string.IsNullOrEmpty(Pkcs7Base64))
+{
+    <hr style="margin:20px 0;" />
+
+    <h4>第二步：相關資訊查詢</h4>
+    <p style="color:#666; font-size:12px;">
+        查詢付款行／提示行名稱、發票人登記資訊（並藉此預先帶入下方「支票詳細規格資料」的欄位），
+        以及以 API 8.0 查詢執票人遮罩戶名（執行查詢時一併進行，自動帶入下方「執票人遮罩戶名」欄位）。
+    </p>
+    <div>
+        <label>執票人遮罩戶名查詢（API 8.0）查詢用身分識別代碼：</label>
+        <TelerikDropDownList Data="@MaskedNameQueryPayeeNoOptions" TextField="Name" ValueField="Code"
+                              @bind-Value="@MaskedNameQueryPayeeNo" Width="160px" />
+    </div>
+    <div style="margin-top:8px;">
+        <TelerikButton Icon="@SvgIcon.Search" ThemeColor="primary" OnClick="@RunLookupsAsync" Enabled="@(!IsLookingUp)">
+            執行查詢
+        </TelerikButton>
+    </div>
+    @if (!string.IsNullOrEmpty(LookupStatusMessage))
+    {
+        <p style="color:@(IsLookupError ? "#c00" : "#2a7a2a");">@LookupStatusMessage</p>
+    }
+    @if (!string.IsNullOrEmpty(LookupSummary))
+    {
+        <div style="background:#FAFAFA; border:1px solid #D0D0D0; padding:10px; white-space:pre-wrap; font-family:Consolas,monospace;">@LookupSummary</div>
+    }
+
+    <hr style="margin:20px 0;" />
+
+    <h4>第三步：支票詳細規格資料（checkInfo，對應原 WPF「簽發支票」視窗）</h4>
+    <table style="border-collapse:separate; width:720px;">
+        <tr>
+            <td style="width:200px; text-align:right; padding:4px;">禁止背書轉讓（payeeOnly）：</td>
+            <td style="padding:4px;"><TelerikCheckBox @bind-Value="@PayeeOnly" /></td>
+        </tr>
+        <tr>
+            <td style="width:200px; text-align:right; padding:4px;">付款地（payingPlace，5 碼縣市代碼）：</td>
+            <td style="padding:4px;">
+                <TelerikDropDownList Data="@CityCodeOptions" TextField="Name" ValueField="Code"
+                                      @bind-Value="@IssuePayingPlace" Width="220px" DefaultText="請選擇縣市" />
+            </td>
+        </tr>
+        <tr>
+            <td style="width:200px; text-align:right; padding:4px;">付款行名稱（payingBkName）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@IssuePayingBkName" Width="300px" MaxLength="80" /></td>
+        </tr>
+        <tr>
+            <td style="width:200px; text-align:right; padding:4px;">付款行電話（payingBkTel，如 02-12345678）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@IssuePayingBkTel" Width="200px" MaxLength="20" /></td>
+        </tr>
+        <tr>
+            <td style="width:200px; text-align:right; padding:4px;">發票人戶名（drwr）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@IssueDrwr" Width="300px" MaxLength="160" /></td>
+        </tr>
+        <tr>
+            <td style="width:200px; text-align:right; padding:4px;">發票地（drwrPlace，5 碼縣市代碼）：</td>
+            <td style="padding:4px;">
+                <TelerikDropDownList Data="@CityCodeOptions" TextField="Name" ValueField="Code"
+                                      @bind-Value="@IssueDrwrPlace" Width="220px" DefaultText="請選擇縣市" />
+            </td>
+        </tr>
+        <tr>
+            <td style="width:200px; text-align:right; padding:4px;">執票人遮罩戶名（maskName）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@IssueMaskName" Width="300px" MaxLength="160" /></td>
+        </tr>
+        <tr>
+            <td style="width:200px; text-align:right; padding:4px;">操作端 IPv4（checkInfo.client_ip）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@IssueCheckInfoClientIp" Width="200px" MaxLength="15" /></td>
+        </tr>
+    </table>
+
+    <h5 style="margin-top:16px;">單據附件（proofs，可新增多筆，非必要）</h5>
+    @if (Proofs.Count > 0)
+    {
+        <table style="border-collapse:collapse; width:680px; margin-bottom:8px;">
+            <thead>
+                <tr style="background:#f5f5f5;">
+                    <th style="text-align:left; padding:4px 8px; border-bottom:1px solid #ddd;">單據名稱</th>
+                    <th style="text-align:left; padding:4px 8px; border-bottom:1px solid #ddd;">單據號碼</th>
+                    <th style="text-align:left; padding:4px 8px; border-bottom:1px solid #ddd;">單據日期</th>
+                    <th style="text-align:left; padding:4px 8px; border-bottom:1px solid #ddd;">附件</th>
+                    <th style="padding:4px 8px; border-bottom:1px solid #ddd;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var proof in Proofs)
+                {
+                    <tr>
+                        <td style="padding:4px 8px;">@proof.proofName</td>
+                        <td style="padding:4px 8px;">@proof.proofNumber</td>
+                        <td style="padding:4px 8px;">@proof.proofDate</td>
+                        <td style="padding:4px 8px;">@(string.IsNullOrEmpty(proof.attachFile) ? "（無）" : $"已附加（{proof.attachFile.Length:N0} 字元）")</td>
+                        <td style="padding:4px 8px;">
+                            <TelerikButton Size="sm" ThemeColor="error" OnClick="@(() => RemoveProof(proof))">移除</TelerikButton>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p style="color:#999;">目前尚未新增任何單據附件。</p>
+    }
+    <table style="border-collapse:separate; width:680px;">
+        <tr>
+            <td style="width:140px; text-align:right; padding:4px;">單據名稱：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@NewProofName" Width="220px" MaxLength="80" /></td>
+            <td style="width:140px; text-align:right; padding:4px;">單據號碼：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@NewProofNumber" Width="220px" MaxLength="50" /></td>
+        </tr>
+        <tr>
+            <td style="width:140px; text-align:right; padding:4px;">單據日期：</td>
+            <td style="padding:4px;"><TelerikDatePicker @bind-Value="@NewProofDate" Width="200px" /></td>
+            <td style="width:140px; text-align:right; padding:4px;">單據附件檔案：</td>
+            <td style="padding:4px;">
+                <InputFile OnChange="@OnProofFileSelected" />
+                @if (!string.IsNullOrEmpty(NewProofFileLabel))
+                {
+                    <div style="color:#999; font-size:12px;">@NewProofFileLabel</div>
+                }
+            </td>
+        </tr>
+        <tr>
+            <td></td>
+            <td colspan="3" style="padding:4px;">
+                <TelerikButton Icon="@SvgIcon.Plus" OnClick="@AddProof">新增單據</TelerikButton>
+            </td>
+        </tr>
+        @if (!string.IsNullOrEmpty(ProofStatusMessage))
+        {
+            <tr>
+                <td></td>
+                <td colspan="3" style="padding:4px; color:#c00;">@ProofStatusMessage</td>
+            </tr>
+        }
+    </table>
+
+    <hr style="margin:20px 0;" />
+
+    <h4>第四步：附言與操作端資訊（userUnsignedData）</h4>
+    <table style="border-collapse:separate; width:720px;">
+        <tr>
+            <td style="width:200px; text-align:right; padding:4px;">附言欄（comment，最長 80 字）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@IssueComment" Width="400px" MaxLength="80" /></td>
+        </tr>
+        <tr>
+            <td style="width:200px; text-align:right; padding:4px;">操作者 IP（client_ip）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@IssueClientIp" Width="200px" MaxLength="15" /></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td style="padding:4px;">
+                <TelerikButton Icon="@SvgIcon.Check" ThemeColor="primary" OnClick="@SendCheckAsyncHandler" Enabled="@(!IsSendingCheck)">
+                    確定並簽發（SendCheck）
+                </TelerikButton>
+            </td>
+        </tr>
+        @if (!string.IsNullOrEmpty(SendCheckStatusMessage))
+        {
+            <tr>
+                <td></td>
+                <td style="padding:4px; color:@(IsSendCheckError ? "#c00" : "#2a7a2a");">@SendCheckStatusMessage</td>
+            </tr>
+        }
+    </table>
+
+    @if (!string.IsNullOrEmpty(SendCheckRawResponse))
+    {
+        <h5 style="margin-top:12px;">SendCheck 原始回應：</h5>
+        <div style="background:#FAFAFA; border:1px solid #D0D0D0; padding:10px; white-space:pre-wrap; font-family:Consolas,monospace; word-break:break-all;">@SendCheckRawResponse</div>
+    }
+}
+
+@code {
+    // ---- 第一步：checkBaseInfo / payeeInfo ----
+    private string CheckNo { get; set; } = "";
+    private DateTime? CheckD { get; set; }
+    private long? Amt { get; set; }
+    private string CheckType { get; set; } = "61";
+    private string PayingBkCod { get; set; } = "";
+    private string DrwrAcctNo { get; set; } = "";
+
+    private string PayeeBkCod { get; set; } = "";
+    private string PayeeAcctInfo { get; set; } = "";
+    private string PayeeNo { get; set; } = "01";
+    private string PayeeIdNo { get; set; } = "";
+
+    private string? ToBeSignBase64 { get; set; }
+    private string? Pkcs7Base64 { get; set; }
+    private string SignStatusMessage { get; set; } = "";
+    private bool IsSignError { get; set; }
+    private bool IsSigning { get; set; }
+
+    // ---- 從 AspNetUserTokens（「憑證代管簽章設定」頁綁定的支票帳戶）挑選付款行代號／發票人帳號 ----
+    private class BindingOption
+    {
+        public string Key { get; set; } = "";
+        public string Label { get; set; } = "";
+        public CheckAccountBinding Binding { get; set; } = null!;
+    }
+
+    private List<BindingOption> BindingOptions { get; set; } = new();
+    private string? SelectedBindingKey { get; set; }
+
+    private bool _initialLoadDone;
+
+    // Moved from OnInitializedAsync: ProtectedSessionStorage's JS interop (used to attach the auth token)
+    // can race the circuit's own readiness when called from OnInitializedAsync, throwing a
+    // TaskCanceledException that leaves the auth header unset and surfaces as a spurious 401 TOKEN_INVALID.
+    // OnAfterRenderAsync(firstRender) only runs after the first render over an established circuit, so JS
+    // interop is safe there.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _initialLoadDone) return;
+        _initialLoadDone = true;
+
+        var (bindings, _) = await SigningService.GetCheckAccountBindingsAsync();
+        if (bindings != null)
+        {
+            // 這裡的選擇器用於填入 PayingBkCod（付款行代號），依 CheckAccountInfoDBs 的資料不變式，只能選用
+            // payingBkCod 不為 null/空值的綁定 - 僅供提示(執票人)用途（payingBkCod 為 null）的綁定不列入。
+            BindingOptions = bindings.Where(b => !string.IsNullOrEmpty(b.payingBkCod)).Select(b => new BindingOption
+            {
+                Key = $"{b.payingBkCod}|{b.drwrAcctNo}",
+                Label = (b.isDefault ? "★ " : "") + b.payingBkCod + " / " + b.drwrAcctNo +
+                        (string.IsNullOrEmpty(b.drwr) ? "" : $"（{b.drwr}）"),
+                Binding = b,
+            }).ToList();
+
+            var preselect = BindingOptions.FirstOrDefault(o => o.Binding.isDefault) ?? BindingOptions.FirstOrDefault();
+            if (preselect != null)
+            {
+                ApplyBinding(preselect);
+            }
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void OnBindingPicked(string? key)
+    {
+        SelectedBindingKey = key;
+        var option = BindingOptions.FirstOrDefault(o => o.Key == key);
+        if (option != null)
+        {
+            ApplyBinding(option);
+        }
+        StateHasChanged();
+    }
+
+    private void ApplyBinding(BindingOption option)
+    {
+        SelectedBindingKey = option.Key;
+        PayingBkCod = option.Binding.payingBkCod!; // 篩選條件已確保 BindingOptions 內只會有 payingBkCod 非空的項目
+        DrwrAcctNo = option.Binding.drwrAcctNo;
+        if (!string.IsNullOrEmpty(option.Binding.drwr)) IssueDrwr = option.Binding.drwr;
+        if (!string.IsNullOrEmpty(option.Binding.drwrPlace)) IssueDrwrPlace = option.Binding.drwrPlace;
+    }
+
+    private class CodeNameOption
+    {
+        public string Code { get; set; } = "";
+        public string Name { get; set; } = "";
+    }
+
+    private static readonly List<CodeNameOption> CheckTypeOptions = new()
+    {
+        new() { Code = "61", Name = "61 電子支票" },
+        new() { Code = "62", Name = "62 電子本行支票" },
+    };
+
+    private static readonly List<CodeNameOption> PayeeNoOptions = new()
+    {
+        new() { Code = "01", Name = "01 企業戶統編" },
+        new() { Code = "02", Name = "02 手機" },
+        new() { Code = "03", Name = "03 戶名" },
+        new() { Code = "04", Name = "04 統編末4碼" },
+    };
+
+    private static readonly List<CodeNameOption> MaskedNameQueryPayeeNoOptions = new()
+    {
+        new() { Code = "01", Name = "01" },
+        new() { Code = "02", Name = "02" },
+        new() { Code = "03", Name = "03" },
+        new() { Code = "04", Name = "04" },
+        new() { Code = "05", Name = "05" },
+        new() { Code = "06", Name = "06" },
+    };
+
+    /// <summary>發票地（drwrPlace）/付款地（payingPlace）共用的 5 碼縣市代碼表，與「憑證代管簽章設定」頁
+    /// 的 CityCodeOptions 相同內容。</summary>
+    private static readonly List<CodeNameOption> CityCodeOptions = new()
+    {
+        new() { Code = "10002", Name = "10002 宜蘭縣" },
+        new() { Code = "10004", Name = "10004 新竹縣" },
+        new() { Code = "10005", Name = "10005 苗栗縣" },
+        new() { Code = "10007", Name = "10007 彰化縣" },
+        new() { Code = "10008", Name = "10008 南投縣" },
+        new() { Code = "10009", Name = "10009 雲林縣" },
+        new() { Code = "10010", Name = "10010 嘉義縣" },
+        new() { Code = "10013", Name = "10013 屏東縣" },
+        new() { Code = "10014", Name = "10014 臺東縣" },
+        new() { Code = "10015", Name = "10015 花蓮縣" },
+        new() { Code = "10016", Name = "10016 澎湖縣" },
+        new() { Code = "10017", Name = "10017 基隆市" },
+        new() { Code = "10018", Name = "10018 新竹市" },
+        new() { Code = "10020", Name = "10020 嘉義市" },
+        new() { Code = "09007", Name = "09007 連江縣" },
+        new() { Code = "09020", Name = "09020 金門縣" },
+        new() { Code = "63000", Name = "63000 臺北市" },
+        new() { Code = "64000", Name = "64000 高雄市" },
+        new() { Code = "65000", Name = "65000 新北市" },
+        new() { Code = "66000", Name = "66000 臺中市" },
+        new() { Code = "67000", Name = "67000 臺南市" },
+        new() { Code = "68000", Name = "68000 桃園市" },
+    };
+
+    // ---- 第二步：查詢 ----
+    private string MaskedNameQueryPayeeNo { get; set; } = "01";
+    private string LookupStatusMessage { get; set; } = "";
+    private bool IsLookupError { get; set; }
+    private bool IsLookingUp { get; set; }
+    private string LookupSummary { get; set; } = "";
+
+    // ---- 第三步：checkInfo（原 WPF IssueCheckWindow） ----
+    private bool PayeeOnly { get; set; } = false;
+    private string? IssuePayingPlace { get; set; }
+    private string IssuePayingBkName { get; set; } = "";
+    private string IssuePayingBkTel { get; set; } = "";
+    private string IssueDrwr { get; set; } = "";
+    private string? IssueDrwrPlace { get; set; }
+    private string IssueMaskName { get; set; } = "";
+    private string IssueCheckInfoClientIp { get; set; } = "127.0.0.1";
+
+    private List<ECheck.Models.API01.Proof> Proofs { get; set; } = new();
+    private string NewProofName { get; set; } = "";
+    private string NewProofNumber { get; set; } = "";
+    private DateTime? NewProofDate { get; set; }
+    private string? NewProofFileBase64 { get; set; }
+    private string? NewProofFileLabel { get; set; }
+    private string ProofStatusMessage { get; set; } = "";
+
+    // ---- 第四步：userUnsignedData / SendCheck ----
+    private string IssueComment { get; set; } = "n/a";
+    private string IssueClientIp { get; set; } = "127.0.0.1";
+    private string SendCheckStatusMessage { get; set; } = "";
+    private bool IsSendCheckError { get; set; }
+    private bool IsSendingCheck { get; set; }
+    private string? SendCheckRawResponse { get; set; }
+
+    /// <summary>9 碼銀行代號（2 碼交換區碼 + 7 碼銀行/分行代碼）轉為 BankInfoDBs 查詢用的 7 碼代號，
+    /// 與 NIBankECheckQueryService.EnsureCheckAccountInfoDBAsync 等處既有的轉換慣例一致。</summary>
+    private static string ToBankInfoCode(string rawCode)
+    {
+        rawCode = (rawCode ?? "").Trim();
+        return rawCode.Length == 9 ? rawCode.Substring(2) : rawCode;
+    }
+
+    private async Task GetBase64AndSignAsync()
+    {
+        IsSignError = false;
+        SignStatusMessage = "";
+        ToBeSignBase64 = null;
+        Pkcs7Base64 = null;
+
+        if (string.IsNullOrWhiteSpace(CheckNo) || !System.Text.RegularExpressions.Regex.IsMatch(CheckNo.Trim().ToUpperInvariant(), "^[A-Z]{2}\\d{7}$"))
+        {
+            IsSignError = true;
+            SignStatusMessage = "支票號碼格式不符（需為 2 位英文字母 + 7 位數字，共 9 碼）。";
+            StateHasChanged();
+            return;
+        }
+        if (CheckD is null)
+        {
+            IsSignError = true;
+            SignStatusMessage = "請選擇發票日。";
+            StateHasChanged();
+            return;
+        }
+        if (Amt is null || Amt <= 0)
+        {
+            IsSignError = true;
+            SignStatusMessage = "請輸入金額（須大於 0）。";
+            StateHasChanged();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(PayingBkCod) || !System.Text.RegularExpressions.Regex.IsMatch(PayingBkCod.Trim(), "^\\d{9}$"))
+        {
+            IsSignError = true;
+            SignStatusMessage = "付款行代號須為 9 碼數字。";
+            StateHasChanged();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(DrwrAcctNo) || !System.Text.RegularExpressions.Regex.IsMatch(DrwrAcctNo.Trim(), "^\\d{1,9}$"))
+        {
+            IsSignError = true;
+            SignStatusMessage = "發票人帳號須為 1~9 碼數字。";
+            StateHasChanged();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(PayeeBkCod) || !System.Text.RegularExpressions.Regex.IsMatch(PayeeBkCod.Trim(), "^\\d{9}$"))
+        {
+            IsSignError = true;
+            SignStatusMessage = "提示行代號須為 9 碼數字。";
+            StateHasChanged();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(PayeeAcctInfo) || !System.Text.RegularExpressions.Regex.IsMatch(PayeeAcctInfo.Trim(), "^\\d{1,16}$"))
+        {
+            IsSignError = true;
+            SignStatusMessage = "執票人帳號須為 1~16 碼數字。";
+            StateHasChanged();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(PayeeIdNo))
+        {
+            IsSignError = true;
+            SignStatusMessage = "請輸入執票人身份資訊。";
+            StateHasChanged();
+            return;
+        }
+
+        IsSigning = true;
+        StateHasChanged();
+
+        try
+        {
+            var payload = new ECheck.Models.API01.UserSignedSignaturePayload
+            {
+                checkBaseInfo = new ECheck.Models.API01.CheckBaseInfo
+                {
+                    checkNo = CheckNo.Trim().ToUpperInvariant(),
+                    checkD = CheckD.Value.ToString("yyyyMMdd"),
+                    currCod = "TWD",
+                    amt = Amt.Value,
+                    checkType = CheckType,
+                    payingBkCod = PayingBkCod.Trim(),
+                    drwrAcctNo = DrwrAcctNo.Trim(),
+                },
+                payeeInfo = new ECheck.Models.API01.PayeeInfo
+                {
+                    payeeBkCod = PayeeBkCod.Trim(),
+                    payeeAcctInfo = PayeeAcctInfo.Trim().PadLeft(16, '0'),
+                    payeeNo = PayeeNo,
+                    payeeIdNo = PayeeIdNo.Trim(),
+                },
+            };
+
+            var (toBeSign, _, toBeSignError) = await BankECheckService.GetBase64ToSignAsync(payload);
+            if (toBeSignError != null || string.IsNullOrEmpty(toBeSign))
+            {
+                IsSignError = true;
+                SignStatusMessage = $"取得待簽章 Base64 失敗：{toBeSignError}";
+                return;
+            }
+            ToBeSignBase64 = toBeSign;
+
+            // Face ID/Touch ID/Windows Hello step-up gate before the custodial signature itself
+            // - see PasskeyService.RunStepUpSigningAsync's doc comment for what this does and
+            // does not yet enforce. A user with no registered passkey is not blocked
+            // (NotEnrolled falls through to the pre-existing sign call below), matching
+            // PasskeyController.HasPasskey's documented intent.
+            var (stepUpResult, stepUpIntentId, stepUpError) = await PasskeyService.RunStepUpSigningAsync(ToBeSignBase64);
+            if (stepUpResult == StepUpSignResult.Failed)
+            {
+                IsSignError = true;
+                SignStatusMessage = stepUpError ?? "簽章前的身分驗證失敗。";
+                return;
+            }
+
+            var (signature, signError) = await SigningService.SignStringAsync(ToBeSignBase64, stepUpIntentId);
+            if (signError != null || string.IsNullOrEmpty(signature))
+            {
+                IsSignError = true;
+                SignStatusMessage = $"以代管憑證簽章失敗：{signError}";
+                return;
+            }
+            Pkcs7Base64 = signature;
+
+            IsSignError = false;
+            SignStatusMessage = "已取得待簽章 Base64，並以代管憑證完成簽章。";
+        }
+        finally
+        {
+            IsSigning = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task RunLookupsAsync()
+    {
+        IsLookupError = false;
+        LookupStatusMessage = "";
+        var summary = new System.Text.StringBuilder();
+
+        IsLookingUp = true;
+        StateHasChanged();
+
+        try
+        {
+            var (payingBanks, _, payingBankError) = await BankECheckService.QueryBankInfoAsync(ToBankInfoCode(PayingBkCod));
+            if (payingBankError != null)
+            {
+                summary.AppendLine($"付款行查詢失敗：{payingBankError}");
+            }
+            else
+            {
+                var bank = payingBanks?.FirstOrDefault();
+                summary.AppendLine(bank is null
+                    ? "付款行查詢：查無資料。"
+                    : $"付款行：{bank.Name}（代碼 {bank.Code}，地區 {bank.bankPlace}，電話 {bank.bankTel}）");
+            }
+
+            var (payeeBanks, _, payeeBankError) = await BankECheckService.QueryBankInfoAsync(ToBankInfoCode(PayeeBkCod));
+            if (payeeBankError != null)
+            {
+                summary.AppendLine($"提示行查詢失敗：{payeeBankError}");
+            }
+            else
+            {
+                var bank = payeeBanks?.FirstOrDefault();
+                summary.AppendLine(bank is null
+                    ? "提示行查詢：查無資料。"
+                    : $"提示行：{bank.Name}（代碼 {bank.Code}，地區 {bank.bankPlace}，電話 {bank.bankTel}）");
+            }
+
+            var (drawerInfos, _, drawerError) = await BankECheckService.QueryCheckAccountInfoAsync(DrwrAcctNo.Trim());
+            if (drawerError != null)
+            {
+                summary.AppendLine($"發票人資訊查詢失敗：{drawerError}");
+            }
+            else
+            {
+                // CheckAccountInfoDBs 的同一筆資料可能同時被登記為付款(發票人)/提示(執票人)用途，或僅其中
+                // 一種：payingBkCod 為 null/空值時，代表該筆不可作為付款(發票人)帳戶使用；payeeBkCod 為
+                // null/空值時，代表該筆不可作為提示(執票人)帳戶使用；當兩者皆有值時，兩者係衍生自同一個
+                // 銀行代碼 - payeeBkCod（7 碼）= payingBkCod（9 碼）的末 7 碼。此處僅用於帶入發票人/付款
+                // 相關欄位，故只需排除 payingBkCod 為空的資料，否則可能誤帶入不適用的資料。
+                var info = drawerInfos?.FirstOrDefault(d => !string.IsNullOrEmpty(d.payingBkCod));
+                if (info is null)
+                {
+                    summary.AppendLine("發票人資訊查詢：查無可用作付款(發票人)帳戶的資料（可能查無資料，或僅登記為提示(執票人)用途 payingBkCod 為空）。");
+                }
+                else
+                {
+                    summary.AppendLine($"發票人登記資訊：{info.drwr}（登記地碼 {info.drwrPlace}），付款地 {info.payingPlace}，付款行 {info.payingBkName}（{info.payingBkTel}）");
+
+                    IssuePayingPlace = string.IsNullOrEmpty(info.payingPlace) ? IssuePayingPlace : info.payingPlace;
+                    IssuePayingBkName = string.IsNullOrEmpty(info.payingBkName) ? IssuePayingBkName : info.payingBkName;
+                    IssuePayingBkTel = string.IsNullOrEmpty(info.payingBkTel) ? IssuePayingBkTel : info.payingBkTel;
+                    IssueDrwr = string.IsNullOrEmpty(info.drwr) ? IssueDrwr : info.drwr;
+                    IssueDrwrPlace = string.IsNullOrEmpty(info.drwrPlace) ? IssueDrwrPlace : info.drwrPlace;
+                }
+            }
+
+            // 執票人遮罩戶名（API 8.0 SendEnquery）：不再以核取方塊作為是否查詢的開關 - 使用者的期望是
+            // 「點了執行查詢，執票人遮罩戶名欄位就該被帶出」，故這裡一律查詢，查詢用身分識別代碼仍可由上方
+            // 下拉選單（MaskedNameQueryPayeeNo）調整。
+            var enqueryBody = new ECheck.Models.API08.UserUnsignedData
+            {
+                payeeBkCod = ToBankInfoCode(PayeeBkCod),
+                payeeAcctInfo = PayeeAcctInfo.Trim().PadLeft(16, '0'),
+                payeeNo = MaskedNameQueryPayeeNo,
+                payeeIdNo = PayeeIdNo.Trim(),
+            };
+            var (enqueryResult, _, enqueryError) = await BankECheckService.SendEnqueryAsync(enqueryBody);
+            if (enqueryError != null)
+            {
+                summary.AppendLine($"執票人遮罩戶名查詢（API 8.0）失敗：{enqueryError}");
+            }
+            else if (enqueryResult != null)
+            {
+                summary.AppendLine($"執票人遮罩戶名查詢（API 8.0）：rCode={enqueryResult.rCode} {enqueryResult.rCodeDesc}，maskName={enqueryResult.maskName}，actpayeeBk={enqueryResult.actpayeeBk}");
+                if (enqueryResult.rCode == "0000" && !string.IsNullOrEmpty(enqueryResult.maskName))
+                {
+                    IssueMaskName = enqueryResult.maskName;
+                }
+            }
+
+            LookupSummary = summary.ToString().TrimEnd();
+        }
+        finally
+        {
+            IsLookingUp = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OnProofFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        try
+        {
+            using var stream = file.OpenReadStream(maxAllowedSize: 1 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            NewProofFileBase64 = Convert.ToBase64String(ms.ToArray());
+            NewProofFileLabel = $"已選擇檔案：{file.Name}（{ms.Length:N0} bytes）";
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            NewProofFileBase64 = null;
+            NewProofFileLabel = $"讀取檔案失敗：{ex.Message}";
+        }
+
+        StateHasChanged();
+    }
+
+    private void AddProof()
+    {
+        ProofStatusMessage = "";
+
+        if (string.IsNullOrWhiteSpace(NewProofName) || string.IsNullOrWhiteSpace(NewProofNumber) || NewProofDate is null)
+        {
+            ProofStatusMessage = "單據名稱、單據號碼與單據日期皆為必填。";
+            StateHasChanged();
+            return;
+        }
+
+        Proofs.Add(new ECheck.Models.API01.Proof
+        {
+            proofName = NewProofName.Trim(),
+            proofNumber = NewProofNumber.Trim(),
+            proofDate = NewProofDate.Value.ToString("yyyyMMdd"),
+            attachFile = NewProofFileBase64 ?? "",
+        });
+
+        NewProofName = "";
+        NewProofNumber = "";
+        NewProofDate = null;
+        NewProofFileBase64 = null;
+        NewProofFileLabel = null;
+
+        StateHasChanged();
+    }
+
+    private void RemoveProof(ECheck.Models.API01.Proof proof)
+    {
+        Proofs.Remove(proof);
+        StateHasChanged();
+    }
+
+    private async Task SendCheckAsyncHandler()
+    {
+        IsSendCheckError = false;
+        SendCheckStatusMessage = "";
+        SendCheckRawResponse = null;
+
+        if (string.IsNullOrEmpty(Pkcs7Base64))
+        {
+            IsSendCheckError = true;
+            SendCheckStatusMessage = "請先完成第一步的簽章。";
+            StateHasChanged();
+            return;
+        }
+        if (string.IsNullOrEmpty(IssuePayingPlace) || string.IsNullOrWhiteSpace(IssuePayingBkName) ||
+            string.IsNullOrWhiteSpace(IssuePayingBkTel) || string.IsNullOrWhiteSpace(IssueDrwr) ||
+            string.IsNullOrEmpty(IssueDrwrPlace) || string.IsNullOrWhiteSpace(IssueMaskName))
+        {
+            IsSendCheckError = true;
+            SendCheckStatusMessage = "請先完成第三步「支票詳細規格資料」的必填欄位（可先執行第二步查詢以自動帶入）。";
+            StateHasChanged();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(IssueCheckInfoClientIp) || string.IsNullOrWhiteSpace(IssueClientIp))
+        {
+            IsSendCheckError = true;
+            SendCheckStatusMessage = "操作端 IP 為必填。";
+            StateHasChanged();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(IssueComment))
+        {
+            IsSendCheckError = true;
+            SendCheckStatusMessage = "附言欄為必填（可填入 n/a）。";
+            StateHasChanged();
+            return;
+        }
+
+        IsSendingCheck = true;
+        StateHasChanged();
+
+        try
+        {
+            var checkInfo = new ECheck.Models.API01.CheckInfo
+            {
+                payeeOnly = PayeeOnly,
+                payingPlace = IssuePayingPlace!,
+                payingBkName = IssuePayingBkName.Trim(),
+                payingBkTel = IssuePayingBkTel.Trim(),
+                drwr = IssueDrwr.Trim(),
+                drwrPlace = IssueDrwrPlace!,
+                maskName = IssueMaskName.Trim(),
+                client_ip = IssueCheckInfoClientIp.Trim(),
+            };
+
+            var userUnsignedData = new ECheck.Models.API01.UserUnsignedData
+            {
+                checkInfo = checkInfo,
+                proofs = Proofs.Count > 0 ? Proofs : null,
+                comment = IssueComment.Trim(),
+                client_ip = IssueClientIp.Trim(),
+            };
+
+            var transData = new NIECheckCommon.Models.ECheckModelsG.TransData<ECheck.Models.API01.UserUnsignedData>
+            {
+                userSignedSignature = Pkcs7Base64,
+                userUnsignedData = userUnsignedData,
+            };
+
+            var (result, rawBody, error) = await BankECheckService.SendCheckAsync(transData);
+            SendCheckRawResponse = rawBody;
+
+            if (error != null)
+            {
+                IsSendCheckError = true;
+                SendCheckStatusMessage = $"簽發支票失敗：{error}";
+            }
+            else if (result != null)
+            {
+                IsSendCheckError = result.rCode != "0000";
+                SendCheckStatusMessage = $"rCode={result.rCode} {result.rCodeDesc}（對帳日期 {result.bizDate}，支票狀態 {result.checkStatus}）";
+            }
+            else
+            {
+                IsSendCheckError = true;
+                SendCheckStatusMessage = "簽發支票：未取得有效回應。";
+            }
+        }
+        finally
+        {
+            IsSendingCheck = false;
+            StateHasChanged();
+        }
+    }
+}

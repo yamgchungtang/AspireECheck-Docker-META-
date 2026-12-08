@@ -1,0 +1,246 @@
+@page "/user-management"
+
+@using ApiTestClientBlazor.Services
+@inject UserManagementService UserService
+
+<h2>使用者管理</h2>
+<p style="color:#666;">
+    對應 ApiTestClient (WPF) NIAdminV1Pane 的「使用者管理」窗格，呼叫 NIAdminV1 的
+    <code>api/Account/QueryUsers</code> / <code>AddUser</code> / <code>UpdateUser2</code> / <code>DeleteUser</code>。
+</p>
+
+<div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+    <label class="k-label k-form-label">分行別（前置比對）：</label>
+    @* BUGFIX: TelerikTextBox has no component parameter literally named "onkeydown" (it doesn't
+       capture unmatched attributes for native DOM events like a plain <input> would), so Blazor's
+       @onkeydown binding on the component itself threw "System.InvalidOperationException: Object of
+       type 'Telerik.Blazor.Components.TelerikTextBox' does not have a property matching the name
+       'onkeydown'" at render time - fatal to the whole SignalR circuit (the page disconnects).
+       keydown bubbles up from the TelerikTextBox's internal <input>, so wrap it in a plain native
+       element and attach the handler there instead. *@
+    <span @onkeydown="@OnFilterKeyDown">
+        <TelerikTextBox @bind-Value="@BranchFilter" Width="200px" />
+    </span>
+    <TelerikButton Icon="@SvgIcon.Search" ThemeColor="primary" OnClick="@SearchAsync">查詢</TelerikButton>
+    <TelerikButton Icon="@SvgIcon.Plus" ThemeColor="primary" OnClick="@NewUser">新增使用者</TelerikButton>
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <span style="margin-left:12px; color:@(IsError ? "#c00" : "#2a7a2a");">@StatusMessage</span>
+    }
+</div>
+
+<TelerikGrid Data="@Rows"
+             TItem="@InputUserDt"
+             OnRowClick="@OnRowClicked"
+             Sortable="true" Pageable="true" PageSize="15"
+             Height="420px">
+    <GridColumns>
+        <GridColumn Field="@nameof(InputUserDt.UserName)" Title="識別號" Width="140px" />
+        <GridColumn Field="@nameof(InputUserDt.Uname)" Title="姓名" Width="160px" />
+        <GridColumn Field="@nameof(InputUserDt.Branch)" Title="分行別" Width="110px" />
+        <GridColumn Field="@nameof(InputUserDt.Roles)" Title="角色" />
+        <GridColumn Field="@nameof(InputUserDt.Claims)" Title="Claims" />
+    </GridColumns>
+</TelerikGrid>
+
+<hr style="margin:20px 0;" />
+
+<h4>@(IsNew ? "新增使用者" : "編輯使用者")</h4>
+<table style="border-collapse:separate; width:600px;">
+    <tr>
+        <td style="width:140px; text-align:right; padding:4px;">使用者識別號：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@EditUserName" Enabled="@IsNew" Width="300px" MaxLength="25" /></td>
+    </tr>
+    <tr>
+        <td style="width:140px; text-align:right; padding:4px;">密碼：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@EditPassword" Password="true" Enabled="@IsNew" Width="300px" /></td>
+    </tr>
+    <tr>
+        <td style="width:140px; text-align:right; padding:4px;">姓名：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@EditDisplayName" Width="300px" /></td>
+    </tr>
+    <tr>
+        <td style="width:140px; text-align:right; padding:4px;">分行別：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@EditCompanyCode" Width="300px" /></td>
+    </tr>
+    <tr>
+        <td style="width:140px; text-align:right; padding:4px;">角色（roles）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@EditRoles" Width="300px" /></td>
+    </tr>
+    <tr>
+        <td style="width:140px; text-align:right; vertical-align:top; padding:4px;">Claims：</td>
+        <td style="padding:4px;"><TelerikTextArea @bind-Value="@EditClaims" Width="300px" Rows="3" /></td>
+    </tr>
+    <tr>
+        <td></td>
+        <td style="padding:4px;">
+            <TelerikButton Icon="@(IsNew ? SvgIcon.Plus : SvgIcon.Save)" ThemeColor="primary" OnClick="@SaveAsync">@(IsNew ? "新增" : "儲存")</TelerikButton>
+            <TelerikButton Icon="@SvgIcon.Trash" ThemeColor="error" Enabled="@(!IsNew)" OnClick="@DeleteAsync">刪除</TelerikButton>
+            <TelerikButton Icon="@SvgIcon.Cancel" OnClick="@NewUser">清空</TelerikButton>
+        </td>
+    </tr>
+</table>
+
+@code {
+    [CascadingParameter]
+    private DialogFactory? Dialogs { get; set; }
+
+    private List<InputUserDt> Rows { get; set; } = new();
+    private string BranchFilter { get; set; } = "";
+    private string StatusMessage { get; set; } = "";
+    private bool IsError { get; set; } = false;
+
+    private bool IsNew { get; set; } = true;
+    private string? _editingUserName;
+
+    private string EditUserName { get; set; } = "";
+    private string EditPassword { get; set; } = "";
+    private string EditDisplayName { get; set; } = "";
+    private string EditCompanyCode { get; set; } = "";
+    private string EditRoles { get; set; } = "";
+    private string EditClaims { get; set; } = "";
+
+    private bool _initialLoadDone;
+
+    // Moved from OnInitializedAsync: ProtectedSessionStorage's JS interop (used to attach the auth token)
+    // can race the circuit's own readiness when called from OnInitializedAsync, throwing a
+    // TaskCanceledException that leaves the auth header unset and surfaces as a spurious 401 TOKEN_INVALID.
+    // OnAfterRenderAsync(firstRender) only runs after the first render over an established circuit, so JS
+    // interop is safe there.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _initialLoadDone) return;
+        _initialLoadDone = true;
+        await SearchAsync();
+    }
+
+    private async Task OnFilterKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SearchAsync();
+        }
+    }
+
+    private async Task SearchAsync()
+    {
+        var result = await UserService.QueryUsersAsync(BranchFilter);
+
+        if (string.IsNullOrEmpty(result.ErrorCode) || result.ErrorCode == "0")
+        {
+            Rows = result.Rows?.ToList() ?? new List<InputUserDt>();
+            IsError = false;
+            StatusMessage = $"共 {Rows.Count} 筆";
+        }
+        else
+        {
+            Rows = new List<InputUserDt>();
+            IsError = true;
+            StatusMessage = result.Message ?? "查詢失敗";
+        }
+
+        StateHasChanged();
+    }
+
+    private void OnRowClicked(GridRowClickEventArgs args)
+    {
+        var user = args.Item as InputUserDt;
+        if (user == null) return;
+
+        _editingUserName = user.UserName;
+        EditUserName = user.UserName ?? "";
+        EditPassword = "";
+        EditDisplayName = user.Uname ?? "";
+        EditCompanyCode = user.Branch ?? "";
+        EditRoles = user.Roles ?? "";
+        EditClaims = user.Claims ?? "";
+        IsNew = false;
+        StateHasChanged();
+    }
+
+    private void NewUser()
+    {
+        _editingUserName = null;
+        EditUserName = "";
+        EditPassword = "";
+        EditDisplayName = "";
+        EditCompanyCode = "";
+        EditRoles = "";
+        EditClaims = "";
+        IsNew = true;
+        StateHasChanged();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (IsNew)
+        {
+            if (string.IsNullOrWhiteSpace(EditUserName) || string.IsNullOrWhiteSpace(EditPassword))
+            {
+                if (Dialogs != null) await Dialogs.AlertAsync("使用者識別號與密碼不得空白");
+                return;
+            }
+
+            var body = new InputUserDt
+            {
+                UserName = EditUserName,
+                Upass = EditPassword,
+                Uname = EditDisplayName,
+                Branch = EditCompanyCode,
+                Roles = EditRoles,
+                Claims = EditClaims,
+            };
+
+            var result = await UserService.AddUserAsync(body);
+
+            if (result.ErrorCode == "0")
+            {
+                NewUser();
+                await SearchAsync();
+            }
+            else if (Dialogs != null)
+            {
+                await Dialogs.AlertAsync(result.Message ?? "新增失敗");
+            }
+        }
+        else
+        {
+            if (_editingUserName == null) return;
+
+            var result = await UserService.UpdateUser2Async(_editingUserName, EditRoles, EditClaims);
+
+            if (result.ErrorCode == "0")
+            {
+                NewUser();
+                await SearchAsync();
+            }
+            else if (Dialogs != null)
+            {
+                await Dialogs.AlertAsync(result.Message ?? "更新失敗");
+            }
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_editingUserName == null) return;
+
+        if (Dialogs != null)
+        {
+            var confirmed = await Dialogs.ConfirmAsync($"確定要刪除使用者「{_editingUserName}」嗎？", "刪除確認");
+            if (!confirmed) return;
+        }
+
+        var result = await UserService.DeleteUserAsync(_editingUserName);
+
+        if (result.ErrorCode == "0")
+        {
+            NewUser();
+            await SearchAsync();
+        }
+        else if (Dialogs != null)
+        {
+            await Dialogs.AlertAsync(result.Message ?? "刪除失敗");
+        }
+    }
+}

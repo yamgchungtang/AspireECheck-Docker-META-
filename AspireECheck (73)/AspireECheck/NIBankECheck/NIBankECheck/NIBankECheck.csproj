@@ -1,0 +1,128 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsAspireSharedProject>true</IsAspireSharedProject>
+    <!-- 抑制 Telerik NuGet 來源認證警告 -->
+    <!-- 抑制 NU1608（套件版本超出相依限制）：Microsoft.VisualStudio.Web.CodeGeneration.Design 相依於
+         Microsoft.CodeAnalysis.CSharp.Features 5.0.0（要求 Microsoft.CodeAnalysis.Common 恰為 5.0.0），
+         但方案中其他套件將 Microsoft.CodeAnalysis.Common 解析到較新的 5.6.0；NuGet 本身已正常還原並建置成功
+         （此為警告而非錯誤），純粹是 Package Manager Console 的 EF Core Tools 指令碼將警告視為終止性錯誤
+         （$ErrorActionPreference 對其內部行為無效），導致 Add-Migration 被中止。抑制後 Add-Migration/
+         Update-Database 即可正常執行。 -->
+    <NoWarn>$(NoWarn);NU1900;NU1608</NoWarn>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IncludeOpenAPIAnalyzers>true</IncludeOpenAPIAnalyzers>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- 抑制 CA1416（平台相容性）警告。註：本專案已於 Spire.PDF -> twPDF 移植後改為跨平台
+         （TargetFramework 為 net10.0，非 net10.0-windows，已不含 Spire.PDF 這類僅限 Windows 的相依套件）；
+         保留此抑制是因為程式碼中仍有其他被 CA1416 標記的 API 呼叫（例如憑證存放區 X509Store 相關程式碼），
+         而非因為本應用程式本身僅限 Windows 執行。 -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\NIECheckCommon\NIECheckCommon\NIECheckCommon.csproj" />
+    <!-- Shared ERD/Swagger PDF generation services (split out of Services\ - see NIECheckCommon.Pdf.csproj
+         header comment for why this is a separate project rather than folded into NIECheckCommon). -->
+    <ProjectReference Include="..\..\NIECheckCommon.Pdf\NIECheckCommon.Pdf.csproj" />
+    <!-- twPDF: iText4-based, Linux-friendly replacement for Spire.PDF (see NIECheck.csproj for the sibling
+         reference this mirrors, and Common\Spire.pdf\DynamicStampService.cs for the ISpireService port). -->
+    <!-- Aliased: twPDF vendors its own copy of BouncyCastle source (compiled into twPDFV20241029.dll under
+         Org.BouncyCastle.*), which collides with the real BouncyCastle.Cryptography NuGet package pulled in
+         transitively via NIECheckCommon -> SSH.NET (NIECheckCommon.csproj references both SSH.NET and
+         BouncyCastle.Cryptography directly, and NIBankECheck already references NIECheckCommon above) — the
+         same collision NIECheck hit, for the same underlying reason. The alias lets code disambiguate with
+         `extern alias twPDF;` where needed. -->
+    <ProjectReference Include="..\..\twPDF\twPDFV20241029.csproj">
+      <!-- "global" keeps normal unqualified `using twSharp...` access working everywhere else;
+           "twPDF" is the extra alias used only where the BouncyCastle collision must be disambiguated. -->
+      <Aliases>global,twPDF</Aliases>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Common\MySetting - 複製.cs" />
+    <Compile Remove="Common\PermissionFilter_Test.cs" />
+    <!-- Dead code confirmed during the Spire->twPDF port scoping pass (see Common\Spire.pdf\DynamicStampService.cs
+         and Services\ErdGeneratorService.cs for the classes actually in use): SpirePDFHelper (in DynamicStamp.cs)
+         and the generic ErdGeneratorService<TInDbContext,TOutDbContext> (in ErdGeneratorServiceT2.cs) are both
+         unreferenced anywhere else in this project - no DI registration, no instantiation. Excluded rather than
+         ported, matching how the other dead files below were already handled. -->
+    <Compile Remove="Services\ErdGeneratorServiceT2.cs" />
+    <Compile Remove="Controllers\GenericFormCodesControllerOld.cs" />
+    <Compile Remove="Controllers\NiSealsController.cs" />
+    <Compile Remove="Controllers\ReportsController.cs" />
+    <Compile Remove="Controllers\ValuesController.cs" />
+    <Compile Remove="Controllers\WeatherForecastController.cs" />
+    <Compile Remove="Identity\Models\WebApiFirstBankV3Context.cs" />
+    <Compile Remove="WeatherForecast.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Remove="wwwroot\css\bankcredential.css" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FeelSharp" Version="1.3.0" />
+    <PackageReference Include="MicroElements.Swashbuckle.FluentValidation" Version="7.2.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.9" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.9" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.9" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.9" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.9" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.9" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.9">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="10.0.2" />
+    <!-- The NU1608/TypeLoadException below are the same root cause, not two separate problems:
+         Microsoft.VisualStudio.Web.CodeGeneration.Design 10.0.2 pins Microsoft.CodeAnalysis.CSharp.Features
+         to exactly 5.0.0, which in turn pins Microsoft.CodeAnalysis.Workspaces.Common to 5.0.0 - but
+         something else in this graph (most likely EF Core Tools 10.0.9's own Roslyn dependency, needed for
+         `dotnet ef migrations add`'s C# code generation) resolves Microsoft.CodeAnalysis.Common/CSharp up to
+         5.6.0. NuGet's "highest version wins" unification bumps Common/CSharp to 5.6.0 but leaves
+         Microsoft.CodeAnalysis.Workspaces itself stuck at 5.0.0 (NU1608 warns about exactly this), so at
+         runtime `dotnet ef migrations add` loads a 5.0.0 Workspaces assembly against 5.6.0 Common/CSharp
+         assemblies - binary-incompatible virtual/abstract member signatures across that split, hence
+         "Method 'ReduceExtensionMember' ... does not have an implementation" (a TypeLoadException, not a
+         benign warning). Forcing the whole Roslyn Workspaces family to the same 5.6.0 that Common/CSharp
+         already resolved to (matching the version named in the NU1608 warning text) realigns everything. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Features" Version="5.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="5.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.6.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="NLog" Version="6.1.3" />
+    <PackageReference Include="NLog.Web.AspNetCore" Version="6.1.3" />
+    <PackageReference Include="Quartz" Version="3.18.2" />
+    <PackageReference Include="Quartz.Extensions.Hosting" Version="3.18.2" />
+    <PackageReference Include="RoyT.TrueType" Version="0.2.0" />
+    <PackageReference Include="StackExchange.Redis" Version="3.0.11" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
+    <PackageReference Include="Swashbuckle.AspNetCore.Annotations" Version="10.2.3" />
+    <PackageReference Include="Swashbuckle.AspNetCore.Filters" Version="10.0.1" />
+	  <!--<PackageReference Include="Swashbuckle.AspNetCore.Filters" Version="10.0.1" />-->
+    <PackageReference Include="Swashbuckle.AspNetCore.Newtonsoft" Version="10.2.3" />
+    <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
+    <PackageReference Include="AutoMapper" Version="16.2.0" />
+    <!-- ✅ 強制升級有漏洞的間接相依套件 — 修正 GHSA-g4vj-cjjj-v7hg -->
+    <PackageReference Include="NuGet.Packaging" Version="7.6.0" />
+    <PackageReference Include="NuGet.Protocol" Version="7.6.0" />
+    <!-- ✅ 強制升級 OpenTelemetry 間接相依 — 修正 GHSA-g94r-2vxg-569j -->
+    <PackageReference Include="OpenTelemetry.Api" Version="1.16.0" />
+    <PackageReference Include="OpenTelemetry" Version="1.16.0" />
+    <PackageReference Include="Telerik.UI.for.Blazor">
+      <Version>14.0.0</Version>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="YTBUserInfo">
+      <HintPath>YTBUserInfo.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ProjectExtensions>
+    <VisualStudio>
+      <UserProperties appsettings_1json__JsonSchema="https://json.schemastore.org/avro-avsc.json" />
+    </VisualStudio>
+  </ProjectExtensions>
+</Project>

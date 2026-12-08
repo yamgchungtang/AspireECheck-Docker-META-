@@ -1,0 +1,342 @@
+﻿@page "/checkaccountApprove"
+@rendermode InteractiveServer
+@using BlazorAdminV3.Services
+@using NIECheckCommon.Models
+@using NIGateV3._1.OutputModels
+@using System.Text
+@using Telerik.Blazor
+@using Telerik.Blazor.Components
+@using Telerik.SvgIcons
+@inject CheckAccountInfoService AccountService
+@inject ILogger<CheckAccount> Logger
+@inject NavigationManager Navigation
+
+<PageTitle>支票帳戶管理</PageTitle>
+
+<!-- 添加錯誤邊界 -->
+<ErrorBoundary @ref="errorBoundary">
+    <ChildContent>
+        <div class="container-fluid py-4">
+            <!-- 頁面標題 -->
+            <div class="row mb-4">
+                <div class="col">
+                    <h2 class="d-flex align-items-center">
+                        <TelerikSvgIcon Icon="@SvgIcon.Folder" Size="@ThemeConstants.SvgIcon.Size.Large" Class="me-2" />
+                        支票帳戶管理核可
+                    </h2>
+                </div>
+            
+            </div>
+
+            <!-- 錯誤訊息 -->
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <strong>錯誤：</strong> @errorMessage
+                    <button type="button" class="btn-close" @onclick="@(() => errorMessage = null)"></button>
+                </div>
+            }
+                    
+         @*    <TelerikNotification @ref="@NotificationRef"></TelerikNotification> *@
+
+            <!-- Telerik Grid -->
+            <TelerikGrid Data="@GridData"
+                         Pageable="true"
+                         PageSize="20"
+                         Sortable="true"
+                         FilterMode="@GridFilterMode.FilterMenu"
+                         Resizable="true"
+                         Reorderable="true" 
+                         Groupable="true"
+                         SelectionMode="@GridSelectionMode.Single"
+                         @bind-SelectedItems="@SelectedItems"
+                         Height="600px"
+                         Class="custom-grid">
+                
+                <GridColumns>
+                    <!-- 帳號 -->
+                    <GridColumn Field="@nameof(Pending_Result_Model.message)"
+                                Title="帳號"
+                                Width="100px"
+                                Filterable="true"
+                                Editable="false">
+                        <Template>
+                            @{
+                                var account = context as Pending_Result_Model;
+                                <span class="badge bg-secondary">@account!.message</span>
+                            }
+                        </Template>
+                    </GridColumn>
+
+                    <!-- 增加數 -->
+                    <GridColumn Field="@nameof(Pending_Result_Model.Action)"
+                                Title="增加數"
+                                Width="100px"
+                                Filterable="true">
+                        <Template>
+                            @{
+                                var account = context as Pending_Result_Model;
+                                <span class="badge bg-info text-dark fs-6">@account!.Action</span>
+                            }
+                        </Template>
+                    </GridColumn>
+
+                    <!-- 創建時間 -->
+                    <GridColumn Field="@nameof(Pending_Result_Model.CreateTime)"
+                                Title="創建時間"
+                                Width="250px"
+                                Filterable="true">
+                    </GridColumn>
+
+                    <!-- 操作按鈕 -->
+                    <GridCommandColumn Width="400px" Title="操作" Locked="true">
+                        <Template>
+                            @{
+                                var account = context as Pending_Result_Model;
+                                <div class="btn-group btn-group-sm" role="group">
+                                   
+                                    <TelerikButton OnClick="@(() => ShowViewDialog(account!))"
+                                                   Icon="@SvgIcon.Eye"
+                                                   ThemeColor="@ThemeConstants.Button.ThemeColor.Info"
+                                                   Title="檢視詳細資訊">
+                                        核可
+                                    </TelerikButton>
+
+                                    <TelerikButton OnClick="@(() => ShowEditDialog(account!))"
+                                                   Icon="@SvgIcon.Crosstab"
+                                                   ThemeColor="@ThemeConstants.Button.ThemeColor.Warning"
+                                                   Title="編輯">
+                                        駁回
+                                    </TelerikButton>
+
+                                </div>
+                            }
+                        </Template>
+                    </GridCommandColumn>
+                </GridColumns>
+            </TelerikGrid>
+
+        </div>
+    </ChildContent>
+    <ErrorContent Context="exception">
+        <div class="alert alert-danger m-3">
+            <h4 class="alert-heading">
+                <TelerikSvgIcon Icon="@SvgIcon.ExclamationCircle" />
+                發生錯誤
+            </h4>
+            <p><strong>錯誤訊息：</strong> @exception.Message</p>
+            <hr>
+            <details>
+                <summary>詳細資訊</summary>
+                <pre class="small">@exception.ToString()</pre>
+            </details>
+            <button class="btn btn-primary mt-3" @onclick="RecoverFromError">
+                <TelerikSvgIcon Icon="@SvgIcon.Reorder" />
+                重新載入
+            </button>
+        </div>
+    </ErrorContent>
+</ErrorBoundary>
+
+<style>
+    .edit-dialog-container {
+        max-height: calc(85vh - 80px);
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+        .edit-dialog-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .edit-dialog-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .edit-dialog-container::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+            .edit-dialog-container::-webkit-scrollbar-thumb:hover {
+                background: #555;
+            }
+
+    .sticky-bottom-buttons {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        margin: 0 -1rem -1rem -1rem;
+    }
+
+    .k-window-content .d-flex.gap-2 {
+        gap: 0.5rem !important;
+    }
+</style>
+
+@code {
+    private ErrorBoundary? errorBoundary;
+
+    // Grid 資料
+    private List<Pending_Result_Model> GridData { get; set; } = new();
+    private IEnumerable<Pending_Result_Model> SelectedItems { get; set; } = Enumerable.Empty<Pending_Result_Model>();
+
+    // 搜尋欄位
+    private List<string> SearchableFields = new()
+    {
+        nameof(CheckAccountInfoDB.drwrAcctNo),
+        nameof(CheckAccountInfoDB.payeeBkCod),
+        nameof(CheckAccountInfoDB.checkNoPrefix)
+    };
+
+    // UI 狀態
+    private bool ShowAddMoreWindow { get; set; }
+    private bool ShowDeleteConfirm { get; set; }
+    private bool ShowViewWindow { get; set; }
+    private bool ShowEditWindow { get; set; }
+    private CheckAccountInfoDB? selectedAccount;
+    private CheckAccountInfoDB? editingAccount;
+    private int addCount = 10;
+    private string? errorMessage;
+    private string? editErrorMessage;
+    private bool isSavingEdit = false;
+    private bool showEditValidationErrors = false;
+    private bool showDebugInfo = false;
+    private string? lastEditError;
+
+    private TelerikNotification? NotificationRef;
+
+    // 台灣縣市列表
+    private List<CityData> TaiwanCities { get; set; } = new List<CityData>
+    {
+        new CityData { value = "63000", text = "臺北市" },
+        new CityData { value = "65000", text = "新北市" },
+        new CityData { value = "68000", text = "桃園市" },
+        new CityData { value = "66000", text = "臺中市" },
+        new CityData { value = "67000", text = "臺南市" },
+        new CityData { value = "64000", text = "高雄市" },
+        new CityData { value = "10017", text = "基隆市" },
+        new CityData { value = "10018", text = "新竹市" },
+        new CityData { value = "10020", text = "嘉義市" },
+        new CityData { value = "10004", text = "新竹縣" },
+        new CityData { value = "10005", text = "苗栗縣" },
+        new CityData { value = "10007", text = "彰化縣" },
+        new CityData { value = "10008", text = "南投縣" },
+        new CityData { value = "10009", text = "雲林縣" },
+        new CityData { value = "10010", text = "嘉義縣" },
+        new CityData { value = "10013", text = "屏東縣" },
+        new CityData { value = "10002", text = "宜蘭縣" },
+        new CityData { value = "10015", text = "花蓮縣" },
+        new CityData { value = "10014", text = "臺東縣" },
+        new CityData { value = "10016", text = "澎湖縣" },
+        new CityData { value = "09020", text = "金門縣" },
+        new CityData { value = "09007", text = "連江縣" }
+    };
+    public record AddCheckData(string code, int nCount);
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadData();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to initialize CheckAccount page");
+            errorMessage = $"初始化失敗: {ex.Message}";
+        }
+    }
+    Services.DateTimeRange dtRange = new Services.DateTimeRange(); // ✅ 初始化
+    private async Task LoadData()
+    {
+        try
+        {
+            // GridData.Clear();
+
+            Logger.LogInformation("Loading check account data");
+            var data = await AccountService.GetAddMoreByAccountCodePending(dtRange);
+
+            var rrr = data.StrList ?? new List<string>();
+
+            // ✅ 建立新 List，不用 Clear() + Add()
+            var newList = new List<Pending_Result_Model>();
+
+            foreach(string item in rrr)
+            {
+                // convert radix64 to normal
+                var bytes = Convert.FromBase64String(item);
+                var decodedString = Encoding.UTF8.GetString(bytes);
+                // convert radix64 to normal end
+                Pending_Result_Model pendModel = JsonConvert.DeserializeObject<Pending_Result_Model>(decodedString);
+
+                var userdata = JsonConvert.DeserializeObject<AddCheckData>(pendModel.json);
+
+                pendModel.message = userdata.code;
+                pendModel.Action = $"{userdata.nCount}";
+                pendModel.json = item;
+
+                newList.Add(pendModel);
+            }
+
+            // ✅ 賦值新參考，Telerik Grid 才能偵測到變化
+            GridData = newList;
+            StateHasChanged();
+
+            Logger.LogInformation("Loaded {Count} check accounts", GridData.Count);
+            errorMessage = null;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"載入資料失敗: {ex.Message}";
+            Logger.LogError(ex, "Error loading check account data");
+        }
+    }
+
+    private async Task RefreshData()
+    {
+        await LoadData();
+
+    }
+
+
+
+    private async Task ShowViewDialog(Pending_Result_Model account)
+    {
+       await AccountService.ApproveAddMoreByAccountCodePending(account.json);
+    }
+
+    private async Task ShowEditDialog(Pending_Result_Model account)
+    {
+        await AccountService.DiscardAddMoreByAccountCodePending(account.json);
+    }
+
+    private void CancelEdit()
+    {
+        ShowEditWindow = false;
+        editingAccount = null;
+    }
+
+    private void HandleInvalidEditSubmit()
+    {
+        showEditValidationErrors = true;
+        editErrorMessage = "請檢查表單中的必填欄位";
+        StateHasChanged();
+    }
+    protected override void OnParametersSet()
+    {
+        errorBoundary?.Recover();
+    }
+
+    private void RecoverFromError()
+    {
+        errorBoundary?.Recover();
+        Navigation.NavigateTo("/checkaccount", forceLoad: true);
+    }
+
+    // 本地的城市資料類別
+    private class CityData
+    {
+        public string value { get; set; } = "";
+        public string text { get; set; } = "";
+    }
+}

@@ -1,0 +1,202 @@
+2.包含以下功能
+(1)簽發支票：接收前台簽發訊息/新增簽發紀錄/回覆前台處理結果
+POST /api/OutGoing/SendCheck
+/api/OutGoing/SendCheck:
+    post:
+      tags:
+      - OutGoing
+      summary: API 1.0 發支票 (for網頁)bank -> center
+      description: endrserSignature field of transdata is null
+      parameters:
+      - name: flagType
+        in: query
+        description: true:重送交易 false:非重送交易 預設值為false
+        required: false
+        schema:
+          type: boolean
+          default: false
+      requestBody:
+        content:
+          application/json-patch+json:
+            schema:
+              $ref: "#/components/schemas/UnsignedDataPayload1_1TransData"
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnsignedDataPayload1_1TransData"
+          text/json:
+            schema:
+              $ref: "#/components/schemas/UnsignedDataPayload1_1TransData"
+          application/*+json:
+            schema:
+              $ref: "#/components/schemas/UnsignedDataPayload1_1TransData"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignedData6_1ResponseMsg"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Internal Server Error
+
+
+(2)存入支票：接收中台存入託收訊息/新增託收紀錄/回覆中台處理結果
+POST /ECHECK_API/V1/transfer/depAccount
+轉送交換中心訊息
+
+(3)背書轉讓：接收前台轉讓訊息/新增背書轉讓紀錄/回覆前台處理結果
+POST/api/InGoing//api/InGoing/EndorseCheck:
+    post:
+      tags:
+      - InGoing
+      summary: "API 1.0  背書轉讓, 提示銀行網頁的請求"
+      parameters:
+      - name: flagType
+        in: query
+        description: true:重送交易 false:非重送交易 預設值為false
+        required: false
+        schema:
+          type: boolean
+          default: false
+      requestBody:
+        content:
+          application/json-patch+json:
+            schema:
+              $ref: "#/components/schemas/UnsignedDataPayload1_2TransData"
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnsignedDataPayload1_2TransData"
+          text/json:
+            schema:
+              $ref: "#/components/schemas/UnsignedDataPayload1_2TransData"
+          application/*+json:
+            schema:
+              $ref: "#/components/schemas/UnsignedDataPayload1_2TransData"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignedDataResponseMsg"
+
+(4)改存作業：接收前台改存申請/註記後回覆前台處理結果
+wait for api finalized
+
+(5)提示設定：接收前台申請電子支票為自動提示或逐筆申請提示註記/回覆前台處理結果
+POST/api/InGoing/SetAutoPresent
+
+/api/InGoing/SetAutoPresent:
+    post:
+      tags:
+      - InGoing
+      summary: 設定指定收款人帳戶的自動提示狀態。
+      parameters:
+      - name: PayeeAccount
+        in: query
+        description: The identifier of the payee account for which to set the auto-present status.
+        required: false
+        schema:
+          type: string
+      - name: autoPresent
+        in: query
+        description: A value indicating whether auto-present should be enabled for the payee account. The default is true.
+        required: false
+        schema:
+          type: boolean
+          default: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result_Model"
+              example:
+                errorCode: "2"
+                message: 錯誤訊息
+
+
+
+(6)變更提示日申請：接收前台變更提示日申請/變更提示日並記錄/回覆前台處理結果
+/api/InGoing/SendPresentCheck?flagType=false
+/api/InGoing/SendPresentCheck:
+    post:
+      tags:
+      - InGoing
+      summary: API 5.0 發送變更提示日申請 sent to center
+      parameters:
+      - name: flagType
+        in: query
+        description: ""
+        required: false
+        schema:
+          type: boolean
+      requestBody:
+        description: ""
+        content:
+          application/json-patch+json:
+            schema:
+              $ref: "#/components/schemas/UnsignedDataPayload5_1"
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnsignedDataPayload5_1"
+          text/json:
+            schema:
+              $ref: "#/components/schemas/UnsignedDataPayload5_1"
+          application/*+json:
+            schema:
+              $ref: "#/components/schemas/UnsignedDataPayload5_1"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignedData5_1ResponseMsg"
+
+
+
+
+
+(7)退回：接收前台退回申請/註記該支票生命週期結束/回覆前台處理結果
+/ECHECK_API/V1/msg/msgECheck"
+轉送交換中心訊息
+
+(8)作廢：接收前台作廢申請/註記並回覆前台處理結果
+/ECHECK_API/V1/msg/msgECheck"
+轉送交換中心訊息
+
+(9)撤銷付款委託：接收前台申請/檢核支票是否逾提示期限/註記後回覆前台處理結果
+/ECHECK_API/V1/msg/msgECheck"
+轉送交換中心訊息
+
+(10)取消撤銷付款委託：接收前台申請/檢核支票是否有辦理撤銷付款委託/註記後回覆前台處理結果
+/ECHECK_API/V1/msg/msgECheck"
+轉送交換中心訊息
+
+(11)提出交換：接收中台轉票交所提供的當日應提出交換票據核對並回覆核對結果
+ECHECK_API/V1/msg/prsnClrgReq
+轉送交換中心訊息
+
+(12)提回票據：與簽發紀錄核對，並辦理後續扣款作業。
+/ECHECK_API/V1/msg/paidInfoReq
+轉送交換中心訊息
+
+
+(13)提回票據退票處理
+(14)託收之電子支票帳務、檔案、報表處理
+(15)票據查詢：查詢已簽發、提回及託收票據資料，另可接受本行現行提回票據集中作業系統及票據影像集中處理作業系統查詢。
+(16)臨櫃作業：執票人若非本行網銀客戶，相關電子支票業務需臨櫃申請，包括電子支票退回、作廢、退票重行提示、提示設定、變更提示日(或變更暫不提示)、票據查詢等。
+(17)本行支票：接收前台簽發本行支票資訊，及押標金之標案相關資訊/回覆前台處理結果。
+(20)作業管理監控:提供票據流程監控查詢功能、後台作業監控查詢功能、分行作業監控查詢功能。
+(21)安控管理：提供人員管理功能及人員管理報表(分行、中心)
+(22)整合現行行內使用單一入口網站(SSO、LDAP、OAuth2)與AD帳號管理機制。
+(23)各項交易API需有重送機制。
+(24)提供本案系統開關機通知功能。

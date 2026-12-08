@@ -1,0 +1,654 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DateTimeOffsetHelpers - 日期時間處理工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; 
+            line-height: 1.6; 
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            padding: 15px;
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            border-radius: 10px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        header { 
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); 
+            color: white; 
+            padding: 30px; 
+            text-align: center; 
+        }
+        header h1 { font-size: 2em; margin-bottom: 5px; }
+        .subtitle { opacity: 0.9; font-size: 1.1em; }
+        .meta { 
+            background: #f8f9fa; 
+            padding: 15px 30px; 
+            border-bottom: 3px solid #4facfe;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .meta-item { display: flex; gap: 8px; }
+        .meta-label { font-weight: bold; color: #0077be; }
+        .content { padding: 30px; }
+        h2 { 
+            color: #0077be; 
+            border-bottom: 2px solid #4facfe; 
+            padding-bottom: 8px; 
+            margin: 30px 0 15px 0; 
+        }
+        h3 { color: #00a8e8; margin: 20px 0 10px 0; font-size: 1.2em; }
+        .method { 
+            background: #e3f2fd; 
+            border-left: 4px solid #0077be; 
+            padding: 15px; 
+            margin: 15px 0; 
+            border-radius: 4px; 
+        }
+        .method:hover { box-shadow: 0 2px 8px rgba(0,119,190,0.2); }
+        .badge { 
+            display: inline-block; 
+            padding: 3px 8px; 
+            border-radius: 4px; 
+            font-size: 0.8em; 
+            margin-right: 5px; 
+            font-weight: 600;
+        }
+        .badge-static { background: #d1ecf1; color: #0c5460; }
+        .badge-try { background: #d4edda; color: #155724; }
+        .badge-extension { background: #fff3cd; color: #856404; }
+        code { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 2px 6px; 
+            border-radius: 3px; 
+            font-family: 'Consolas', monospace; 
+        }
+        pre { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 15px; 
+            border-radius: 5px; 
+            overflow-x: auto; 
+            margin: 10px 0; 
+            font-size: 0.9em;
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin: 15px 0; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        thead { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+        th, td { padding: 10px; text-align: left; }
+        td { border-bottom: 1px solid #e0e0e0; }
+        tbody tr:hover { background: #e3f2fd; }
+        .alert { 
+            padding: 12px 15px; 
+            border-radius: 5px; 
+            margin: 15px 0; 
+            border-left: 4px solid;
+        }
+        .alert-info { background: #d1ecf1; border-color: #17a2b8; color: #0c5460; }
+        .alert-success { background: #d4edda; border-color: #28a745; color: #155724; }
+        .alert-warning { background: #fff3cd; border-color: #ffc107; color: #856404; }
+        footer { 
+            background: #2d2d2d; 
+            color: white; 
+            text-align: center; 
+            padding: 20px; 
+            margin-top: 30px; 
+        }
+        .toc { 
+            background: #e3f2fd; 
+            border-radius: 6px; 
+            padding: 15px; 
+            margin-bottom: 20px; 
+            border: 2px solid #4facfe;
+        }
+        .toc ul { list-style: none; }
+        .toc li { padding: 5px 0; }
+        .toc a { color: #0077be; text-decoration: none; }
+        .toc a:hover { color: #00a8e8; text-decoration: underline; }
+        .class-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        .class-card h3 { color: white; margin-top: 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⏰ DateTimeOffsetHelpers</h1>
+            <p class="subtitle">日期時間處理工具集 - ISO格式、民國年、時區偏移</p>
+            <p style="margin-top: 8px; font-size: 0.9em;">NIECheckCommon v1.0 | .NET 9.0</p>
+        </header>
+
+        <div class="meta">
+            <div class="meta-item">
+                <span class="meta-label">命名空間:</span>
+                <code>NIECheckCommon.Common</code>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">類別數:</span>
+                <span>4 個靜態類別</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">方法總數:</span>
+                <span>14 個公開方法</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">文化設定:</span>
+                <code>InvariantCulture + TaiwanCalendar</code>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- TOC -->
+            <div class="toc">
+                <h3 style="color: #0077be; margin-top: 0;">📑 快速導航</h3>
+                <ul>
+                    <li><a href="#overview">📋 類別概述</a></li>
+                    <li><a href="#class1">⏰ DateTimeOffsetHelpers (ISO解析)</a></li>
+                    <li><a href="#class2">📅 DateHelpers (民國年)</a></li>
+                    <li><a href="#class3">🔧 DateExtensions (擴充方法)</a></li>
+                    <li><a href="#class4">🕐 DateTimeHelpers (時間窗口)</a></li>
+                    <li><a href="#examples">💡 完整範例</a></li>
+                </ul>
+            </div>
+
+            <!-- Overview -->
+            <h2 id="overview">📋 類別概述</h2>
+            <p>此文件包含 <strong>4 個靜態工具類別</strong>，提供完整的日期時間處理功能：</p>
+
+            <div class="class-card">
+                <h3>1️⃣ DateTimeOffsetHelpers</h3>
+                <p><strong>用途:</strong> ISO 格式解析、時區偏移處理、隔天判斷</p>
+                <p><strong>方法:</strong> TryParseIsoWithOffset, TryParseYyyyMMddAsOffset, IsNextDay (2個重載)</p>
+            </div>
+
+            <div class="class-card">
+                <h3>2️⃣ DateHelpers</h3>
+                <p><strong>用途:</strong> 西元年 ↔ 民國年格式轉換</p>
+                <p><strong>方法:</strong> TryFormatToMinguo, ToMinguoOrThrow</p>
+            </div>
+
+            <div class="class-card">
+                <h3>3️⃣ DateExtensions</h3>
+                <p><strong>用途:</strong> DateTime 擴充方法（民國年中文格式）</p>
+                <p><strong>方法:</strong> ToTaiwanDateString, ParseTaiwanDateString</p>
+            </div>
+
+            <div class="class-card">
+                <h3>4️⃣ DateTimeHelpers</h3>
+                <p><strong>用途:</strong> 帶時區時間解析、時間窗口判斷</p>
+                <p><strong>方法:</strong> TryParseSignedTime, ParseSignedTime, IsBetweenTimeWindow, IsBetween16_30And18_00</p>
+            </div>
+
+            <!-- Class 1: DateTimeOffsetHelpers -->
+            <h2 id="class1">⏰ DateTimeOffsetHelpers - ISO格式與時區</h2>
+
+            <div class="method">
+                <h3>TryParseIsoWithOffset(string, out DateTimeOffset)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-try">Try模式</span></p>
+                <pre>public static bool TryParseIsoWithOffset(string input, out DateTimeOffset result)</pre>
+                <p><strong>用途:</strong> 解析多種 ISO 日期時間格式（含時區偏移）</p>
+                
+                <h4>支援格式</h4>
+                <table>
+                    <thead><tr><th>格式</th><th>範例</th></tr></thead>
+                    <tbody>
+                        <tr><td>yyyy-MM-ddTHH:mm:sszzz</td><td>2024-07-02T10:20:30+08:00</td></tr>
+                        <tr><td>yyyy-MM-ddTHH:mm:ssZ</td><td>2024-07-02T10:20:30Z (UTC)</td></tr>
+                        <tr><td>yyyyMMdd</td><td>20240702</td></tr>
+                        <tr><td>"o" (Round-trip)</td><td>ISO 8601 完整格式</td></tr>
+                    </tbody>
+                </table>
+
+                <h4>範例</h4>
+                <pre>// ISO 8601 含時區
+if (DateTimeOffsetHelpers.TryParseIsoWithOffset("2024-07-02T10:20:30+08:00", out var dto))
+{
+    Console.WriteLine(dto); // 7/2/2024 10:20:30 AM +08:00
+}
+
+// UTC 格式
+DateTimeOffsetHelpers.TryParseIsoWithOffset("2024-07-02T10:20:30Z", out var utc);
+
+// yyyyMMdd
+DateTimeOffsetHelpers.TryParseIsoWithOffset("20240702", out var date);</pre>
+            </div>
+
+            <div class="method">
+                <h3>TryParseYyyyMMddAsOffset(string, DateTimeOffset, out DateTimeOffset)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-try">時區轉換</span></p>
+                <pre>public static bool TryParseYyyyMMddAsOffset(
+    string yyyyMMdd, 
+    DateTimeOffset referenceOffset, 
+    out DateTimeOffset result
+)</pre>
+                <p><strong>用途:</strong> 將 yyyyMMdd 轉為指定時區的 DateTimeOffset (時間 00:00:00)</p>
+                <pre>// 使用台北時區
+var taipei = new DateTimeOffset(2024, 1, 1, 12, 0, 0, TimeSpan.FromHours(8));
+if (DateTimeOffsetHelpers.TryParseYyyyMMddAsOffset("20240702", taipei, out var result))
+{
+    Console.WriteLine(result); // 7/2/2024 12:00:00 AM +08:00
+}</pre>
+            </div>
+
+            <div class="method">
+                <h3>IsNextDay(...) - 2個重載</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-try">隔天判斷</span></p>
+                
+                <h4>版本 1: 使用 DateTimeOffset</h4>
+                <pre>public static bool IsNextDay(
+    DateTimeOffset reference, 
+    string yyyyMMdd, 
+    out DateTimeOffset prsnClrgDate
+)</pre>
+                
+                <h4>版本 2: 使用字串（便利方法）</h4>
+                <pre>public static bool IsNextDay(
+    string msgTimeString, 
+    string yyyyMMdd, 
+    out DateTimeOffset msgTime, 
+    out DateTimeOffset prsnClrgDate
+)</pre>
+
+                <h4>範例</h4>
+                <pre>// 版本 1
+var today = new DateTimeOffset(2024, 7, 2, 10, 30, 0, TimeSpan.FromHours(8));
+if (DateTimeOffsetHelpers.IsNextDay(today, "20240703", out var tomorrow))
+{
+    Console.WriteLine("是隔天！");
+}
+
+// 版本 2 (便利方法)
+if (DateTimeOffsetHelpers.IsNextDay(
+    "2024-07-02T16:45:00+08:00", 
+    "20240703", 
+    out var msgTime, 
+    out var clearingDate))
+{
+    Console.WriteLine("清算日期正確（為隔天）✓");
+}</pre>
+            </div>
+
+            <!-- Class 2: DateHelpers -->
+            <h2 id="class2">📅 DateHelpers - 民國年轉換</h2>
+
+            <div class="method">
+                <h3>TryFormatToMinguo(string, out string)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-try">Try模式</span></p>
+                <pre>public static bool TryFormatToMinguo(string yyyyMMdd, out string formatted)</pre>
+                <p><strong>用途:</strong> 西元年 yyyyMMdd → 民國年 yyy/MM/dd</p>
+                <p><strong>公式:</strong> 民國年 = 西元年 - 1911</p>
+                
+                <h4>範例</h4>
+                <pre>// 正常轉換
+if (DateHelpers.TryFormatToMinguo("19510621", out var minguo))
+{
+    Console.WriteLine(minguo); // "040/06/21" (民國40年)
+}
+
+// 近期日期
+DateHelpers.TryFormatToMinguo("20250109", out var recent);
+// "114/01/09" (民國114年)
+
+// 民國元年
+DateHelpers.TryFormatToMinguo("19120101", out var first);
+// "001/01/01"</pre>
+            </div>
+
+            <div class="method">
+                <h3>ToMinguoOrThrow(string)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-extension">拋例外</span></p>
+                <pre>public static string ToMinguoOrThrow(string yyyyMMdd)</pre>
+                <p><strong>用途:</strong> 直接轉換，失敗時拋出 <code>FormatException</code></p>
+                
+                <h4>範例</h4>
+                <pre>try
+{
+    string minguo = DateHelpers.ToMinguoOrThrow("20250109");
+    Console.WriteLine(minguo); // "114/01/09"
+}
+catch (FormatException ex)
+{
+    Console.WriteLine(ex.Message);
+}</pre>
+            </div>
+
+            <!-- Class 3: DateExtensions -->
+            <h2 id="class3">🔧 DateExtensions - DateTime 擴充方法</h2>
+
+            <div class="method">
+                <h3>ToTaiwanDateString(this DateTime)</h3>
+                <p><span class="badge badge-extension">擴充方法</span> <span class="badge badge-static">靜態</span></p>
+                <pre>public static string ToTaiwanDateString(this DateTime date)</pre>
+                <p><strong>用途:</strong> DateTime → 民國年中文格式（「民國114年1月9日」）</p>
+                
+                <h4>範例</h4>
+                <pre>// 當前日期
+DateTime today = DateTime.Now;
+string taiwan = today.ToTaiwanDateString();
+// "民國114年1月9日" (假設今天是 2025/1/9)
+
+// 歷史日期
+DateTime birth = new DateTime(1990, 5, 15);
+string str = birth.ToTaiwanDateString();
+// "民國79年5月15日"</pre>
+            </div>
+
+            <div class="method">
+                <h3>ParseTaiwanDateString(string)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-try">解析</span></p>
+                <pre>public static DateTime ParseTaiwanDateString(string rocDateStr)</pre>
+                <p><strong>用途:</strong> 民國年格式字串 (yyy/MM/dd) → DateTime</p>
+                <p><strong>失敗處理:</strong> 回傳 <code>DateTime.MinValue</code>（不拋例外）</p>
+                
+                <h4>範例</h4>
+                <pre>// 正常解析
+DateTime date1 = DateExtensions.ParseTaiwanDateString("114/01/09");
+Console.WriteLine(date1); // 2025/1/9 12:00:00 AM
+
+// 錯誤處理
+DateTime invalid = DateExtensions.ParseTaiwanDateString("invalid");
+if (invalid == DateTime.MinValue)
+{
+    Console.WriteLine("解析失敗");
+}
+
+// 往返轉換
+string original = "114/01/09";
+DateTime parsed = DateExtensions.ParseTaiwanDateString(original);
+string converted = parsed.ToTaiwanDateString();
+// "民國114年1月9日"</pre>
+            </div>
+
+            <!-- Class 4: DateTimeHelpers -->
+            <h2 id="class4">🕐 DateTimeHelpers - 時間窗口判斷</h2>
+
+            <div class="method">
+                <h3>TryParseSignedTime(string?, out DateTimeOffset)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-try">Try模式</span></p>
+                <pre>public static bool TryParseSignedTime(string? timeString, out DateTimeOffset result)</pre>
+                <p><strong>特色:</strong> 支援 UTC 佔位符 "+UTChh:UTCmm" 自動替換為系統時區</p>
+                
+                <h4>範例</h4>
+                <pre>// 標準 ISO 8601
+DateTimeHelpers.TryParseSignedTime("2024-07-02T10:20:30+08:00", out var dto1);
+
+// UTC 時間
+DateTimeHelpers.TryParseSignedTime("2024-07-02T10:20:30Z", out var utc);
+
+// UTC 佔位符自動替換
+string template = "2024-07-02T10:20:30+UTChh:UTCmm";
+DateTimeHelpers.TryParseSignedTime(template, out var dto2);
+// 在台灣自動替換為 "2024-07-02T10:20:30+08:00"</pre>
+            </div>
+
+            <div class="method">
+                <h3>ParseSignedTime(string)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-extension">拋例外</span></p>
+                <pre>public static DateTimeOffset ParseSignedTime(string timeString)</pre>
+                <p><strong>用途:</strong> 直接解析，失敗時拋出 <code>FormatException</code></p>
+            </div>
+
+            <div class="method">
+                <h3>IsBetweenTimeWindow(DateTimeOffset, TimeSpan, TimeSpan, bool)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-try">時間窗口</span></p>
+                <pre>public static bool IsBetweenTimeWindow(
+    DateTimeOffset dateTime, 
+    TimeSpan start, 
+    TimeSpan end, 
+    bool toLocal = true
+)</pre>
+                <p><strong>用途:</strong> 判斷時刻是否在每日 [start, end] 時間段內</p>
+                <p><strong>特色:</strong> 支援跨午夜區間（例如 23:00 - 02:00）</p>
+                
+                <h4>範例</h4>
+                <pre>// 常態區間 (16:30 - 18:00)
+var dto1 = new DateTimeOffset(2024, 7, 2, 17, 0, 0, TimeSpan.FromHours(8));
+bool inWindow = DateTimeHelpers.IsBetweenTimeWindow(
+    dto1, 
+    new TimeSpan(16, 30, 0), 
+    new TimeSpan(18, 0, 0)
+);
+// True (17:00 在 16:30-18:00 之間)
+
+// 跨午夜區間 (23:00 - 02:00)
+var dto2 = new DateTimeOffset(2024, 7, 2, 1, 30, 0, TimeSpan.FromHours(8));
+bool inMidnight = DateTimeHelpers.IsBetweenTimeWindow(
+    dto2, 
+    new TimeSpan(23, 0, 0), 
+    new TimeSpan(2, 0, 0)
+);
+// True (01:30 在跨午夜窗口內)</pre>
+            </div>
+
+            <div class="method">
+                <h3>IsBetween16_30And18_00(DateTimeOffset, bool)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-try">便利方法</span></p>
+                <pre>public static bool IsBetween16_30And18_00(DateTimeOffset dateTime, bool toLocal = true)</pre>
+                <p><strong>用途:</strong> 判斷是否在每日 16:30 ~ 18:00 時段（金融交易時段）</p>
+                
+                <h4>範例</h4>
+                <pre>var dto = new DateTimeOffset(2024, 7, 2, 17, 0, 0, TimeSpan.FromHours(8));
+if (DateTimeHelpers.IsBetween16_30And18_00(dto))
+{
+    Console.WriteLine("在交易時段內"); // ✓
+}</pre>
+            </div>
+
+            <!-- Complete Examples -->
+            <h2 id="examples">💡 完整使用範例</h2>
+
+            <div class="method">
+                <h3>範例 1: 金融系統清算日期驗證</h3>
+                <pre>// 訊息時間: 2024-07-02 16:45:00 +08:00
+// 清算日期: 20240703 (隔天)
+string msgTime = "2024-07-02T16:45:00+08:00";
+string clearingDate = "20240703";
+
+if (DateTimeOffsetHelpers.IsNextDay(msgTime, clearingDate, 
+    out var parsedMsg, out var parsedClearing))
+{
+    Console.WriteLine($"訊息時間: {parsedMsg}");
+    Console.WriteLine($"清算日期: {parsedClearing}");
+    Console.WriteLine("清算日期正確 ✓");
+}
+else
+{
+    Console.WriteLine("清算日期錯誤 ✗");
+}</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 2: 民國年轉換鏈</h3>
+                <pre>// 西元年 → 民國年 → 中文
+string adDate = "20250109";
+
+// Step 1: 西元 → 民國 (yyy/MM/dd)
+if (DateHelpers.TryFormatToMinguo(adDate, out var minguo))
+{
+    Console.WriteLine(minguo); // "114/01/09"
+    
+    // Step 2: 民國 → DateTime
+    DateTime dt = DateExtensions.ParseTaiwanDateString(minguo);
+    
+    // Step 3: DateTime → 中文
+    string chinese = dt.ToTaiwanDateString();
+    Console.WriteLine(chinese); // "民國114年1月9日"
+}</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 3: 交易時段判斷</h3>
+                <pre>// 檢查當前時間是否在交易時段
+var now = DateTimeOffset.Now;
+
+if (DateTimeHelpers.IsBetween16_30And18_00(now))
+{
+    Console.WriteLine("目前在交易時段，可以執行交易");
+}
+else
+{
+    // 計算距離下次交易時段的時間
+    var today1630 = new DateTimeOffset(
+        now.Year, now.Month, now.Day, 
+        16, 30, 0, now.Offset
+    );
+    
+    if (now.TimeOfDay < new TimeSpan(16, 30, 0))
+    {
+        var timeUntil = today1630 - now;
+        Console.WriteLine($"距離交易時段還有 {timeUntil.TotalMinutes:F0} 分鐘");
+    }
+    else
+    {
+        var tomorrow1630 = today1630.AddDays(1);
+        var timeUntil = tomorrow1630 - now;
+        Console.WriteLine($"下次交易時段在 {timeUntil.TotalHours:F1} 小時後");
+    }
+}</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 4: UTC 佔位符處理</h3>
+                <pre>// API 回傳的時間模板
+string apiTemplate = "2024-07-02T10:20:30+UTChh:UTCmm";
+
+// 自動替換為系統時區
+if (DateTimeHelpers.TryParseSignedTime(apiTemplate, out var localTime))
+{
+    Console.WriteLine($"本地時間: {localTime}");
+    Console.WriteLine($"UTC 時間: {localTime.UtcDateTime}");
+    Console.WriteLine($"時區偏移: {localTime.Offset}");
+}
+
+// 輸出 (在台灣系統上):
+// 本地時間: 7/2/2024 10:20:30 AM +08:00
+// UTC 時間: 7/2/2024 2:20:30 AM
+// 時區偏移: 08:00:00</pre>
+            </div>
+
+            <!-- Quick Reference -->
+            <h2>📚 快速參考表</h2>
+            <table>
+                <thead>
+                    <tr><th>場景</th><th>使用類別/方法</th><th>輸入範例</th><th>輸出範例</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>ISO 時間解析</td>
+                        <td>DateTimeOffsetHelpers.TryParseIsoWithOffset</td>
+                        <td>"2024-07-02T10:20:30+08:00"</td>
+                        <td>DateTimeOffset</td>
+                    </tr>
+                    <tr>
+                        <td>西元→民國</td>
+                        <td>DateHelpers.TryFormatToMinguo</td>
+                        <td>"20250109"</td>
+                        <td>"114/01/09"</td>
+                    </tr>
+                    <tr>
+                        <td>DateTime→中文</td>
+                        <td>date.ToTaiwanDateString()</td>
+                        <td>DateTime(2025,1,9)</td>
+                        <td>"民國114年1月9日"</td>
+                    </tr>
+                    <tr>
+                        <td>民國→DateTime</td>
+                        <td>ParseTaiwanDateString</td>
+                        <td>"114/01/09"</td>
+                        <td>DateTime</td>
+                    </tr>
+                    <tr>
+                        <td>隔天判斷</td>
+                        <td>DateTimeOffsetHelpers.IsNextDay</td>
+                        <td>today, "20240703"</td>
+                        <td>true/false</td>
+                    </tr>
+                    <tr>
+                        <td>交易時段</td>
+                        <td>IsBetween16_30And18_00</td>
+                        <td>DateTimeOffset.Now</td>
+                        <td>true/false</td>
+                    </tr>
+                    <tr>
+                        <td>時間窗口</td>
+                        <td>IsBetweenTimeWindow</td>
+                        <td>dto, start, end</td>
+                        <td>true/false</td>
+                    </tr>
+                    <tr>
+                        <td>UTC佔位符</td>
+                        <td>TryParseSignedTime</td>
+                        <td>"...+UTChh:UTCmm"</td>
+                        <td>自動替換時區</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Best Practices -->
+            <h2>✅ 最佳實踐</h2>
+            <div class="alert alert-success">
+                <strong>DO ✅</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ 使用 Try 模式避免例外處理開銷</li>
+                    <li>✅ 統一使用 DateTimeOffset 處理時區</li>
+                    <li>✅ 金融系統使用 IsNextDay 驗證清算日期</li>
+                    <li>✅ 使用 TaiwanCalendar 確保民國年計算正確</li>
+                    <li>✅ 時間窗口判斷時先轉換為本機時區</li>
+                </ul>
+            </div>
+
+            <div class="alert alert-warning">
+                <strong>DON'T ⚠️</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>❌ 不要混用 DateTime 和 DateTimeOffset（易出錯）</li>
+                    <li>❌ 不要假設所有日期都有時區資訊</li>
+                    <li>❌ 不要在 SQL 查詢中使用這些擴充方法</li>
+                    <li>❌ 不要忽略跨午夜時間窗口的情況</li>
+                </ul>
+            </div>
+
+            <!-- Compatibility -->
+            <h2>🔧 技術規格</h2>
+            <table>
+                <thead>
+                    <tr><th>項目</th><th>規格</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><strong>目標框架</strong></td><td>.NET 9.0</td></tr>
+                    <tr><td><strong>C# 版本</strong></td><td>13.0</td></tr>
+                    <tr><td><strong>文化設定</strong></td><td>InvariantCulture</td></tr>
+                    <tr><td><strong>曆法</strong></td><td>TaiwanCalendar (民國年)</td></tr>
+                    <tr><td><strong>時區處理</strong></td><td>DateTimeOffset (完整時區支援)</td></tr>
+                    <tr><td><strong>執行緒安全</strong></td><td>✅ 所有靜態方法都是執行緒安全的</td></tr>
+                    <tr><td><strong>效能</strong></td><td>⭐⭐⭐⭐☆ (Try 模式避免例外)</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <footer>
+            <p><strong>⏰ NIECheckCommon.Common.DateTimeOffsetHelpers</strong></p>
+            <p>日期時間處理工具集 | .NET 9.0</p>
+            <p style="margin-top: 10px; opacity: 0.8;">文件產生時間: 2026-01-09 | 版本 1.0</p>
+            <p style="font-size: 0.9em; margin-top: 5px;">© NIECheckCommon - GitHub Copilot 自動生成</p>
+        </footer>
+    </div>
+</body>
+</html>

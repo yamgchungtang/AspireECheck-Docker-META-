@@ -1,0 +1,2655 @@
+﻿   Scaffold-DbContext [-Connection] <String> [-Provider] <String> [-OutputDir <String>] [-ContextDir <String>] [-Context <String>] [-Schemas <String[
+    ]>] [-Tables <String[]>] [-DataAnnotations] [-UseDatabaseNames] [-Force] [-NoOnConfiguring] [-Project <String>] [-StartupProject <String>] [-Names
+    pace <String>] [-ContextNamespace <String>] [-NoPluralize] [-Args <String>] [<CommonParameters>]
+
+    //////////////////////////////
+    const hasPDFViewer = window.navigator.pdfViewerEnabled;
+if (hasPDFViewer) {
+    // Browser supports inline PDF viewing
+    console.log("PDF viewer is available.");
+} else {
+    // PDF files will be handled by external software
+    console.log("PDF viewer not available; handled externally.");
+}
+
+
+////////////////////////////
+const pdfPlugin = navigator.plugins['Adobe Acrobat'];
+if (pdfPlugin) {
+    // Adobe Acrobat plugin is installed
+    console.log("Adobe Acrobat plugin detected.");
+} else {
+    // No Adobe Acrobat plugin found
+    console.log("Adobe Acrobat plugin not installed.");
+}
+////////////////////////////////////////////
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Newtonsoft.Json;
+
+public class Class
+{
+    // Assume some properties in your Class
+    public string Name { get; set; }
+    public int Age { get; set; }
+
+    // Method to save properties to a dictionary
+    public Dictionary<string, string> SavePropertiesToDictionary()
+    {
+        var propertyDictionary = new Dictionary<string, string>();
+
+        // Get all public instance properties of the Class
+        PropertyInfo[] properties = GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
+
+        foreach (var property in properties)
+        {
+            // Serialize the property value to a JSON string
+            string jsonValue = JsonConvert.SerializeObject(property.GetValue(this));
+
+            // Add to the dictionary
+            propertyDictionary[property.Name] = jsonValue;
+        }
+
+        return propertyDictionary;
+    }
+
+    // Method to get a Class instance from the dictionary
+    public static Class GetClassInstanceFromDictionary(Dictionary<string, string> propertyDictionary)
+    {
+        var instance = new Class();
+
+        foreach (var kvp in propertyDictionary)
+        {
+            PropertyInfo property = instance.GetType().GetProperty(kvp.Key);
+
+            if (property != null)
+            {
+                // Deserialize the JSON string to the property value
+                object value = JsonConvert.DeserializeObject(kvp.Value, property.PropertyType);
+                property.SetValue(instance, value);
+            }
+        }
+
+        return instance;
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        // Create an instance of Class
+        var myClass = new Class
+        {
+            Name = "John",
+            Age = 30
+        };
+
+        // Save properties to a dictionary
+        var propertyDict = myClass.SavePropertiesToDictionary();
+
+        // Print the dictionary (for demonstration)
+        foreach (var kvp in propertyDict)
+        {
+            Console.WriteLine($"{kvp.Key}: {kvp.Value}");
+        }
+
+        // Get a Class instance back from the dictionary
+        var restoredClass = Class.GetClassInstanceFromDictionary(propertyDict);
+
+        // Verify that the properties match
+        Console.WriteLine($"Restored Name: {restoredClass.Name}");
+        Console.WriteLine($"Restored Age: {restoredClass.Age}");
+    }
+}
+
+
+/////////////////////old seal database
+Data Source=192.168.1.126;Initial Catalog=BTSSBASE;User ID=sealuser;Password=REDACTED_CONFIGURE_LOCALLY;Connect Timeout=30;Encrypt=False;Trust Server Certificate=False;Application Intent=ReadWrite;Multi Subnet Failover=False
+
+
+/////////////////////////////////
+public async Task SignInAsync(User user)
+{
+    var sessionId = Guid.NewGuid().ToString();
+    // Add sessionId to user's claims
+    var claims = new List<Claim>
+    {
+        new Claim("SessionId", sessionId),
+        // other claims
+    };
+    var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+    await HttpContext.SignInAsync(new ClaimsPrincipal(claimsIdentity));
+
+    // Update session in database
+    var userSession = await _context.UserSessions.FindAsync(user.Id);
+    if (userSession == null)
+    {
+        userSession = new UserSession { UserId = user.Id };
+        _context.UserSessions.Add(userSession);
+    }
+    userSession.SessionId = sessionId;
+    userSession.LastActive = DateTime.UtcNow;
+    await _context.SaveChangesAsync();
+}
+////////////////////////
+public class SessionValidationMiddleware
+{
+    private readonly RequestDelegate _next;
+
+    public SessionValidationMiddleware(RequestDelegate next)
+    {
+        _next = next;
+    }
+
+    public async Task InvokeAsync(HttpContext context, ApplicationDbContext dbContext)
+    {
+        if (context.User.Identity.IsAuthenticated)
+        {
+            var userId = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var sessionId = context.User.FindFirst("SessionId")?.Value;
+
+            var userSession = await dbContext.UserSessions.FindAsync(userId);
+            if (userSession == null || userSession.SessionId != sessionId)
+            {
+                // Invalidate session
+                await context.SignOutAsync();
+                context.Response.Redirect("/Account/Login");
+                return;
+            }
+        }
+        await _next(context);
+    }
+}
+public void Configure(IApplicationBuilder app, IHostingEnvironment env)
+{
+    app.UseMiddleware<SessionValidationMiddleware>();
+    // other middlewares
+}
+/////////////////////////////////////////////
+Step 1: Enable Change Tracking in SQL Server
+-- Enable Change Tracking on the database
+ALTER DATABASE YourDatabase1 SET CHANGE_TRACKING = ON (CHANGE_RETENTION = 2 DAYS, AUTO_CLEANUP = ON);
+
+-- Enable Change Tracking on Table t1
+ALTER TABLE t1 ENABLE CHANGE_TRACKING WITH (TRACK_COLUMNS_UPDATED = ON);
+
+Step 2: Define Entity Models
+public class T1
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
+public class T2
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
+Step 3: Define Two DbContexts
+public class DbContext1 : DbContext
+{
+    public DbSet<T1> T1 { get; set; }
+
+    public DbContext1(DbContextOptions<DbContext1> options) : base(options) { }
+}
+
+public class DbContext2 : DbContext
+{
+    public DbSet<T2> T2 { get; set; }
+
+    public DbContext2(DbContextOptions<DbContext2> options) : base(options) { }
+}
+
+Step 4: Register DbContexts in Dependency Injection
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<DbContext1>(options =>
+    options.UseSqlServer("YourConnectionString1"));
+
+builder.Services.AddDbContext<DbContext2>(options =>
+    options.UseSqlServer("YourConnectionString2"));
+
+builder.Services.AddHostedService<SyncService>(); // Background sync service
+
+var app = builder.Build();
+app.Run();
+
+
+Step 5: Implement Synchronization Service
+public class SyncService : BackgroundService
+{
+    private readonly IServiceProvider _serviceProvider;
+    private int _lastSyncVersion = 0;
+
+    public SyncService(IServiceProvider serviceProvider)
+    {
+        _serviceProvider = serviceProvider;
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            using (var scope = _serviceProvider.CreateScope())
+            {
+                var db1 = scope.ServiceProvider.GetRequiredService<DbContext1>();
+                var db2 = scope.ServiceProvider.GetRequiredService<DbContext2>();
+
+                await SyncTablesAsync(db1, db2);
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken); // Adjust interval as needed
+        }
+    }
+
+    private async Task SyncTablesAsync(DbContext1 db1, DbContext2 db2)
+    {
+        using var command = db1.Database.GetDbConnection().CreateCommand();
+        command.CommandText = "SELECT CHANGE_TRACKING_CURRENT_VERSION()";
+        await db1.Database.OpenConnectionAsync();
+        var currentVersion = (int)(await command.ExecuteScalarAsync() ?? 0);
+        await db1.Database.CloseConnectionAsync();
+
+        if (_lastSyncVersion == 0)
+        {
+            _lastSyncVersion = currentVersion; // First time setup
+            return;
+        }
+
+        // Fetch changes from t1
+        var query = $@"
+            SELECT t.Id, t.Name, t.UpdatedAt
+            FROM t1 t
+            JOIN CHANGETABLE(CHANGES t1, @lastSyncVersion) AS CT ON t.Id = CT.Id";
+
+        using var syncCommand = db1.Database.GetDbConnection().CreateCommand();
+        syncCommand.CommandText = query;
+        syncCommand.Parameters.Add(new SqlParameter("@lastSyncVersion", _lastSyncVersion));
+
+        await db1.Database.OpenConnectionAsync();
+        using var reader = await syncCommand.ExecuteReaderAsync();
+
+        var changes = new List<T1>();
+
+        while (await reader.ReadAsync())
+        {
+            changes.Add(new T1
+            {
+                Id = reader.GetInt32(0),
+                Name = reader.GetString(1),
+                UpdatedAt = reader.GetDateTime(2)
+            });
+        }
+        await db1.Database.CloseConnectionAsync();
+
+        // Apply changes to t2
+        foreach (var change in changes)
+        {
+            var existing = await db2.T2.FindAsync(change.Id);
+            if (existing == null)
+            {
+                db2.T2.Add(new T2 { Id = change.Id, Name = change.Name, UpdatedAt = change.UpdatedAt });
+            }
+            else
+            {
+                existing.Name = change.Name;
+                existing.UpdatedAt = change.UpdatedAt;
+            }
+        }
+
+        await db2.SaveChangesAsync();
+        _lastSyncVersion = currentVersion; // Update last sync version
+    }
+}
+///////////////////////////////////////
+<dispatch id="form-001" delay="10000" auto="true" time-base="true" start="20050120103000" end="21000120113000">
+			<domain>
+				<suffix>dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</suffix>
+				<RDN>dc=Open</RDN>
+				<FDN>新票據</FDN>
+			</domain>
+			<rule>
+				<branch01>
+					<Qualifier>ERD_a9='0A0A0001'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=ExreCheck,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch01>
+				<branch02>
+					<Qualifier>ERD_a9='0A0A0002'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Manual1,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch02>
+				<branch03>
+					<Qualifier>ERD_a9='0A0A0003'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Item1,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch03>
+				<branch04>
+					<Qualifier>ERD_a9='0A0A0004'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Item1,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch04>
+				<branch05>
+					<Qualifier>ERD_a9='0A0A0005'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Manual1V,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch05>
+				<branch06>
+					<Qualifier>ERD_a9='0A0A0006'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Manual1V,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch06>
+				<branch07>
+					<Qualifier>ERD_a9='0A0A0007'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Dealing,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch07>
+				<branch08>
+					<Qualifier>ERD_a9='0A0A0008'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=ItemCheck,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch08>
+				<branch09>
+					<Qualifier>ERD_a9='0A0A0009'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Manual1V,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch09>
+				<branch10>
+					<Qualifier>ERD_a9='0A0A0010'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Manual1V,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch10>
+				<branch11>
+					<Qualifier>ERD_a9='0A0A0011'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Item1,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch11>
+				<branch12>
+					<Qualifier>ERD_a9='0A0A0012'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Item1,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch12>
+				<branch13>
+					<Qualifier>ERD_a9='0A0A0013'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Manual1V,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch13>
+				<branch14>
+					<Qualifier>ERD_a9='0A0A0014'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Manual1V,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch14>
+				<branch15>
+					<Qualifier>ERD_a9='0A0A0015'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Dealing,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch15>
+				<branch100>
+					<Qualifier>ERD_a9='0A0A0100'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Dealing,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch100>
+				<branch89>
+					<Qualifier>ERD_a9='0A0A0089'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Ck05V,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch89>
+				<branch99>
+					<Qualifier>ERD_a9='0A0A0099'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Ck05V,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch99>
+				<branch100>
+					<Qualifier></Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=ExManual1,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch100>
+			</rule>
+		</dispatch>
+
+        ////////////////////
+        status :  
+        00 : nothing
+        10  ; checkout, lock
+        01   : update vm_dn vm_sdn
+
+        dispacher: monitoring ldap, for 01 record, refer erd tablt and update vm_dn vm_sdn, final status:00
+
+       checkout: for each node(), look for records in ladp, lockit(status : 10 ), return erd_dn
+       chekin: update erd a9; 
+
+
+/////////////////.vue///////////////
+ <script setup>
+import { ref, reactive, defineProps, defineEmits } from "vue";
+import { useVuelidate } from "@vuelidate/core";
+import { required, maxLength } from "@vuelidate/validators";
+
+// Define props for model binding
+const props = defineProps({
+  modelValue: Object, // Parent component can pass a Black object
+});
+
+// Emit event for two-way binding
+const emit = defineEmits(["update:modelValue"]);
+
+// Reactive model
+const formData = reactive({ ...props.modelValue });
+
+// Validation rules
+const rules = {
+  accountno: { required, maxLength: maxLength(20) },
+  message: { maxLength: maxLength(200) },
+  status: { maxLength: maxLength(1) },
+  time1: { required, maxLength: maxLength(20) },
+  user1: { maxLength: maxLength(40) },
+  time2: { maxLength: maxLength(20) },
+  user2: { maxLength: maxLength(40) },
+};
+
+const v$ = useVuelidate(rules, formData);
+
+// Handle form submission
+const submitForm = () => {
+  v$.value.$touch();
+  if (!v$.value.$invalid) {
+    emit("update:modelValue", { ...formData }); // Emit updated data
+    alert("Form submitted successfully!");
+  }
+};
+</script>
+
+<template>
+  <div class="container">
+    <h2 class="title">Black List Entry</h2>
+
+    <form @submit.prevent="submitForm">
+      <div class="form-group">
+        <label>Account No</label>
+        <input v-model="formData.accountno" type="text" maxlength="20" />
+        <span v-if="v$.accountno.$error" class="error">Account No is required (max 20 characters)</span>
+      </div>
+
+      <div class="form-group">
+        <label>Message</label>
+        <textarea v-model="formData.message" maxlength="200"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Status</label>
+        <input v-model="formData.status" type="text" maxlength="1" />
+      </div>
+
+      <div class="form-group">
+        <label>Time 1</label>
+        <input v-model="formData.time1" type="text" maxlength="20" />
+        <span v-if="v$.time1.$error" class="error">Time1 is required (max 20 characters)</span>
+      </div>
+
+      <div class="form-group">
+        <label>User 1</label>
+        <input v-model="formData.user1" type="text" maxlength="40" />
+      </div>
+
+      <div class="form-group">
+        <label>Time 2</label>
+        <input v-model="formData.time2" type="text" maxlength="20" />
+      </div>
+
+      <div class="form-group">
+        <label>User 2</label>
+        <input v-model="formData.user2" type="text" maxlength="40" />
+      </div>
+
+      <button type="submit">Submit</button>
+    </form>
+  </div>
+</template>
+
+<style scoped>
+.container {
+  width: 400px;
+  margin: auto;
+  padding: 20px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #f9f9f9;
+}
+.title {
+  text-align: center;
+}
+.form-group {
+  margin-bottom: 10px;
+}
+input, textarea {
+  width: 100%;
+  padding: 5px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+}
+button {
+  width: 100%;
+  padding: 8px;
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+button:hover {
+  background: #0056b3;
+}
+.error {
+  color: red;
+  font-size: 12px;
+}
+</style>
+
+////////////////////////////////////////////////////////
+<template>
+  <div class="container">
+    <TelerikNotification ref="notificationRef" />
+
+    <TelerikCard class="form-card">
+      <TelerikCardHeader>
+        <h3>{{ isEditMode ? "Edit Bill Information" : "New Bill Information" }}</h3>
+      </TelerikCardHeader>
+
+      <TelerikCardBody>
+        <TelerikForm @submit="saveBillInfo">
+          <ValidationObserver ref="formObserver" v-slot="{ invalid }">
+            <ValidationProvider name="分行別" rules="required|max:3" v-slot="{ errors }">
+              <TelerikFormField label="分行別">
+                <TelerikTextBox v-model="billInfo.erdA3" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <ValidationProvider name="科目" rules="required|max:2" v-slot="{ errors }">
+              <TelerikFormField label="科目">
+                <TelerikTextBox v-model="billInfo.subjects" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <ValidationProvider name="帳號" rules="required|max:6" v-slot="{ errors }">
+              <TelerikFormField label="帳號">
+                <TelerikTextBox v-model="billInfo.account" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <ValidationProvider name="票號_起" rules="max:7" v-slot="{ errors }">
+              <TelerikFormField label="票號_起">
+                <TelerikTextBox v-model="billInfo.erdA1StartNum" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <ValidationProvider name="票號_訖" rules="max:7" v-slot="{ errors }">
+              <TelerikFormField label="票號_訖">
+                <TelerikTextBox v-model="billInfo.erdA1EndNum" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <TelerikFormField label="金額">
+              <TelerikTextBox v-model="billInfo.erdN1" />
+            </TelerikFormField>
+
+            <TelerikFormField label="核印或要項人員找票">
+              <TelerikDropDownList v-model="billInfo.checkMode" :data-items="checkModes" />
+            </TelerikFormField>
+
+            <TelerikFormField label="使用者 ID">
+              <TelerikTextBox v-model="billInfo.userID" />
+            </TelerikFormField>
+
+            <TelerikFormField label="退票理由單號">
+              <TelerikTextBox v-model="billInfo.erdA10" />
+            </TelerikFormField>
+
+            <TelerikFormField label="紮計序號">
+              <TelerikTextBox v-model="billInfo.erdA5" />
+            </TelerikFormField>
+
+            <TelerikFormField label="票據">
+              <TelerikDropDownList v-model="billInfo.ticketMode" :data-items="ticketModes" />
+            </TelerikFormField>
+
+            <TelerikFormField label="種類">
+              <TelerikDropDownList v-model="billInfo.ticketType" :data-items="ticketTypes" />
+            </TelerikFormField>
+
+            <TelerikFormField label="提回日期_起">
+              <TelerikDatePicker v-model="billInfo.erdA5StartDate" format="yyyy-MM-dd" />
+            </TelerikFormField>
+
+            <TelerikFormField label="提回日期_訖">
+              <TelerikDatePicker v-model="billInfo.erdA5EndDate" format="yyyy-MM-dd" />
+            </TelerikFormField>
+
+            <div class="button-group">
+              <TelerikButton :disabled="invalid" type="submit" theme-color="primary">Save</TelerikButton>
+              <TelerikButton @click="cancelForm" theme-color="secondary">Cancel</TelerikButton>
+            </div>
+          </ValidationObserver>
+        </TelerikForm>
+      </TelerikCardBody>
+    </TelerikCard>
+  </div>
+</template>
+
+<script>
+import axios from "axios";
+import { ref, reactive, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { ValidationObserver, ValidationProvider, extend } from "vee-validate";
+import { required, max } from "vee-validate/dist/rules";
+import {
+  TelerikNotification,
+  TelerikButton,
+  TelerikFormField,
+  TelerikTextBox,
+  TelerikForm,
+  TelerikCard,
+  TelerikCardHeader,
+  TelerikCardBody,
+  TelerikDropDownList,
+  TelerikDatePicker,
+} from "@progress/kendo-vue-inputs";
+
+// Extend validation rules
+extend("required", required);
+extend("max", max);
+
+export default {
+  components: {
+    ValidationObserver,
+    ValidationProvider,
+    TelerikNotification,
+    TelerikButton,
+    TelerikFormField,
+    TelerikTextBox,
+    TelerikForm,
+    TelerikCard,
+    TelerikCardHeader,
+    TelerikCardBody,
+    TelerikDropDownList,
+    TelerikDatePicker,
+  },
+  setup() {
+    const notificationRef
+<template>
+  <div class="container">
+    <TelerikNotification ref="notificationRef" />
+
+    <TelerikCard class="form-card">
+      <TelerikCardHeader>
+        <h3>{{ isEditMode ? "Edit Bill Information" : "New Bill Information" }}</h3>
+      </TelerikCardHeader>
+
+      <TelerikCardBody>
+        <TelerikForm @submit="saveBillInfo">
+          <ValidationObserver ref="formObserver" v-slot="{ invalid }">
+            <ValidationProvider name="分行別" rules="required|max:3" v-slot="{ errors }">
+              <TelerikFormField label="分行別">
+                <TelerikTextBox v-model="billInfo.erdA3" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <ValidationProvider name="科目" rules="required|max:2" v-slot="{ errors }">
+              <TelerikFormField label="科目">
+                <TelerikTextBox v-model="billInfo.subjects" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <ValidationProvider name="帳號" rules="required|max:6" v-slot="{ errors }">
+              <TelerikFormField label="帳號">
+                <TelerikTextBox v-model="billInfo.account" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <ValidationProvider name="票號_起" rules="max:7" v-slot="{ errors }">
+              <TelerikFormField label="票號_起">
+                <TelerikTextBox v-model="billInfo.erdA1StartNum" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <ValidationProvider name="票號_訖" rules="max:7" v-slot="{ errors }">
+              <TelerikFormField label="票號_訖">
+                <TelerikTextBox v-model="billInfo.erdA1EndNum" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <TelerikFormField label="金額">
+              <TelerikTextBox v-model="billInfo.erdN1" />
+            </TelerikFormField>
+
+            <TelerikFormField label="核印或要項人員找票">
+              <TelerikDropDownList v-model="billInfo.checkMode" :data-items="checkModes" />
+            </TelerikFormField>
+
+            <TelerikFormField label="使用者 ID">
+              <TelerikTextBox v-model="billInfo.userID" />
+            </TelerikFormField>
+
+            <TelerikFormField label="退票理由單號">
+              <TelerikTextBox v-model="billInfo.erdA10" />
+            </TelerikFormField>
+
+            <TelerikFormField label="紮計序號">
+              <TelerikTextBox v-model="billInfo.erdA5" />
+            </TelerikFormField>
+
+            <TelerikFormField label="票據">
+              <TelerikDropDownList v-model="billInfo.ticketMode" :data-items="ticketModes" />
+            </TelerikFormField>
+
+            <TelerikFormField label="種類">
+              <TelerikDropDownList v-model="billInfo.ticketType" :data-items="ticketTypes" />
+            </TelerikFormField>
+
+            <TelerikFormField label="提回日期_起">
+              <TelerikDatePicker v-model="billInfo.erdA5StartDate" format="yyyy-MM-dd" />
+            </TelerikFormField>
+
+            <TelerikFormField label="提回日期_訖">
+              <TelerikDatePicker v-model="billInfo.erdA5EndDate" format="yyyy-MM-dd" />
+            </TelerikFormField>
+
+            <div class="button-group">
+              <TelerikButton :disabled="invalid" type="submit" theme-color="primary">Save</TelerikButton>
+              <TelerikButton @click="cancelForm" theme-color="secondary">Cancel</TelerikButton>
+            </div>
+          </ValidationObserver>
+        </TelerikForm>
+      </TelerikCardBody>
+    </TelerikCard>
+  </div>
+</template>
+
+<script>
+import axios from "axios";
+import { ref, reactive, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { ValidationObserver, ValidationProvider, extend } from "vee-validate";
+import { required, max } from "vee-validate/dist/rules";
+import {
+  TelerikNotification,
+  TelerikButton,
+  TelerikFormField,
+  TelerikTextBox,
+  TelerikForm,
+  TelerikCard,
+  TelerikCardHeader,
+  TelerikCardBody,
+  TelerikDropDownList,
+  TelerikDatePicker,
+} from "@progress/kendo-vue-inputs";
+
+// Extend validation rules
+extend("required", required);
+extend("max", max);
+
+export default {
+  components: {
+    ValidationObserver,
+    ValidationProvider,
+    TelerikNotification,
+    TelerikButton,
+    TelerikFormField,
+    TelerikTextBox,
+    TelerikForm,
+    TelerikCard,
+    TelerikCardHeader,
+    TelerikCardBody,
+    TelerikDropDownList,
+    TelerikDatePicker,
+  },
+  setup() {
+    const notificationRef = ref(null);
+    const route = useRoute();
+    const router = useRouter();
+    const isEditMode = ref(false);
+    const billInfo = reactive({
+      id: null,
+      erdA3: "",
+      subjects: "",
+      account: "",
+      erdA1StartNum: "",
+      erdA1EndNum: "",
+      erdN1: "",
+      checkMode: "",
+      userID: "",
+      erdA10: "",
+      erdA5: "",
+      ticketMode: "",
+      ticketType: "",
+      erdA5StartDate: null,
+      erdA5EndDate: null,
+    });
+
+    const checkModes = ["無", "核印", "要項審查"];
+    const ticketModes = ["今日票據", "歷史票據"];
+    const ticketTypes = [
+      "所有票據",
+      "已兌付票據",
+      "分行待處理",
+      "已退票票據",
+      "場外退票票據",
+      "補場外退票票據",
+      "印鑑要項異常",
+      "重提付訖票據",
+    ];
+
+    // Fetch data if editing
+    onMounted(async () => {
+      const id = route.params.id;
+      if (id) {
+        isEditMode.value = true;
+        try {
+          const response = await axios.get(`/api/billinfo/${id}`);
+          Object.assign(billInfo, response.data);
+        } catch (error) {
+          console.error("Error fetching data:", error);
+        }
+      }
+    });
+
+    // Save data (Create or Update)
+    const saveBillInfo = async () => {
+      try {
+        if (isEditMode.value) {
+          await axios.put(`/api/billinfo/${billInfo.id}`, billInfo);
+        } else {
+          await axios.post("/api/billinfo", billInfo);
+        }
+        showNotification("Success!", "The record has been saved successfully.", "success");
+        router.push("/billinfo-list");
+      } catch (error) {
+        console.error("Error saving data:", error);
+        showNotification("Error", "Failed to save record.", "error");
+      }
+    };
+
+    // Cancel form and return to list
+    const cancelForm = () => {
+      router.push("/billinfo-list");
+    };
+
+    // Show notification
+    const showNotification = (title, message, type) => {
+      notificationRef.value.show({
+        title,
+        text: message,
+        themeColor: type,
+        closable: true,
+      });
+    };
+
+    return {
+      billInfo,
+      isEditMode,
+      saveBillInfo,
+      cancelForm,
+      notificationRef,
+      checkModes,
+      ticketModes,
+      ticketTypes,
+    };
+  },
+};
+</script>
+
+<style scoped>
+.container {
+  max-width: 600px;
+  margin: auto;
+  padding: 20px;
+}
+
+.error-message {
+  color: red;
+  font-size: 12px;
+}
+
+.button-group {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+</style>
+////////////////////////////
+<template>
+  <div class="container">
+    <TelerikNotification ref="notificationRef" />
+
+    <TelerikCard class="form-card">
+      <TelerikCardHeader>
+        <h3>{{ isEditMode ? "Edit Bill Information" : "New Bill Information" }}</h3>
+      </TelerikCardHeader>
+
+      <TelerikCardBody>
+        <TelerikForm @submit="saveBillInfo">
+          <ValidationObserver ref="formObserver" v-slot="{ invalid }">
+            <ValidationProvider name="分行別" rules="required|max:3" v-slot="{ errors }">
+              <TelerikFormField label="分行別">
+                <TelerikTextBox v-model="billInfo.erdA3" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <ValidationProvider name="科目" rules="required|max:2" v-slot="{ errors }">
+              <TelerikFormField label="科目">
+                <TelerikTextBox v-model="billInfo.subjects" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <ValidationProvider name="帳號" rules="required|max:6" v-slot="{ errors }">
+              <TelerikFormField label="帳號">
+                <TelerikTextBox v-model="billInfo.account" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <ValidationProvider name="票號_起" rules="max:7" v-slot="{ errors }">
+              <TelerikFormField label="票號_起">
+                <TelerikTextBox v-model="billInfo.erdA1StartNum" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <ValidationProvider name="票號_訖" rules="max:7" v-slot="{ errors }">
+              <TelerikFormField label="票號_訖">
+                <TelerikTextBox v-model="billInfo.erdA1EndNum" />
+                <span class="error-message">{{ errors[0] }}</span>
+              </TelerikFormField>
+            </ValidationProvider>
+
+            <TelerikFormField label="金額">
+              <TelerikTextBox v-model="billInfo.erdN1" />
+            </TelerikFormField>
+
+            <TelerikFormField label="核印或要項人員找票">
+              <TelerikDropDownList v-model="billInfo.checkMode" :data-items="checkModes" />
+            </TelerikFormField>
+
+            <TelerikFormField label="使用者 ID">
+              <TelerikTextBox v-model="billInfo.userID" />
+            </TelerikFormField>
+
+            <TelerikFormField label="退票理由單號">
+              <TelerikTextBox v-model="billInfo.erdA10" />
+            </TelerikFormField>
+
+            <TelerikFormField label="紮計序號">
+              <TelerikTextBox v-model="billInfo.erdA5" />
+            </TelerikFormField>
+
+            <TelerikFormField label="票據">
+              <TelerikDropDownList v-model="billInfo.ticketMode" :data-items="ticketModes" />
+            </TelerikFormField>
+
+            <TelerikFormField label="種類">
+              <TelerikDropDownList v-model="billInfo.ticketType" :data-items="ticketTypes" />
+            </TelerikFormField>
+
+            <TelerikFormField label="提回日期_起">
+              <TelerikDatePicker v-model="billInfo.erdA5StartDate" format="yyyy-MM-dd" />
+            </TelerikFormField>
+
+            <TelerikFormField label="提回日期_訖">
+              <TelerikDatePicker v-model="billInfo.erdA5EndDate" format="yyyy-MM-dd" />
+            </TelerikFormField>
+
+            <div class="button-group">
+              <TelerikButton :disabled="invalid" type="submit" theme-color="primary">Save</TelerikButton>
+              <TelerikButton @click="cancelForm" theme-color="secondary">Cancel</TelerikButton>
+            </div>
+          </ValidationObserver>
+        </TelerikForm>
+      </TelerikCardBody>
+    </TelerikCard>
+  </div>
+</template>
+
+<script>
+import axios from "axios";
+import { ref, reactive, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { ValidationObserver, ValidationProvider, extend } from "vee-validate";
+import { required, max } from "vee-validate/dist/rules";
+import {
+  TelerikNotification,
+  TelerikButton,
+  TelerikFormField,
+  TelerikTextBox,
+  TelerikForm,
+  TelerikCard,
+  TelerikCardHeader,
+  TelerikCardBody,
+  TelerikDropDownList,
+  TelerikDatePicker,
+} from "@progress/kendo-vue-inputs";
+
+// Extend validation rules
+extend("required", required);
+extend("max", max);
+
+export default {
+  components: {
+    ValidationObserver,
+    ValidationProvider,
+    TelerikNotification,
+    TelerikButton,
+    TelerikFormField,
+    TelerikTextBox,
+    TelerikForm,
+    TelerikCard,
+    TelerikCardHeader,
+    TelerikCardBody,
+    TelerikDropDownList,
+    TelerikDatePicker,
+  },
+  setup() {
+    const notificationRef = ref(null);
+    const route = useRoute();
+    const router = useRouter();
+    const isEditMode = ref(false);
+    const billInfo = reactive({
+      id: null,
+      erdA3: "",
+      subjects: "",
+      account: "",
+      erdA1StartNum: "",
+      erdA1EndNum: "",
+      erdN1: "",
+      checkMode: "",
+      userID: "",
+      erdA10: "",
+      erdA5: "",
+      ticketMode: "",
+      ticketType: "",
+      erdA5StartDate: null,
+      erdA5EndDate: null,
+    });
+
+    const checkModes = ["無", "核印", "要項審查"];
+    const ticketModes = ["今日票據", "歷史票據"];
+    const ticketTypes = [
+      "所有票據",
+      "已兌付票據",
+      "分行待處理",
+      "已退票票據",
+      "場外退票票據",
+      "補場外退票票據",
+      "印鑑要項異常",
+      "重提付訖票據",
+    ];
+
+    // Fetch data if editing
+    onMounted(async () => {
+      const id = route.params.id;
+      if (id) {
+        isEditMode.value = true;
+        try {
+          const response = await axios.get(`/api/billinfo/${id}`);
+          Object.assign(billInfo, response.data);
+        } catch (error) {
+          console.error("Error fetching data:", error);
+        }
+      }
+    });
+
+    // Save data (Create or Update)
+    const saveBillInfo = async () => {
+      try {
+        if (isEditMode.value) {
+          await axios.put(`/api/billinfo/${billInfo.id}`, billInfo);
+        } else {
+          await axios.post("/api/billinfo", billInfo);
+        }
+        showNotification("Success!", "The record has been saved successfully.", "success");
+        router.push("/billinfo-list");
+      } catch (error) {
+        console.error("Error saving data:", error);
+        showNotification("Error", "Failed to save record.", "error");
+      }
+    };
+
+    // Cancel form and return to list
+    const cancelForm = () => {
+      router.push("/billinfo-list");
+    };
+
+    // Show notification
+    const showNotification = (title, message, type) => {
+      notificationRef.value.show({
+        title,
+        text: message,
+        themeColor: type,
+        closable: true,
+      });
+    };
+
+    return {
+      billInfo,
+      isEditMode,
+      saveBillInfo,
+      cancelForm,
+      notificationRef,
+      checkModes,
+      ticketModes,
+      ticketTypes,
+    };
+  },
+};
+</script>
+
+<style scoped>
+.container {
+  max-width: 600px;
+  margin: auto;
+  padding: 20px;
+}
+
+.error-message {
+  color: red;
+  font-size: 12px;
+}
+
+.button-group {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+</style>
+/////////////////////////////////////////////////////////////////////////////
+@page "/billinfo-enquiry"
+@inject IBillInfoService BillInfoService
+@inject NavigationManager Navigation
+
+<TelerikNotification @ref="notificationRef" />
+
+<TelerikCard Class="form-card">
+    <TelerikCardHeader>
+        <h3>@(isEditMode ? "Edit Bill Information Enquiry" : "New Bill Information Enquiry")</h3>
+    </TelerikCardHeader>
+
+    <TelerikCardBody>
+        <TelerikForm Model="selectedBillInfo" OnValidSubmit="SaveBillInfo">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <TelerikFormField Label="分行別">
+                <TelerikTextBox @bind-Value="selectedBillInfo.ErdA3" MaxLength="3"/>
+                <ValidationMessage For="@(() => selectedBillInfo.ErdA3)" />
+            </TelerikFormField>
+
+            <TelerikFormField Label="科目">
+                <TelerikTextBox @bind-Value="selectedBillInfo.subjects" MaxLength="2"/>
+            </TelerikFormField>
+
+            <TelerikFormField Label="帳號">
+                <TelerikTextBox @bind-Value="selectedBillInfo.account" MaxLength="6"/>
+            </TelerikFormField>
+
+            <TelerikFormField Label="票號_起">
+                <TelerikTextBox @bind-Value="selectedBillInfo.ErdA1StartNum" MaxLength="7"/>
+            </TelerikFormField>
+
+            <TelerikFormField Label="票號_訖">
+                <TelerikTextBox @bind-Value="selectedBillInfo.ErdA1EndNum" MaxLength="7"/>
+            </TelerikFormField>
+
+            <TelerikFormField Label="金額">
+                <TelerikTextBox @bind-Value="selectedBillInfo.ErdN1"/>
+            </TelerikFormField>
+
+            <TelerikFormField Label="核印或要項人員找票">
+                <TelerikDropDownList @bind-Value="selectedBillInfo.checkMode" Data="@checkModes"/>
+            </TelerikFormField>
+
+            <TelerikFormField Label="使用者 ID">
+                <TelerikTextBox @bind-Value="selectedBillInfo.userID"/>
+            </TelerikFormField>
+
+            <TelerikFormField Label="退票理由單號">
+                <TelerikTextBox @bind-Value="selectedBillInfo.ErdA10"/>
+            </TelerikFormField>
+
+            <TelerikFormField Label="紮計序號">
+                <TelerikTextBox @bind-Value="selectedBillInfo.ErdA5"/>
+            </TelerikFormField>
+
+            <TelerikFormField Label="票據">
+                <TelerikDropDownList @bind-Value="selectedBillInfo.ticketMode" Data="@ticketModes"/>
+            </TelerikFormField>
+
+            <TelerikFormField Label="種類">
+                <TelerikDropDownList @bind-Value="selectedBillInfo.ticketType" Data="@ticketTypes"/>
+            </TelerikFormField>
+
+            <TelerikFormField Label="提回日期_起">
+                <TelerikDatePicker @bind-Value="selectedBillInfo.ErdA5StartDate" Format="yyyy-MM-dd"/>
+            </TelerikFormField>
+
+            <TelerikFormField Label="提回日期_訖">
+                <TelerikDatePicker @bind-Value="selectedBillInfo.ErdA5EndDate" Format="yyyy-MM-dd"/>
+            </TelerikFormField>
+
+            <div class="button-group">
+                <TelerikButton ButtonType="ButtonType.Submit" ThemeColor="Primary">Save</TelerikButton>
+                <TelerikButton OnClick="CancelForm" ButtonType="ButtonType.Button" ThemeColor="Secondary">Cancel</TelerikButton>
+            </div>
+        </TelerikForm>
+    </TelerikCardBody>
+</TelerikCard>
+
+@code {
+    private BillInfoEnquiryDTOin selectedBillInfo = new();
+    private bool isEditMode = false;
+    private TelerikNotification notificationRef;
+
+    private List<string> checkModes = new() { "無", "核印", "要項審查" };
+    private List<string> ticketModes = new() { "今日票據", "歷史票據" };
+    private List<string> ticketTypes = new() 
+    { 
+        "所有票據", "已兌付票據", "分行待處理", "已退票票據", 
+        "場外退票票據", "補場外退票票據", "印鑑要項異常", "重提付訖票據"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri).Query;
+        if (!string.IsNullOrEmpty(uri))
+        {
+            isEditMode = true;
+            selectedBillInfo = await BillInfoService.GetByIdAsync(int.Parse(uri.Substring(1)));
+        }
+    }
+
+    private async Task SaveBillInfo()
+    {
+        if (isEditMode)
+        {
+            await BillInfoService.UpdateAsync(selectedBillInfo);
+        }
+        else
+        {
+            await BillInfoService.CreateAsync(selectedBillInfo);
+        }
+
+        ShowNotification("Success!", "The record has been saved successfully.", "success");
+        Navigation.NavigateTo("/billinfo-list");
+    }
+
+    private void CancelForm()
+    {
+        Navigation.NavigateTo("/billinfo-list");
+    }
+
+    private void ShowNotification(string title, string message, string themeColor)
+    {
+        notificationRef.Show(new NotificationModel()
+        {
+            Title = title,
+            Text = message,
+            ThemeColor = themeColor,
+            Closable = true
+        });
+    }
+}
+///////////////////////////////
+PreJobSettingDTO 類別 - 前置作業設定數據傳輸物件 (DTO)
+
+類別簡介
+
+PreJobSettingDTO 是一個 數據傳輸物件 (DTO, Data Transfer Object)，用於 前置作業設定的資料傳達。此類別包含多個屬性，對應於 銀行系統的票據處理與作業設定，可用於 API 請求與回應，幫助管理 前置作業參數。
+
+屬性說明
+
+1. Largeamtaudit (大額金額(稽核抽查))
+
+說明：設定 大額金額的稽核抽查標準。
+
+資料格式：字串 (string)，最大長度 20 字元。
+
+範例值："50000" (稽核標準為 50,000 元以上)。
+
+2. Systemlogon (允許例外登入系統)
+
+說明：是否允許 例外登入系統。
+
+資料格式：字串 (string)，最大長度 20 字元。
+
+可選值：
+
+"1"：不允許例外登入
+
+"0"：允許例外登入
+
+3. Systemstop (分行當日退票作業終止時間 (hhmm))
+
+說明：設定 當日退票作業的截止時間 (格式為 小時分鐘, hhmm)。
+
+資料格式：字串 (string)，最大長度 20 字元。
+
+範例值："1730" (代表 17:30 為退票作業截止時間)。
+
+4. Brhrealdisplaytime (分行票據作業確認放行時間 (hhmm))
+
+說明：設定 票據作業確認放行時間 (格式為 小時分鐘, hhmm)。
+
+資料格式：字串 (string)，最大長度 20 字元。
+
+範例值："0930" (代表 09:30 開始確認放行)。
+
+...
+
+類別範例
+
+以下是一個 ``** 的 JSON 範例**，展示 API 輸入/輸出的可能內容：
+
+{
+    "Largeamtaudit": "50000",
+    "Systemlogon": "1",
+    "Systemstop": "1730",
+    "Brhrealdisplaytime": "0930",
+    "Branchdotime": "10",
+    "Ni349clock": "0",
+    "Dayenddisplaytime": "1900",
+    "Keyinorder": "4",
+    "Forcereject": "1",
+    "Forcereject1530": "1"
+}
+
+總結
+
+`` 主要用於 API 數據交換，用來 儲存和設定前置作業的參數。
+
+每個屬性對應一個 系統參數，影響 票據、退票、日終處理等作業。
+
+/////////////////////////////
+using System.Xml.Linq;
+using Telerik.Windows.Documents.Fixed.Model;
+using Telerik.Windows.Documents.Fixed.Model.Editing;
+using Telerik.Windows.Documents.Fixed.Model.Editing.Flow;
+using Telerik.Windows.Documents.Fixed.FormatProviders.Pdf;
+
+public void GeneratePdfFromXml(string xmlFilePath, string pdfOutputPath)
+{
+    // Load the XML file
+    var xmlDoc = XDocument.Load(xmlFilePath);
+
+    // Create a PDF document
+    RadFixedDocument document = new RadFixedDocument();
+
+    // Add a page
+    RadFixedPage page = document.Pages.AddPage();
+    page.Size = new Telerik.Windows.Documents.Media.Size(595, 842); // A4 size
+
+    // Create editor for drawing text
+    FixedContentEditor editor = new FixedContentEditor(page);
+    editor.Position.Translate(50, 50); // Set margin
+
+    // Example: Add a title
+    editor.DrawText("Generated PDF from XML");
+
+    editor.Position.Translate(0, 30); // move down
+
+    // Loop through XML and add content
+    foreach (var element in xmlDoc.Root.Elements())
+    {
+        string line = $"{element.Name.LocalName}: {element.Value}";
+        editor.DrawText(line);
+        editor.Position.Translate(0, 20); // line spacing
+    }
+
+    // Save to PDF
+    PdfFormatProvider provider = new PdfFormatProvider();
+    using (var output = File.Create(pdfOutputPath))
+    {
+        provider.Export(document, output);
+    }
+}
+//////////////////////////////////////////////using System;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using System.Collections.Generic;
+using Telerik.Windows.Documents.Fixed.Model;
+using Telerik.Windows.Documents.Fixed.Model.Editing;
+using Telerik.Windows.Documents.Fixed.FormatProviders.Pdf;
+
+public class XmlToPdfGenerator
+{
+    public void GeneratePdfFromXml(string xmlFilePath, string pdfOutputPath)
+    {
+        XDocument xmlDoc = XDocument.Load(xmlFilePath);
+
+        var members = xmlDoc.Descendants("member")
+            .Select(m => new
+            {
+                Name = m.Attribute("name")?.Value,
+                Summary = m.Element("summary")?.Value.Trim(),
+                Params = m.Elements("param")
+                    .Select(p => new { Name = p.Attribute("name")?.Value, Description = p.Value.Trim() })
+                    .ToList(),
+                Returns = m.Element("returns")?.Value.Trim(),
+                Remarks = m.Element("remarks")?.Value.Trim()
+            }).ToList();
+
+        // Group by parent namespace (simulate hierarchy)
+        var groupedMembers = members.GroupBy(m => GetParentNamespace(m.Name));
+
+        RadFixedDocument document = new RadFixedDocument();
+        PdfFormatProvider pdfProvider = new PdfFormatProvider();
+
+        foreach (var group in groupedMembers)
+        {
+            RadFixedPage page = document.Pages.AddPage();
+            FixedContentEditor editor = new FixedContentEditor(page);
+            editor.Position.Translate(50, 50);
+            editor.TextProperties.FontSize = 20;
+            editor.DrawText($"Namespace: {group.Key}");
+            editor.Position.Translate(0, 30);
+
+            foreach (var member in group)
+            {
+                editor.TextProperties.FontSize = 14;
+                editor.DrawText($"Member: {member.Name}");
+                editor.Position.Translate(0, 20);
+
+                if (!string.IsNullOrEmpty(member.Summary))
+                {
+                    editor.TextProperties.FontSize = 12;
+                    editor.DrawText($"Summary: {member.Summary}");
+                    editor.Position.Translate(0, 20);
+                }
+
+                foreach (var param in member.Params)
+                {
+                    editor.DrawText($"Param - {param.Name}: {param.Description}");
+                    editor.Position.Translate(0, 15);
+                }
+
+                if (!string.IsNullOrEmpty(member.Returns))
+                {
+                    editor.DrawText($"Returns: {member.Returns}");
+                    editor.Position.Translate(0, 15);
+                }
+
+                if (!string.IsNullOrEmpty(member.Remarks))
+                {
+                    editor.DrawText($"Remarks: {member.Remarks}");
+                    editor.Position.Translate(0, 20);
+                }
+
+                editor.Position.Translate(0, 30);
+            }
+        }
+
+        using (var output = File.Create(pdfOutputPath))
+        {
+            pdfProvider.Export(document, output);
+        }
+    }
+
+    private string GetParentNamespace(string memberName)
+    {
+        if (string.IsNullOrEmpty(memberName)) return "Unknown";
+
+        var parts = memberName.Split('.');
+        if (parts.Length > 1)
+        {
+            return string.Join('.', parts.Take(parts.Length - 1));
+        }
+        return memberName;
+    }
+}
+/////////////////////////////////////////////////////////////////////////////////
+using System;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using System.Collections.Generic;
+using Telerik.Windows.Documents.Fixed.Model;
+using Telerik.Windows.Documents.Fixed.Model.Editing;
+using Telerik.Windows.Documents.Fixed.FormatProviders.Pdf;
+
+namespace XmlToPdfGeneratorApp
+{
+    public class XmlToPdfGenerator
+    {
+        public void GeneratePdfFromXml(string xmlFilePath, string pdfOutputPath)
+        {
+            XDocument xmlDoc = XDocument.Load(xmlFilePath);
+
+            var members = xmlDoc.Descendants("member")
+                .Select(m => new
+                {
+                    Name = m.Attribute("name")?.Value,
+                    Summary = m.Element("summary")?.Value.Trim(),
+                    Params = m.Elements("param")
+                        .Select(p => new { Name = p.Attribute("name")?.Value, Description = p.Value.Trim() })
+                        .ToList(),
+                    Returns = m.Element("returns")?.Value.Trim(),
+                    Remarks = m.Element("remarks")?.Value.Trim()
+                }).ToList();
+
+            var groupedMembers = members.GroupBy(m => GetParentNamespace(m.Name));
+
+            RadFixedDocument document = new RadFixedDocument();
+            PdfFormatProvider pdfProvider = new PdfFormatProvider();
+
+            foreach (var group in groupedMembers)
+            {
+                RadFixedPage page = document.Pages.AddPage();
+                FixedContentEditor editor = new FixedContentEditor(page);
+                editor.Position.Translate(50, 50);
+                editor.TextProperties.FontSize = 20;
+                editor.DrawText($"Namespace: {group.Key}");
+                editor.Position.Translate(0, 30);
+
+                foreach (var member in group)
+                {
+                    editor.TextProperties.FontSize = 14;
+                    editor.DrawText($"Member: {member.Name}");
+                    editor.Position.Translate(0, 20);
+
+                    if (!string.IsNullOrEmpty(member.Summary))
+                    {
+                        editor.TextProperties.FontSize = 12;
+                        editor.DrawText($"Summary: {member.Summary}");
+                        editor.Position.Translate(0, 20);
+                    }
+
+                    foreach (var param in member.Params)
+                    {
+                        editor.DrawText($"Param - {param.Name}: {param.Description}");
+                        editor.Position.Translate(0, 15);
+                    }
+
+                    if (!string.IsNullOrEmpty(member.Returns))
+                    {
+                        editor.DrawText($"Returns: {member.Returns}");
+                        editor.Position.Translate(0, 15);
+                    }
+
+                    if (!string.IsNullOrEmpty(member.Remarks))
+                    {
+                        editor.DrawText($"Remarks: {member.Remarks}");
+                        editor.Position.Translate(0, 20);
+                    }
+
+                    editor.Position.Translate(0, 30);
+                }
+            }
+
+            using (var output = File.Create(pdfOutputPath))
+            {
+                pdfProvider.Export(document, output);
+            }
+        }
+
+        private string GetParentNamespace(string memberName)
+        {
+            if (string.IsNullOrEmpty(memberName)) return "Unknown";
+
+            var parts = memberName.Split('.');
+            if (parts.Length > 1)
+            {
+                return string.Join('.', parts.Take(parts.Length - 1));
+            }
+            return memberName;
+        }
+    }
+}
+/////////////////////////////////
+using System;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using System.Collections.Generic;
+using Telerik.Windows.Documents.Fixed.Model;
+using Telerik.Windows.Documents.Fixed.Model.Editing;
+using Telerik.Windows.Documents.Fixed.FormatProviders.Pdf;
+
+namespace XmlToPdfGeneratorApp
+{
+    public class XmlToPdfGenerator
+    {
+        public void GeneratePdfFromXml(string xmlFilePath, string pdfOutputPath)
+        {
+            XDocument xmlDoc = XDocument.Load(xmlFilePath);
+
+            var members = xmlDoc.Descendants("member")
+                .Select(m => new
+                {
+                    Name = m.Attribute("name")?.Value,
+                    Summary = m.Element("summary")?.Value.Trim(),
+                    Params = m.Elements("param")
+                        .Select(p => new { Name = p.Attribute("name")?.Value, Description = p.Value.Trim() })
+                        .ToList(),
+                    Returns = m.Element("returns")?.Value.Trim(),
+                    Remarks = m.Element("remarks")?.Value.Trim()
+                }).ToList();
+
+            var groupedMembers = members.GroupBy(m => GetParentNamespace(m.Name));
+
+            RadFixedDocument document = new RadFixedDocument();
+            PdfFormatProvider pdfProvider = new PdfFormatProvider();
+
+            // Add Table of Contents page
+            RadFixedPage tocPage = document.Pages.AddPage();
+            FixedContentEditor tocEditor = new FixedContentEditor(tocPage);
+            tocEditor.Position.Translate(50, 50);
+            tocEditor.TextProperties.FontSize = 22;
+            tocEditor.DrawText("Table of Contents");
+            tocEditor.Position.Translate(0, 30);
+            tocEditor.TextProperties.FontSize = 14;
+
+            var tocEntries = new List<(string Title, int PageIndex)>();
+
+            foreach (var group in groupedMembers)
+            {
+                int pageIndex = document.Pages.Count; // Get current page count before adding new page
+
+                // Add TOC entry
+                tocEditor.DrawText($"{group.Key} - Page {pageIndex}");
+                tocEditor.Position.Translate(0, 20);
+
+                RadFixedPage page = document.Pages.AddPage();
+                FixedContentEditor editor = new FixedContentEditor(page);
+                editor.Position.Translate(50, 50);
+                editor.TextProperties.FontSize = 20;
+                editor.DrawText($"Namespace: {group.Key}");
+                editor.Position.Translate(0, 30);
+
+                foreach (var member in group)
+                {
+                    editor.TextProperties.FontSize = 14;
+                    editor.DrawText($"Member: {member.Name}");
+                    editor.Position.Translate(0, 20);
+
+                    if (!string.IsNullOrEmpty(member.Summary))
+                    {
+                        editor.TextProperties.FontSize = 12;
+                        editor.DrawText($"Summary: {member.Summary}");
+                        editor.Position.Translate(0, 20);
+                    }
+
+                    foreach (var param in member.Params)
+                    {
+                        editor.DrawText($"Param - {param.Name}: {param.Description}");
+                        editor.Position.Translate(0, 15);
+                    }
+
+                    if (!string.IsNullOrEmpty(member.Returns))
+                    {
+                        editor.DrawText($"Returns: {member.Returns}");
+                        editor.Position.Translate(0, 15);
+                    }
+
+                    if (!string.IsNullOrEmpty(member.Remarks))
+                    {
+                        editor.DrawText($"Remarks: {member.Remarks}");
+                        editor.Position.Translate(0, 20);
+                    }
+
+                    editor.Position.Translate(0, 30);
+                }
+            }
+
+            using (var output = File.Create(pdfOutputPath))
+            {
+                pdfProvider.Export(document, output);
+            }
+        }
+
+        private string GetParentNamespace(string memberName)
+        {
+            if (string.IsNullOrEmpty(memberName)) return "Unknown";
+
+            var parts = memberName.Split('.');
+            if (parts.Length > 1)
+            {
+                return string.Join('.', parts.Take(parts.Length - 1));
+            }
+            return memberName;
+        }
+    }
+}
+////////////////////////////////////using System;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using System.Collections.Generic;
+using Telerik.Windows.Documents.Fixed.Model;
+using Telerik.Windows.Documents.Fixed.Model.Editing;
+using Telerik.Windows.Documents.Fixed.FormatProviders.Pdf;
+using Telerik.Windows.Documents.Fixed.Model.Navigation;
+
+namespace XmlToPdfGeneratorApp
+{
+    public class XmlToPdfGenerator
+    {
+        public void GeneratePdfFromXml(string xmlFilePath, string pdfOutputPath)
+        {
+            XDocument xmlDoc = XDocument.Load(xmlFilePath);
+
+            var members = xmlDoc.Descendants("member")
+                .Select(m => new
+                {
+                    Name = m.Attribute("name")?.Value,
+                    Summary = m.Element("summary")?.Value.Trim(),
+                    Params = m.Elements("param")
+                        .Select(p => new { Name = p.Attribute("name")?.Value, Description = p.Value.Trim() })
+                        .ToList(),
+                    Returns = m.Element("returns")?.Value.Trim(),
+                    Remarks = m.Element("remarks")?.Value.Trim()
+                }).ToList();
+
+            var groupedMembers = members.GroupBy(m => GetParentNamespace(m.Name));
+
+            RadFixedDocument document = new RadFixedDocument();
+            PdfFormatProvider pdfProvider = new PdfFormatProvider();
+
+            // Add Table of Contents page
+            RadFixedPage tocPage = document.Pages.AddPage();
+            FixedContentEditor tocEditor = new FixedContentEditor(tocPage);
+            tocEditor.Position.Translate(50, 50);
+            tocEditor.TextProperties.FontSize = 22;
+            tocEditor.DrawText("Table of Contents");
+            tocEditor.Position.Translate(0, 30);
+            tocEditor.TextProperties.FontSize = 14;
+
+            foreach (var group in groupedMembers)
+            {
+                int pageIndex = document.Pages.Count; // Next page index
+
+                // Add bookmark for this section
+                Bookmark bookmark = new Bookmark(group.Key);
+                document.Bookmarks.Add(bookmark);
+
+                // Add TOC entry with link to bookmark
+                tocEditor.DrawText(group.Key);
+                var destination = new LocalDestination() { Page = pageIndex };
+                var tocBookmark = new Bookmark(group.Key, destination);
+                document.Bookmarks.Add(tocBookmark);
+                tocEditor.Position.Translate(0, 20);
+
+                // Add namespace page
+                RadFixedPage page = document.Pages.AddPage();
+                FixedContentEditor editor = new FixedContentEditor(page);
+                editor.Position.Translate(50, 50);
+                editor.TextProperties.FontSize = 20;
+                editor.DrawText($"Namespace: {group.Key}");
+                editor.Position.Translate(0, 30);
+
+                foreach (var member in group)
+                {
+                    editor.TextProperties.FontSize = 14;
+                    editor.DrawText($"Member: {member.Name}");
+                    editor.Position.Translate(0, 20);
+
+                    if (!string.IsNullOrEmpty(member.Summary))
+                    {
+                        editor.TextProperties.FontSize = 12;
+                        editor.DrawText($"Summary: {member.Summary}");
+                        editor.Position.Translate(0, 20);
+                    }
+
+                    foreach (var param in member.Params)
+                    {
+                        editor.DrawText($"Param - {param.Name}: {param.Description}");
+                        editor.Position.Translate(0, 15);
+                    }
+
+                    if (!string.IsNullOrEmpty(member.Returns))
+                    {
+                        editor.DrawText($"Returns: {member.Returns}");
+                        editor.Position.Translate(0, 15);
+                    }
+
+                    if (!string.IsNullOrEmpty(member.Remarks))
+                    {
+                        editor.DrawText($"Remarks: {member.Remarks}");
+                        editor.Position.Translate(0, 20);
+                    }
+
+                    editor.Position.Translate(0, 30);
+                }
+            }
+
+            using (var output = File.Create(pdfOutputPath))
+            {
+                pdfProvider.Export(document, output);
+            }
+        }
+
+        private string GetParentNamespace(string memberName)
+        {
+            if (string.IsNullOrEmpty(memberName)) return "Unknown";
+
+            var parts = memberName.Split('.');
+            if (parts.Length > 1)
+            {
+                return string.Join('.', parts.Take(parts.Length - 1));
+            }
+            return memberName;
+        }
+    }
+}
+///////////////////using System;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using System.Collections.Generic;
+using iTextSharp.text;
+using iTextSharp.text.pdf;
+
+namespace XmlToPdfGeneratorApp
+{
+    public class XmlToPdfGenerator
+    {
+        public void GeneratePdfFromXml(string xmlFilePath, string pdfOutputPath)
+        {
+            XDocument xmlDoc = XDocument.Load(xmlFilePath);
+
+            var members = xmlDoc.Descendants("member")
+                .Select(m => new
+                {
+                    Name = m.Attribute("name")?.Value,
+                    Summary = m.Element("summary")?.Value.Trim(),
+                    Params = m.Elements("param")
+                        .Select(p => new { Name = p.Attribute("name")?.Value, Description = p.Value.Trim() })
+                        .ToList(),
+                    Returns = m.Element("returns")?.Value.Trim(),
+                    Remarks = m.Element("remarks")?.Value.Trim()
+                }).ToList();
+
+            var groupedMembers = members.GroupBy(m => GetParentNamespace(m.Name));
+
+            using (FileStream fs = new FileStream(pdfOutputPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                Document document = new Document(PageSize.A4);
+                PdfWriter writer = PdfWriter.GetInstance(document, fs);
+                document.Open();
+
+                BaseFont baseFont = BaseFont.CreateFont("c:\\windows\\fonts\\msjh.ttc,0", BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+                Font headerFont = new Font(baseFont, 18, Font.BOLD);
+                Font subHeaderFont = new Font(baseFont, 14, Font.BOLD);
+                Font bodyFont = new Font(baseFont, 12, Font.NORMAL);
+
+                document.Add(new Paragraph("Table of Contents", headerFont));
+                document.Add(Chunk.NEWLINE);
+
+                var tocList = new List<(string Title, PdfDestination Destination)>();
+                PdfContentByte cb = writer.DirectContent;
+
+                foreach (var group in groupedMembers)
+                {
+                    document.NewPage();
+
+                    // Add bookmark
+                    PdfDestination dest = new PdfDestination(PdfDestination.FITH);
+                    PdfOutline outline = new PdfOutline(writer.DirectContent.RootOutline, dest, group.Key);
+
+                    Paragraph nsHeader = new Paragraph($"Namespace: {group.Key}", headerFont);
+                    document.Add(nsHeader);
+                    document.Add(Chunk.NEWLINE);
+
+                    foreach (var member in group)
+                    {
+                        document.Add(new Paragraph($"Member: {member.Name}", subHeaderFont));
+                        document.Add(new Paragraph($"Summary: {member.Summary}", bodyFont));
+
+                        foreach (var param in member.Params)
+                        {
+                            document.Add(new Paragraph($"Param - {param.Name}: {param.Description}", bodyFont));
+                        }
+
+                        if (!string.IsNullOrEmpty(member.Returns))
+                        {
+                            document.Add(new Paragraph($"Returns: {member.Returns}", bodyFont));
+                        }
+
+                        if (!string.IsNullOrEmpty(member.Remarks))
+                        {
+                            document.Add(new Paragraph($"Remarks: {member.Remarks}", bodyFont));
+                        }
+
+                        document.Add(Chunk.NEWLINE);
+                    }
+
+                    tocList.Add((group.Key, dest));
+                }
+
+                document.Close();
+            }
+        }
+
+        private string GetParentNamespace(string memberName)
+        {
+            if (string.IsNullOrEmpty(memberName)) return "Unknown";
+
+            var parts = memberName.Split('.');
+            if (parts.Length > 1)
+            {
+                return string.Join('.', parts.Take(parts.Length - 1));
+            }
+            return memberName;
+        }
+    }
+}
+///////////////////using System;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using System.Collections.Generic;
+using iTextSharp.text;
+using iTextSharp.text.pdf;
+
+namespace XmlToPdfGeneratorApp
+{
+    public class XmlToPdfGenerator
+    {
+        public void GeneratePdfFromXml(string xmlFilePath, string pdfOutputPath)
+        {
+            XDocument xmlDoc = XDocument.Load(xmlFilePath);
+
+            var members = xmlDoc.Descendants("member")
+                .Select(m => new
+                {
+                    Name = m.Attribute("name")?.Value,
+                    Summary = m.Element("summary")?.Value.Trim(),
+                    Params = m.Elements("param")
+                        .Select(p => new { Name = p.Attribute("name")?.Value, Description = p.Value.Trim() })
+                        .ToList(),
+                    Returns = m.Element("returns")?.Value.Trim(),
+                    Remarks = m.Element("remarks")?.Value.Trim()
+                }).ToList();
+
+            var groupedMembers = members.GroupBy(m => GetParentNamespace(m.Name));
+
+            using (FileStream fs = new FileStream(pdfOutputPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                Document document = new Document(PageSize.A4);
+                PdfWriter writer = PdfWriter.GetInstance(document, fs);
+                document.Open();
+
+                BaseFont baseFont = BaseFont.CreateFont("c:\\windows\\fonts\\msjh.ttc,0", BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+                Font headerFont = new Font(baseFont, 18, Font.BOLD);
+                Font subHeaderFont = new Font(baseFont, 14, Font.BOLD);
+                Font bodyFont = new Font(baseFont, 12, Font.NORMAL);
+
+                document.Add(new Paragraph("Table of Contents", headerFont));
+                document.Add(Chunk.NEWLINE);
+
+                var tocList = new List<(string Title, PdfDestination Destination)>();
+                PdfContentByte cb = writer.DirectContent;
+
+                foreach (var group in groupedMembers)
+                {
+                    document.NewPage();
+
+                    // Add bookmark
+                    PdfDestination dest = new PdfDestination(PdfDestination.FITH);
+                    PdfOutline outline = new PdfOutline(writer.DirectContent.RootOutline, dest, group.Key);
+
+                    Paragraph nsHeader = new Paragraph($"Namespace: {group.Key}", headerFont);
+                    document.Add(nsHeader);
+                    document.Add(Chunk.NEWLINE);
+
+                    foreach (var member in group)
+                    {
+                        document.Add(new Paragraph($"Member: {member.Name}", subHeaderFont));
+                        document.Add(new Paragraph($"Summary: {member.Summary}", bodyFont));
+
+                        foreach (var param in member.Params)
+                        {
+                            document.Add(new Paragraph($"Param - {param.Name}: {param.Description}", bodyFont));
+                        }
+
+                        if (!string.IsNullOrEmpty(member.Returns))
+                        {
+                            document.Add(new Paragraph($"Returns: {member.Returns}", bodyFont));
+                        }
+
+                        if (!string.IsNullOrEmpty(member.Remarks))
+                        {
+                            document.Add(new Paragraph($"Remarks: {member.Remarks}", bodyFont));
+                        }
+
+                        document.Add(Chunk.NEWLINE);
+                    }
+
+                    tocList.Add((group.Key, dest));
+                }
+
+                document.Close();
+            }
+        }
+
+        private string GetParentNamespace(string memberName)
+        {
+            if (string.IsNullOrEmpty(memberName)) return "Unknown";
+
+            var parts = memberName.Split('.');
+            if (parts.Length > 1)
+            {
+                return string.Join('.', parts.Take(parts.Length - 1));
+            }
+            return memberName;
+        }
+    }
+}
+////////////////////////////using System;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using System.Collections.Generic;
+using iTextSharp.text;
+using iTextSharp.text.pdf;
+
+namespace XmlToPdfGeneratorApp
+{
+    public class XmlToPdfGenerator
+    {
+        public void GeneratePdfFromXml(string xmlFilePath, string pdfOutputPath)
+        {
+            XDocument xmlDoc = XDocument.Load(xmlFilePath);
+
+            var members = xmlDoc.Descendants("member")
+                .Select(m => new
+                {
+                    Name = m.Attribute("name")?.Value,
+                    Summary = m.Element("summary")?.Value.Trim(),
+                    Params = m.Elements("param")
+                        .Select(p => new { Name = p.Attribute("name")?.Value, Description = p.Value.Trim() })
+                        .ToList(),
+                    Returns = m.Element("returns")?.Value.Trim(),
+                    Remarks = m.Element("remarks")?.Value.Trim()
+                }).ToList();
+
+            var groupedMembers = members.GroupBy(m => GetParentNamespace(m.Name)).ToList();
+
+            using (FileStream fs = new FileStream(pdfOutputPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                Document document = new Document(PageSize.A4);
+                PdfWriter writer = PdfWriter.GetInstance(document, fs);
+                document.Open();
+
+                BaseFont baseFont = BaseFont.CreateFont("c:\\windows\\fonts\\msjh.ttc,0", BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+                Font headerFont = new Font(baseFont, 18, Font.BOLD);
+                Font subHeaderFont = new Font(baseFont, 14, Font.BOLD);
+                Font bodyFont = new Font(baseFont, 12, Font.NORMAL);
+
+                // Add Table of Contents page
+                document.Add(new Paragraph("Table of Contents", headerFont));
+                document.Add(Chunk.NEWLINE);
+
+                PdfPTable tocTable = new PdfPTable(2) { WidthPercentage = 100 };
+                tocTable.SetWidths(new float[] { 80, 20 });
+
+                // Store the outlines for bookmarks
+                List<(string Title, int PageNumber)> tocEntries = new List<(string, int)>();
+
+                // Add TOC placeholders and store page references
+                foreach (var group in groupedMembers)
+                {
+                    tocEntries.Add((group.Key, 0)); // placeholder page number for later update
+
+                    PdfPCell cell1 = new PdfPCell(new Phrase(group.Key, bodyFont)) { Border = Rectangle.NO_BORDER };
+                    PdfPCell cell2 = new PdfPCell(new Phrase(" ", bodyFont)) { Border = Rectangle.NO_BORDER, HorizontalAlignment = Element.ALIGN_RIGHT };
+
+                    tocTable.AddCell(cell1);
+                    tocTable.AddCell(cell2);
+                }
+
+                document.Add(tocTable);
+                document.NewPage();
+
+                // Add content pages
+                int currentPage = 2; // TOC is on page 1
+                foreach (var group in groupedMembers)
+                {
+                    // Bookmark outline
+                    PdfDestination dest = new PdfDestination(PdfDestination.FIT);
+                    PdfOutline outline = new PdfOutline(writer.DirectContent.RootOutline, dest, group.Key);
+
+                    document.Add(new Paragraph($"Namespace: {group.Key}", headerFont));
+                    document.Add(Chunk.NEWLINE);
+
+                    foreach (var member in group)
+                    {
+                        document.Add(new Paragraph($"Member: {member.Name}", subHeaderFont));
+                        if (!string.IsNullOrEmpty(member.Summary))
+                            document.Add(new Paragraph($"Summary: {member.Summary}", bodyFont));
+
+                        foreach (var param in member.Params)
+                            document.Add(new Paragraph($"Param - {param.Name}: {param.Description}", bodyFont));
+
+                        if (!string.IsNullOrEmpty(member.Returns))
+                            document.Add(new Paragraph($"Returns: {member.Returns}", bodyFont));
+
+                        if (!string.IsNullOrEmpty(member.Remarks))
+                            document.Add(new Paragraph($"Remarks: {member.Remarks}", bodyFont));
+
+                        document.Add(Chunk.NEWLINE);
+                    }
+
+                    tocEntries[tocEntries.FindIndex(x => x.Title == group.Key)] = (group.Key, currentPage);
+                    currentPage++;
+                    document.NewPage();
+                }
+
+                // Go back and update the TOC with actual page numbers if needed
+                // Note: iTextSharp does not support dynamic modification; for dynamic TOC you need two-pass generation.
+
+                document.Close();
+            }
+        }
+
+        private string GetParentNamespace(string memberName)
+        {
+            if (string.IsNullOrEmpty(memberName)) return "Unknown";
+
+            var parts = memberName.Split('.');
+            if (parts.Length > 1)
+            {
+                return string.Join('.', parts.Take(parts.Length - 1));
+            }
+            return memberName;
+        }
+    }
+}
+/////////////////////
+
+
+
+///////////////////////////////////////////////////
+<?xml version="1.0" encoding="UTF-8"?>
+<Properties RDN="cn=1490422_010050050_521490422" connent="cn=1490422_010050050_521490422@20250306030941Z,dc=Server,dc=TAIPE BANK,dc=Check,dc=NIBOX">
+  <reportBasic>
+    <totalImageSets>1</totalImageSets>
+    <ActiveSet>cn=ImageSet_1</ActiveSet>
+  </reportBasic>
+  <TimeStamp>
+    <CreateDate>20250306030940Z</CreateDate>
+  </TimeStamp>
+  <ModifyHistory>
+    <Create>
+      <By>Ho Ho HOO</By>
+    </Create>
+    <DoPending Target="cn=ImageSet_1" OldState="New">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </DoPending>
+    <UpdateProp PropTag="ConfirmersNeeded" NewValue="0">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <DoActivating Target="cn=ImageSet_1" OldState="PendingSet">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </DoActivating>
+    <UpdateProp PropTag="State" NewValue="10000000">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="eBagCategory" NewValue="Check">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="FlowTrace" NewValue="0A0A">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckNumber" NewValue="1490422">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckBankBranchID" NewValue="010050050">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckAccountID" NewValue="521490422">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckAmount" NewValue="0000100000">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckExchangeCenterID" NewValue="01">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckIssueBankID" NewValue="005">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckIssueBranchID" NewValue="005">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckSequenceNum" NewValue="0050070">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckWithMoney" NewValue="0099">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckRemark" NewValue="00001000">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckScanBundleID" NewValue="0050070">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckRemDate" NewValue="20151111">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckEffectiveDate" NewValue="00000">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="CheckType" NewValue="04">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateIndexProp Table="KeyTable" PropTag="CheckNumber" NewValue="1490422">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateIndexProp Table="KeyTable" PropTag="CheckBankBranchID" NewValue="010050050">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateIndexProp Table="KeyTable" PropTag="CheckAccountID" NewValue="521490422">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateIndexProp Table="KeyTable" PropTag="CheckAmount" NewValue="0000100000">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateIndexProp Table="eBagLDAP" PropTag="a1" NewValue="1490422">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateIndexProp Table="eBagLDAP" PropTag="a2" NewValue="005521490422">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateIndexProp Table="eBagLDAP" PropTag="a3" NewValue="005">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateIndexProp Table="eBagLDAP" PropTag="a5" NewValue="201511110050070">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateIndexProp Table="eBagLDAP" PropTag="a6" NewValue="00000">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateIndexProp Table="eBagLDAP" PropTag="n1" NewValue="0000100000">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateIndexProp Table="eBagLDAP" PropTag="n3" NewValue="04">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateIndexProp Table="eBagLDAP" PropTag="n7" NewValue="00001000">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateProp PropTag="ItemsChecked" NewValue="r">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="ItemsChecked" OldValue="r" NewValue="r x">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateIndexProp Table="eBagLDAP" PropTag="a9" NewValue="0A0A0015">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateIndexProp>
+    <UpdateProp PropTag="FrontImagePath" NewValue="D:\nibox\SealAutoMatch\SealAutoMatch02\Upload\Open\20250306\CC1490422-010050050-521490422-0000100000-04-00000-20151111-0050070-0099-00001000F.tif">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="BackImagePath" NewValue="D:\nibox\SealAutoMatch\SealAutoMatch02\Upload\Open\20250306\CC1490422-010050050-521490422-0000100000-04-00000-20151111-0050070-0099-00001000R.tif">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+    <UpdateProp PropTag="WaitingConfirm" NewValue="0">
+      <Date>20250306030940Z</Date>
+      <By>Ho Ho HOO</By>
+    </UpdateProp>
+  </ModifyHistory>
+  <Confirmer />
+  <AccessRules />
+  <ImageSetProperties RDN="cn=ImageSet_1" href="..\ImageSet_1">
+    <totalImages>2</totalImages>
+    <TimeStamp>
+      <CreateDate>20250306030940Z</CreateDate>
+    </TimeStamp>
+    <ModifyHistory>
+      <Create>
+        <By>Ho Ho HOO</By>
+      </Create>
+      <DoPending Target="cn=A1_1" OldState="New">
+        <Date>20250306030940Z</Date>
+        <By>Ho Ho HOO</By>
+      </DoPending>
+      <DoActivating Target="cn=A1_1" OldState="PendingImage">
+        <Date>20250306030940Z</Date>
+        <By>Ho Ho HOO</By>
+      </DoActivating>
+      <DoPending Target="cn=A1_2" OldState="New">
+        <Date>20250306030940Z</Date>
+        <By>Ho Ho HOO</By>
+      </DoPending>
+      <DoActivating Target="cn=A1_2" OldState="PendingImage">
+        <Date>20250306030940Z</Date>
+        <By>Ho Ho HOO</By>
+      </DoActivating>
+    </ModifyHistory>
+    <Confirmer />
+    <AccessRules />
+    <UniqueID>Qg/uJX7B6kyZy453iXck0A==</UniqueID>
+    <ActiveImage>cn=A1_1</ActiveImage>
+    <ImageProperties RDN="cn=A1_1" href="..\ImageSet_1\A1_1.img">
+      <TimeStamp>
+        <CreateDate>20250306030940Z</CreateDate>
+      </TimeStamp>
+      <ModifyHistory>
+        <Create>
+          <By>Ho Ho HOO</By>
+        </Create>
+        <UpdateRemark PropTag="ResX" NewValue="12700">
+          <Date>20250306030940Z</Date>
+        </UpdateRemark>
+        <UpdateRemark PropTag="ResY" NewValue="12700">
+          <Date>20250306030940Z</Date>
+        </UpdateRemark>
+        <UpdateRemark PropTag="imageWidth" NewValue="1369">
+          <Date>20250306030940Z</Date>
+        </UpdateRemark>
+        <UpdateRemark PropTag="imageHeight" NewValue="675">
+          <Date>20250306030940Z</Date>
+        </UpdateRemark>
+        <UpdateRemark PropTag="T_Form" NewValue="CheckForm10">
+          <Date>20250306030940Z</Date>
+          <By>Ho Ho HOO</By>
+        </UpdateRemark>
+        <UpdateRemark PropTag="T_LinkServer" NewValue="D:\nibox\CheckImg">
+          <Date>20250306030940Z</Date>
+          <By>Ho Ho HOO</By>
+        </UpdateRemark>
+        <UpdateRemark PropTag="T_LinkObject" NewValue="20151111\005\66\1490422_010050050_521490422F.jpg">
+          <Date>20250306030940Z</Date>
+          <By>Ho Ho HOO</By>
+        </UpdateRemark>
+      </ModifyHistory>
+      <UniqueID>5XdjGMe+40mPKhM+v+15/Q==</UniqueID>
+      <Remark>
+        <ResX>12700</ResX>
+        <ResY>12700</ResY>
+        <imageWidth>1369</imageWidth>
+        <imageHeight>675</imageHeight>
+        <T_Form>CheckForm10</T_Form>
+        <T_LinkServer>D:\nibox\CheckImg</T_LinkServer>
+        <T_LinkObject>20151111\005\66\1490422_010050050_521490422F.jpg</T_LinkObject>
+      </Remark>
+    </ImageProperties>
+    <ActiveImage>cn=A1_2</ActiveImage>
+    <ImageProperties RDN="cn=A1_2" href="..\ImageSet_1\A1_2.img">
+      <TimeStamp>
+        <CreateDate>20250306030940Z</CreateDate>
+      </TimeStamp>
+      <ModifyHistory>
+        <Create>
+          <By>Ho Ho HOO</By>
+        </Create>
+        <UpdateRemark PropTag="ResX" NewValue="12700">
+          <Date>20250306030940Z</Date>
+        </UpdateRemark>
+        <UpdateRemark PropTag="ResY" NewValue="12700">
+          <Date>20250306030940Z</Date>
+        </UpdateRemark>
+        <UpdateRemark PropTag="imageWidth" NewValue="1370">
+          <Date>20250306030940Z</Date>
+        </UpdateRemark>
+        <UpdateRemark PropTag="imageHeight" NewValue="680">
+          <Date>20250306030940Z</Date>
+        </UpdateRemark>
+        <UpdateRemark PropTag="T_LinkServer" NewValue="D:\nibox\CheckImg">
+          <Date>20250306030940Z</Date>
+          <By>Ho Ho HOO</By>
+        </UpdateRemark>
+        <UpdateRemark PropTag="T_LinkObject" NewValue="20151111\005\66\1490422_010050050_521490422R.jpg">
+          <Date>20250306030940Z</Date>
+          <By>Ho Ho HOO</By>
+        </UpdateRemark>
+      </ModifyHistory>
+      <UniqueID>8pEEvdTXMkyGX6D5IYug8A==</UniqueID>
+      <Remark>
+        <ResX>12700</ResX>
+        <ResY>12700</ResY>
+        <imageWidth>1370</imageWidth>
+        <imageHeight>680</imageHeight>
+        <T_LinkServer>D:\nibox\CheckImg</T_LinkServer>
+        <T_LinkObject>20151111\005\66\1490422_010050050_521490422R.jpg</T_LinkObject>
+      </Remark>
+    </ImageProperties>
+  </ImageSetProperties>
+  <ConfirmersNeeded>0</ConfirmersNeeded>
+  <State>10000000</State>
+  <eBagCategory>Check</eBagCategory>
+  <FlowTrace>0A0A</FlowTrace>
+  <CheckNumber>1490422</CheckNumber>
+  <CheckBankBranchID>010050050</CheckBankBranchID>
+  <CheckAccountID>521490422</CheckAccountID>
+  <CheckAmount>0000100000</CheckAmount>
+  <CheckExchangeCenterID>01</CheckExchangeCenterID>
+  <CheckIssueBankID>005</CheckIssueBankID>
+  <CheckIssueBranchID>005</CheckIssueBranchID>
+  <CheckSequenceNum>0050070</CheckSequenceNum>
+  <CheckWithMoney>0099</CheckWithMoney>
+  <CheckRemark>00001000</CheckRemark>
+  <CheckScanBundleID>0050070</CheckScanBundleID>
+  <CheckRemDate>20151111</CheckRemDate>
+  <CheckEffectiveDate>00000</CheckEffectiveDate>
+  <CheckType>04</CheckType>
+  <IndexAttributes>
+    <KeyTable CheckNumber="1490422" CheckBankBranchID="010050050" CheckAccountID="521490422" CheckAmount="0000100000" />
+  </IndexAttributes>
+  <eBagLDAP a1="1490422" a2="005521490422" a3="005" a5="201511110050070" a6="00000" n1="0000100000" n3="04" n7="00001000" a9="0A0A0015" />
+  <ItemsChecked>r x</ItemsChecked>
+  <FrontImagePath>D:\nibox\SealAutoMatch\SealAutoMatch02\Upload\Open\20250306\CC1490422-010050050-521490422-0000100000-04-00000-20151111-0050070-0099-00001000F.tif</FrontImagePath>
+  <BackImagePath>D:\nibox\SealAutoMatch\SealAutoMatch02\Upload\Open\20250306\CC1490422-010050050-521490422-0000100000-04-00000-20151111-0050070-0099-00001000R.tif</BackImagePath>
+  <WaitingConfirm>0</WaitingConfirm>
+</Properties>
+
+/////////////////////////////
+{
+  "ckno": "",
+  "clno": "",
+  "amt": "",
+  "rbank": "",
+  "nmark": ""
+}
+
+
+///////////////////
+cn=0234800_010170055_020031815@20250109233346Z,dc=Server,dc=TAIPE BANK,dc=Check,dc=NIBOX
+
+{ ErdDn = cn=0234800_010170055_020031815@20250109233346Z,dc=Server,dc=TAIPE BANK,dc=Check,dc=NIBOX }
+
+
+////////////////////////aspire for shased secrets///////////////////
+
+var sqlPassword = "REDACTED_CONFIGURE_LOCALLY"; // Ideally load from user-secrets or dotnet env
+
+var sql = builder.AddContainer("sqldb", "mcr.microsoft.com/mssql/server:2022-latest")
+    .WithEnvironment("ACCEPT_EULA", "Y")
+    .WithEnvironment("SA_PASSWORD", sqlPassword)
+    .WithEndpoint(name: "tcp", port: 1433);
+
+var redis = builder.AddRedis("shared-redis");
+
+for (int i = 1; i <= 3; i++)
+{
+    builder.AddProject($"ApiServer{i}", $"../MyApiProject/MyApiProject.csproj")
+        .WithReference(redis)
+        .WithReference(sql)
+        .WithEnvironment("ConnectionStrings__DefaultConnection", 
+            $"Server=sqldb;Database=MainDb;User Id=sa;Password={sqlPassword};")
+        .WithEnvironment("Redis__Connection", "shared-redis:6379")
+        .WithExternalHttpEndpoints();
+}
+
+///In your appsettings.json:
+{
+  "ConnectionStrings": {
+    "DefaultConnection": ""
+  },
+  "Redis": {
+    "Connection": ""
+  }
+}
+
+//////And in Program.cs (or Startup.cs):
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(connectionString));
+
+var redisConn = builder.Configuration["Redis:Connection"];
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = redisConn;
+});
+///Step 3: Avoid Hardcoding Secrets
+Instead of hardcoding sqlPassword in source code:
+
+Use .env file with Aspire:
+
+dotenv
+
+SQL_PASSWORD=REDACTED_CONFIGURE_LOCALLY
+Then in Program.cs of Aspire host:
+
+csharp
+複製
+編輯
+var sqlPassword = builder.Configuration["SQL_PASSWORD"] ?? throw new InvalidOperat
+
+
+//////
+Windows-native CNG/TPM-backed cert key
+
+What you already have (recommended): passkey = consent/step-up gate, server-held custodial cert = the actual PKCS#7 signature. This is the same shape
+as eIDAS’s remote-QES model (a strong local auth event authorizes a server/HSM-held key to sign) 
+— it’s not a workaround, it’s the standard pattern for exactly this problem, 
+and it already works across PC/phone/tablet identically since the passkey ceremony 
+is the same everywhere and the signature always happens server-side.
+
+歐盟 **eIDAS 法規（電子身分認證與信託服務條例，Regulation (EU) No 910/2014）** 中的 **遠端合格電子簽章（Remote Qualified Electronic Signature, 
+簡稱 Remote QES 或 rQES）**，是一項允許用戶透過雲端或遠端設備，在符合最高安全標準的前提下，
+安全生成具備法律效力的合格電子簽章（QES）之創新架構。
+
+傳統的合格電子簽章通常需要用戶將私密金鑰存放在硬體加密載體中（例如專用晶片智慧卡或 USB 硬體安全模組 HSM），
+且必須由簽章人完全控制。然而，隨著雲端運算與行動裝置的普及，遠端 QES 透過「遠端簽章服務機構（Trust Service Provider, TSP）」
+，在嚴格的遠端密碼學與身分驗證機制下，讓用戶在任何地方、任何設備（如手機）上都能合法完成簽署。
+
+---
+
+## 一、 運作原理與核心架構
+
+遠端 QES 的運作核心在於**將私密金鑰的安全控制權與用戶的實體身分驗證進行解耦，
+同時確保密鑰管理的絕對安全性**。其架構主要包含三個關鍵組成部分：
+
+1. **遠端簽章建立設備（Remote Signing Creation Device, SCD / Server-side HSM）：**
+* 用戶的合格私密金鑰（Qualified Private Key）並未儲存在用戶的手機或電腦中，而是存放在由合格信託服務機構（QTSP）集中管理且符合最高安全標準
+（如 Common Criteria EAL4+ 或 FIPS 140-2 Level 3 以上）的伺服器端硬體安全模組（Server-side HSM）內。
+
+
+2. **合格簽章建立服務（Qualified Signature Creation Service, QSCS）：**
+* 這是由 QTSP 營運的雲端服務。當用戶發起簽署請求時，QSCS 會在接收到符合規定的授權與雙重身分驗證後，
+代表用戶在伺服器端調用私密金鑰對文件進行數位簽署。
+
+
+3. **雙重控制與嚴格授權（Two-Factor / Multi-Factor Authentication）：**
+* 這是 eIDAS 遠端 QES 模型最關鍵的安全防線。eIDAS（透過標準如 EN 419 241-1 與 EN 419 241-2）規定：
+私密金鑰的啟動與使用，必須受到**用戶的專有控制（Sole Control）**。用戶必須透過多因素驗證（例如：密碼加上行動裝置推播確認、生物辨識如指紋/面容識別，或是帶有一次性密碼 OTP 的硬體憑證），明確且即時地授權每一次的簽章行為。
+
+
+
+---
+
+## 二、 確保「專有控制（Sole Control）」的法律與技術挑戰
+
+在傳統模型中，「專有控制」容易認定，因為硬體卡片插在用戶電腦上。但在遠端雲端模型中，私鑰保存在雲端伺服器上，
+如何確保「只有該名用戶能夠且確實授權了這次簽署」是最大的合規重點：
+
+* **密碼學通道與授權憑證：** 當用戶在手機上核准簽署時，手機端會產生一個專屬於該次交易的加密授權憑證（Activation Data），
+傳送給伺服器端 HSM。HSM 驗證該憑證無誤後，才會執行一次性的簽章動作。
+* **無法被第三方盜用：** 即使伺服器遭到入侵，駭客若沒有用戶隨身攜帶的行動設備與即時生物辨識/PIN 碼，也無法動用伺服器中的私密金鑰。
+
+---
+
+## 三、 遠端 QES 的優勢與應用場景
+
+* **高便利性（User Experience）：** 用戶不再受限於必須隨身攜帶讀卡機、實體憑證卡或特定驅動程式。只要透過智慧型手機或平板，
+就能在幾秒鐘內完成具有歐盟最高法律效力的簽署。
+* **跨國跨境的法律效力：** 依據 eIDAS 規範，遠端 QES 在全歐盟 27 個成員國中都享有與**手寫簽名（Handwritten Signature）
+完全相同的法律效力與不可否認性（Non-repudiation）**。
+* **企業級與跨境合規應用：** 廣泛應用於歐盟境內的遠距數位銀行開戶、跨國企業供應商合約簽署、房地產買賣契約、醫療同意書，以及政府公文電子化等高安全需求的數位轉型場景。
+
+---
+
+
+**有相關應用，但公開證據需要分清楚：台灣已有金融業使用「雲端憑證簽署」的供應商說明；至於哪一家銀行代管客戶私鑰、是否用於電子支票，我目前尚未找到足以確認的公開資料。**
+
+你說的「憑證代管簽章」，如果是指**客戶私鑰保存在服務端，經客戶驗證及授權後，由服務端執行簽章**，通常稱為「遠端簽章」或「雲端簽章」。重點是**私鑰如何保管與啟用**，不只是存放憑證。
+
+目前查到的相關資料：
+
+| 服務 | 公開資料能確認什麼 | 證據限制 |
+|---|---|---|
+| **中華電信「快意簽 A+Sign」** | 官方說明整合雲端憑證簽署、時間戳記及雲端硬體安全模組（HSM），並表示已應用於銀行、證券、保險等產業。[官方介紹](https://www.cht.com.tw/home/campaign/Asign/index.html) | 該頁未具名金融客戶，也未交代各案代管的是機構私鑰或客戶個人私鑰。 |
+| **TWCA／TWID 簽署信物管理服務** | 金融科技創新園區的廠商介紹說明：可在 MID 身分認證後核發憑證，以使用者設定的密碼保護私鑰，亦可透過 FIDO 啟動憑證。[服務介紹](https://www.fintechspace.com.tw/zh-hant/sandbox-distancezone/臺灣網路認證股份有限公司/) | 此說明不足以確定私鑰存放位置，不能直接認定為服務端代管簽章。 |
+
+**對你的電子支票專案，這代表技術上有可評估的本地服務，但不能直接以「金融業已採用」推論可用於客戶開票或背書。** 向供應商確認時，最關鍵的是：
+
+- 代管的是**銀行自己的簽章私鑰**，還是**發票人／背書人的私鑰**？
+- 每次簽章如何取得客戶授權，並綁定該筆支票內容？
+- 是否有**具名銀行、實際業務用途，以及票交所接受的憑證與介接規格**？
+
+另外，**憑證代管是部署方式，不等於 eIDAS QES 資格**；兩者需要分別驗證。
+
+

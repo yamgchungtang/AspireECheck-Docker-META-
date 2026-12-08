@@ -1,0 +1,778 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>DFD — BankClose (API 11.3 銀行開關機通知)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f6fb;
+            padding: 18px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.25rem;
+            color: #1a3a5c;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: .85rem;
+            color: #555;
+            margin-bottom: 18px;
+        }
+
+        .dfd-wrap {
+            position: relative;
+            display: flex;
+            flex-direction: row;
+            gap: 0;
+            border: 2px solid #b0bec5;
+            border-radius: 10px;
+            overflow: visible;
+            background: #fff;
+            min-height: 860px;
+        }
+
+        .lane {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 8px 20px;
+            min-width: 152px;
+            flex: 1;
+            border-right: 1.5px dashed #cfd8dc;
+            position: relative;
+        }
+
+            .lane:last-child {
+                border-right: none;
+            }
+
+        .lane-title {
+            font-size: .72rem;
+            font-weight: 700;
+            text-align: center;
+            padding: 5px 6px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            width: 100%;
+        }
+
+        /* lane colours */
+        .lt-client {
+            background: #e3f2fd;
+            color: #0d47a1;
+        }
+
+        .lt-ctrl {
+            background: #e8f5e9;
+            color: #1b5e20;
+        }
+
+        .lt-helper {
+            background: #fff8e1;
+            color: #e65100;
+        }
+
+        .lt-svc {
+            background: #fce4ec;
+            color: #880e4f;
+        }
+
+        .lt-redis {
+            background: #f3e5f5;
+            color: #4a148c;
+        }
+
+        .lt-db {
+            background: #e0f7fa;
+            color: #006064;
+        }
+
+        .lt-center {
+            background: #fff3e0;
+            color: #bf360c;
+        }
+
+        /* nodes */
+        .node {
+            border-radius: 8px;
+            padding: 7px 9px;
+            font-size: .72rem;
+            text-align: center;
+            width: 132px;
+            margin: 6px 0;
+            position: relative;
+            z-index: 2;
+            line-height: 1.4;
+            box-shadow: 0 1px 3px rgba(0,0,0,.12);
+        }
+
+        .n-start {
+            background: #0d47a1;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        .n-end {
+            background: #1b5e20;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        .n-action {
+            background: #e3f2fd;
+            color: #1a237e;
+            border: 1.5px solid #90caf9;
+        }
+
+        .n-check {
+            background: #fff9c4;
+            color: #5d4037;
+            border: 1.5px solid #f9a825;
+            clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+            padding: 14px 6px;
+            width: 122px;
+        }
+
+        .n-io {
+            background: #f1f8e9;
+            color: #33691e;
+            border: 1.5px solid #aed581;
+            transform: skewX(-8deg);
+        }
+
+            .n-io span {
+                display: inline-block;
+                transform: skewX(8deg);
+            }
+
+        .n-db {
+            background: #e0f7fa;
+            color: #004d40;
+            border: 1.5px solid #4dd0e1;
+            border-radius: 4px 4px 0 0;
+            border-bottom: 3px solid #00acc1;
+        }
+
+        .n-err {
+            background: #ffebee;
+            color: #b71c1c;
+            border: 1.5px dashed #ef9a9a;
+        }
+
+        .n-ok {
+            background: #e8f5e9;
+            color: #1b5e20;
+            border: 1.5px solid #a5d6a7;
+        }
+
+        .n-redis {
+            background: #f3e5f5;
+            color: #4a148c;
+            border: 1.5px solid #ce93d8;
+        }
+
+        .n-http {
+            background: #fff3e0;
+            color: #bf360c;
+            border: 1.5px solid #ffcc80;
+        }
+
+        .step-badge {
+            position: absolute;
+            top: -7px;
+            left: -7px;
+            background: #1565c0;
+            color: #fff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: .62rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #arrow-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+            z-index: 10;
+        }
+
+        /* info grid */
+        .info-grid {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin-top: 22px;
+        }
+
+        .info-box {
+            background: #fff;
+            border: 1px solid #cfd8dc;
+            border-radius: 8px;
+            padding: 14px;
+            flex: 1;
+            min-width: 290px;
+        }
+
+            .info-box h3 {
+                font-size: .82rem;
+                color: #1a3a5c;
+                margin-bottom: 8px;
+                border-bottom: 1px solid #e0e0e0;
+                padding-bottom: 4px;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .72rem;
+        }
+
+        th {
+            background: #e3f2fd;
+            color: #1a237e;
+            padding: 4px 6px;
+            text-align: left;
+        }
+
+        td {
+            padding: 4px 6px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: top;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .tag {
+            display: inline-block;
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-size: .65rem;
+            font-weight: 700;
+            margin-right: 2px;
+        }
+
+        .tag-r {
+            background: #ffcdd2;
+            color: #b71c1c;
+        }
+
+        .tag-g {
+            background: #c8e6c9;
+            color: #1b5e20;
+        }
+
+        .tag-b {
+            background: #bbdefb;
+            color: #0d47a1;
+        }
+
+        .tag-o {
+            background: #ffe0b2;
+            color: #e65100;
+        }
+
+        .diff-badge {
+            display: inline-block;
+            background: #e8eaf6;
+            color: #283593;
+            border: 1px solid #9fa8da;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: .65rem;
+            font-weight: 700;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .leg-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: .7rem;
+        }
+
+        .leg-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        /* type badge */
+        .type-on {
+            display: inline-block;
+            background: #c8e6c9;
+            color: #1b5e20;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: .65rem;
+            font-weight: 700;
+        }
+
+        .type-off {
+            display: inline-block;
+            background: #ffcdd2;
+            color: #b71c1c;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: .65rem;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>📊 資料流程圖 — BankClose <span class="diff-badge">API 11.3</span></h1>
+    <p class="subtitle">
+        「銀行開關機通知」 | POST /api/OutGoing/BankClose |
+        OutGoingController → 票據交換所 (9990250) | 端點 /ECHECK_API/V1/msg/notice
+    </p>
+
+    <!-- ═══════════════════════════════ SWIMLANE DFD ═══════════════════════════════ -->
+    <div class="dfd-wrap" id="dfd">
+
+        <svg id="arrow-svg">
+            <defs>
+                <marker id="mb" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1565c0" /></marker>
+                <marker id="mg" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#2e7d32" /></marker>
+                <marker id="mr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c62828" /></marker>
+                <marker id="mo" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#e65100" /></marker>
+                <marker id="mp" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#6a1b9a" /></marker>
+                <marker id="mc" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#00695c" /></marker>
+                <marker id="mret" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#546e7a" /></marker>
+            </defs>
+        </svg>
+
+        <!-- ① Client -->
+        <div class="lane" id="lane-client">
+            <div class="lane-title lt-client">① 用戶端<br><small>Client</small></div>
+
+            <div class="node n-start" id="n-start">▶ 開始</div>
+
+            <div class="node n-io" id="n-req">
+                <span>POST 請求<br>UnsignedDataPayload11_3<br><small>(JSON Body)</small></span>
+            </div>
+
+            <div class="node n-action" id="n-wait" style="margin-top:140px">
+                等待回應
+            </div>
+
+            <div class="node n-ok" id="n-resp-ok">
+                ✅ 200 OK<br><small>SignedData11_3<br>ResponseMsg</small>
+            </div>
+
+            <div class="node n-err" id="n-resp-err">
+                ❌ 400 Bad Request<br><small>rCode / rCodeDesc</small>
+            </div>
+
+            <div class="node n-end" id="n-end">■ 結束</div>
+        </div>
+
+        <!-- ② OutGoingController -->
+        <div class="lane" id="lane-ctrl">
+            <div class="lane-title lt-ctrl">② OutGoingController<br><small>/api/OutGoing</small></div>
+
+            <div class="node n-action" id="n-entry" style="margin-top:50px">
+                <div class="step-badge">1</div>
+                [HttpPost]<br>BankClose<br><small>[FromBody] payload</small>
+            </div>
+
+            <div class="node n-action" id="n-build-req">
+                <div class="step-badge">2</div>
+                組建 Request&lt;&gt;<br><small>sourceID=config<br>["SourceID"]<br>destID="9990250"</small>
+            </div>
+
+            <div class="node n-action" id="n-handle">
+                <div class="step-badge">3</div>
+                HandleMessageAsync<br><small>JsonCloner.DeepClone<br>SignedDataMsgDBs log</small>
+            </div>
+
+            <div class="node n-check" id="n-chk-success">
+                <small>success<br>?</small>
+            </div>
+
+            <div class="node n-action" id="n-update">
+                <div class="step-badge">9</div>
+                UpdateSignedData<br>ResponseAsync<br><small>txNo="" (空字串)</small>
+            </div>
+
+            <div class="node n-check" id="n-chk-update">
+                <small>update<br>OK?</small>
+            </div>
+
+            <div class="node n-ok" id="n-ctrl-ok">
+                <div class="step-badge">10</div>
+                return Ok(response)<br><small>200</small>
+            </div>
+
+            <div class="node n-err" id="n-ctrl-err-fail">
+                return BadRequest<br><small>!success</small>
+            </div>
+
+            <div class="node n-err" id="n-ctrl-err-upd">
+                return BadRequest<br><small>rCode 0363<br>DB update fail</small>
+            </div>
+        </div>
+
+        <!-- ③ BankClose1 / Helper -->
+        <div class="lane" id="lane-helper">
+            <div class="lane-title lt-helper">③ BankClose1<br><small>SignedDataHelper</small></div>
+
+            <div class="node n-action" id="n-lookup-bank" style="margin-top:118px">
+                <div class="step-badge">4</div>
+                BankInfoDB 查詢<br><small>Code == "9990250"<br>→ WebIP</small>
+            </div>
+
+            <div class="node n-action" id="n-build-url">
+                <div class="step-badge">5</div>
+                組合 URL<br><small>WebIP +<br>/ECHECK_API/V1/<br>msg/notice</small>
+            </div>
+
+            <div class="node n-check" id="n-chk-url">
+                <small>URL<br>非空白?</small>
+            </div>
+
+            <div class="node n-action" id="n-send-payload">
+                <div class="step-badge">6</div>
+                SendPayloadXXSave1Async<br><small>sig=null<br>endrser=null</small>
+            </div>
+
+            <div class="node n-check" id="n-chk-result">
+                <small>BadRequest<br>result?</small>
+            </div>
+
+            <div class="node n-ok" id="n-helper-ok">
+                回傳結果<br><small>SignedData11_3<br>ResponseMsg</small>
+            </div>
+
+            <div class="node n-err" id="n-helper-err-176">
+                BadRequest<br><small>rCode 0176<br>"交易傳送資料有誤"</small>
+            </div>
+
+            <div class="node n-err" id="n-helper-err-136">
+                BadRequest<br><small>rCode 0136<br>"銀行代號格式<br>不符或不可為空白"</small>
+            </div>
+
+            <div class="node n-err" id="n-helper-err-363">
+                BadRequest<br><small>rCode 0363<br>"不明錯誤發生"</small>
+            </div>
+        </div>
+
+        <!-- ④ SignedDataServiceWithDb -->
+        <div class="lane" id="lane-svc">
+            <div class="lane-title lt-svc">④ SignedDataServiceWithDb<br><small>PostToUrlAndLogAsync</small></div>
+
+            <div class="node n-action" id="n-retry" style="margin-top:240px">
+                <div class="step-badge">7</div>
+                Retry Loop<br><small>max 3 次<br>backoff 200ms×2ⁿ</small>
+            </div>
+
+            <div class="node n-http" id="n-http-post">
+                HTTP POST<br><small>application/json<br>Bearer Token</small>
+            </div>
+
+            <div class="node n-db" id="n-log-req">
+                DB Log 請求<br><small>SignedDataMsgDB</small>
+            </div>
+
+            <div class="node n-db" id="n-log-resp">
+                DB Log 回應<br><small>SignedDataMsgDB</small>
+            </div>
+        </div>
+
+        <!-- ⑤ Redis -->
+        <div class="lane" id="lane-redis">
+            <div class="lane-title lt-redis">⑤ Redis Cache<br><small>NIDictionaryService</small></div>
+
+            <div class="node n-redis" id="n-redis-cred" style="margin-top:300px">
+                HGET<br><small>BankCredential<br>/_PayingBank</small>
+            </div>
+
+            <div class="node n-redis" id="n-redis-hdr">
+                HGET<br><small>ProtectedHeader<br>/_PayingBank</small>
+            </div>
+
+            <div class="node n-redis" id="n-redis-tok">
+                HGET<br><small>NIECheckIP/Token</small>
+            </div>
+        </div>
+
+        <!-- ⑥ LocalDB -->
+        <div class="lane" id="lane-db">
+            <div class="lane-title lt-db">⑥ LocalDB<br><small>Identity_DbContextOut</small></div>
+
+            <div class="node n-db" id="n-db-bankinfo" style="margin-top:118px">
+                BankInfoDB<br><small>Code="9990250"<br>→ WebIP</small>
+            </div>
+
+            <div class="node n-db" id="n-db-log-handle" style="margin-top:36px">
+                SignedDataMsgDBs<br><small>HandleMessageAsync<br>log (msgCode)</small>
+            </div>
+
+            <div class="node n-db" id="n-db-log-post" style="margin-top:130px">
+                SignedDataMsgDBs<br><small>PostToUrlAndLog<br>請求/回應雙向 log</small>
+            </div>
+
+            <div class="node n-db" id="n-db-update" style="margin-top:16px">
+                SignedDataMsgDBs<br><small>UpdateSignedData<br>ResponseAsync<br>txNo="" </small>
+            </div>
+        </div>
+
+        <!-- ⑦ Center -->
+        <div class="lane" id="lane-center">
+            <div class="lane-title lt-center">⑦ 票據交換所<br><small>destID: 9990250</small></div>
+
+            <div class="node n-http" id="n-center-recv" style="margin-top:330px">
+                接收 POST<br><small>/ECHECK_API/V1/<br>msg/notice</small>
+            </div>
+
+            <div class="node n-ok" id="n-center-resp">
+                回應<br><small>SignedData11_3<br>ResponseMsg</small>
+            </div>
+        </div>
+
+    </div><!-- end dfd-wrap -->
+    <!-- ═══════════════════════════════ INFO GRID ═══════════════════════════════ -->
+    <div class="info-grid">
+
+        <div class="info-box">
+            <h3>📥 輸入 — UnsignedDataPayload11_3 (extends CheckInfo11_3)</h3>
+            <table>
+                <tr><th>欄位</th><th>長度</th><th>說明</th></tr>
+                <tr><td>unitCod</td><td>7</td><td>參加單位代號（7 碼銀行代號）</td></tr>
+                <tr>
+                    <td>type</td>
+                    <td>2</td>
+                    <td>
+                        <span class="type-on">01</span> 開機　
+                        <span class="type-off">02</span> 關機
+                        （預設 "01"）
+                    </td>
+                </tr>
+                <tr><td>time</td><td>25</td><td>時間戳記 ISO 8601（如 2024-11-19T00:05:23+08:00）</td></tr>
+                <tr><td>apID</td><td>4</td><td>應用系統代碼（預設 "2100"）</td></tr>
+                <tr><td>comment</td><td>1–80</td><td>備注（選填）</td></tr>
+            </table>
+        </div>
+
+        <div class="info-box">
+            <h3>📤 輸出 — SignedData11_3ResponseMsg (extends SignedDataResponseMsgBase0)</h3>
+            <table>
+                <tr><th>欄位</th><th>說明</th></tr>
+                <tr><td>rCode</td><td>結果代碼（繼承自 Base0）</td></tr>
+                <tr><td>rCodeDesc</td><td>結果說明（繼承自 Base0）</td></tr>
+                <tr><td colspan="2"><em>⚠️ 無 txNo 欄位（不同於 API 9.1/10.1），UpdateSignedDataResponseAsync 傳入空字串</em></td></tr>
+            </table>
+            <h3 style="margin-top:10px">🔴 錯誤代碼</h3>
+            <table>
+                <tr><th>rCode</th><th>觸發位置</th><th>說明</th></tr>
+                <tr><td>0176</td><td>Center 回 BadRequest</td><td>交易傳送資料有誤</td></tr>
+                <tr><td>0136</td><td>URL 為空字串</td><td>銀行代號格式不符或不可為空白</td></tr>
+                <tr><td>0363</td><td>Exception / DB update 失敗</td><td>不明錯誤發生，請洽詢相關單位</td></tr>
+            </table>
+        </div>
+
+        <div class="info-box">
+            <h3>🔗 端點 &amp; 流程特性</h3>
+            <table>
+                <tr><th>項目</th><th>值</th></tr>
+                <tr><td>本機端點</td><td>POST /api/OutGoing/BankClose</td></tr>
+                <tr><td>目標端點</td><td>/ECHECK_API/V1/msg/notice</td></tr>
+                <tr><td>destID</td><td>9990250（票據交換所）</td></tr>
+                <tr><td>URL 來源</td><td>BankInfoDB.WebIP（fallback: 空字串 → rCode 0136）</td></tr>
+                <tr><td>方向</td><td><span class="tag tag-b">銀行 → 票交所</span> (Outgoing)</td></tr>
+                <tr><td>簽章</td><td>userSignedSignature=null, endrserSignature=null</td></tr>
+                <tr><td>Multi-Signature</td><td>❌ 無</td></tr>
+                <tr><td>Redis</td><td>✅ BankCredential / ProtectedHeader / Token</td></tr>
+                <tr><td>Retry</td><td>最大 3 次（backoff 200ms×2ⁿ）</td></tr>
+                <tr><td>CheckInfoDB 寫入</td><td>❌ 無</td></tr>
+                <tr><td>DB Context</td><td><strong>Identity_DbContextOut</strong>（OutGoing）</td></tr>
+                <tr><td>txNo 更新</td><td>⚠️ UpdateSignedDataResponseAsync(<strong>""</strong>, response)</td></tr>
+            </table>
+            <div class="legend" style="margin-top:10px">
+                <div class="leg-item"><div class="leg-dot" style="background:#1565c0"></div> Client→Ctrl</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#2e7d32"></div> 正常回傳</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#e65100"></div> Helper 流程</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#6a1b9a"></div> Redis 查詢</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#00695c"></div> DB 讀寫</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#c62828"></div> 錯誤路徑</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('load', () => {
+            const svg = document.getElementById('arrow-svg');
+            const wrap = document.getElementById('dfd');
+            const wRect = wrap.getBoundingClientRect();
+
+            function mid(el) {
+                const r = el.getBoundingClientRect();
+                return {
+                    x: r.left - wRect.left + r.width / 2,
+                    y: r.top - wRect.top + r.height / 2,
+                    top: r.top - wRect.top,
+                    bottom: r.bottom - wRect.top,
+                    left: r.left - wRect.left,
+                    right: r.right - wRect.left,
+                };
+            }
+
+            function arrow(fromEl, toEl, color, marker, bend = 80, dashed = false) {
+                const f = mid(fromEl), t = mid(toEl);
+                const sign = (t.x >= f.x) ? 1 : -1;
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d',
+                    `M${f.x},${f.y} C${f.x + bend * sign},${f.y} ${t.x - bend * sign},${t.y} ${t.x},${t.y}`);
+                p.setAttribute('stroke', color);
+                p.setAttribute('stroke-width', '1.8');
+                p.setAttribute('fill', 'none');
+                p.setAttribute('marker-end', `url(#${marker})`);
+                if (dashed) p.setAttribute('stroke-dasharray', '5,3');
+                svg.appendChild(p);
+            }
+
+            function vArrow(fromEl, toEl, color, marker, dashed = false) {
+                const f = mid(fromEl), t = mid(toEl);
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d', `M${f.x},${f.bottom} L${t.x},${t.top}`);
+                p.setAttribute('stroke', color);
+                p.setAttribute('stroke-width', '1.8');
+                p.setAttribute('fill', 'none');
+                p.setAttribute('marker-end', `url(#${marker})`);
+                if (dashed) p.setAttribute('stroke-dasharray', '5,3');
+                svg.appendChild(p);
+            }
+
+            function label(fromEl, toEl, text, color) {
+                const f = mid(fromEl), t = mid(toEl);
+                const lx = (f.x + t.x) / 2;
+                const ly = (f.y + t.y) / 2 - 8;
+                const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                txt.setAttribute('x', lx); txt.setAttribute('y', ly);
+                txt.setAttribute('font-size', '9');
+                txt.setAttribute('fill', color);
+                txt.setAttribute('text-anchor', 'middle');
+                txt.textContent = text;
+                svg.appendChild(txt);
+            }
+
+            // ── Client 垂直流 ──
+            vArrow(document.getElementById('n-start'), document.getElementById('n-req'), '#1565c0', 'mb');
+            vArrow(document.getElementById('n-req'), document.getElementById('n-wait'), '#1565c0', 'mb');
+            vArrow(document.getElementById('n-resp-ok'), document.getElementById('n-end'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-resp-err'), document.getElementById('n-end'), '#c62828', 'mr');
+
+            // ── Client → Controller ──
+            arrow(document.getElementById('n-req'), document.getElementById('n-entry'), '#1565c0', 'mb', 65);
+            label(document.getElementById('n-req'), document.getElementById('n-entry'), 'HTTP POST', '#1565c0');
+
+            // ── Controller 垂直流 ──
+            vArrow(document.getElementById('n-entry'), document.getElementById('n-build-req'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-build-req'), document.getElementById('n-handle'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-handle'), document.getElementById('n-chk-success'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-success'), document.getElementById('n-update'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-update'), document.getElementById('n-chk-update'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-update'), document.getElementById('n-ctrl-ok'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-success'), document.getElementById('n-ctrl-err-fail'), '#c62828', 'mr');
+            vArrow(document.getElementById('n-chk-update'), document.getElementById('n-ctrl-err-upd'), '#c62828', 'mr');
+
+            // ── Controller → Helper ──
+            arrow(document.getElementById('n-handle'), document.getElementById('n-lookup-bank'), '#e65100', 'mo', 90);
+            label(document.getElementById('n-handle'), document.getElementById('n-lookup-bank'), 'processFunc →', '#e65100');
+
+            // ── Helper 垂直流 ──
+            vArrow(document.getElementById('n-lookup-bank'), document.getElementById('n-build-url'), '#e65100', 'mo');
+            vArrow(document.getElementById('n-build-url'), document.getElementById('n-chk-url'), '#e65100', 'mo');
+            vArrow(document.getElementById('n-chk-url'), document.getElementById('n-send-payload'), '#e65100', 'mo');
+            vArrow(document.getElementById('n-send-payload'), document.getElementById('n-chk-result'), '#e65100', 'mo');
+            vArrow(document.getElementById('n-chk-result'), document.getElementById('n-helper-ok'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-result'), document.getElementById('n-helper-err-176'), '#c62828', 'mr');
+            vArrow(document.getElementById('n-chk-url'), document.getElementById('n-helper-err-136'), '#c62828', 'mr');
+            vArrow(document.getElementById('n-helper-err-136'), document.getElementById('n-helper-err-363'), '#c62828', 'mr');
+
+            // ── Helper → SVC (retry) ──
+            arrow(document.getElementById('n-send-payload'), document.getElementById('n-retry'), '#880e4f', 'mp', 70);
+            label(document.getElementById('n-send-payload'), document.getElementById('n-retry'), 'PostToUrlAndLogAsync', '#880e4f');
+
+            // ── SVC 垂直流 ──
+            vArrow(document.getElementById('n-retry'), document.getElementById('n-http-post'), '#880e4f', 'mp');
+            vArrow(document.getElementById('n-http-post'), document.getElementById('n-log-req'), '#880e4f', 'mp');
+            vArrow(document.getElementById('n-log-req'), document.getElementById('n-log-resp'), '#880e4f', 'mp');
+
+            // ── Helper → Redis ──
+            arrow(document.getElementById('n-send-payload'), document.getElementById('n-redis-cred'), '#6a1b9a', 'mp', 58);
+            arrow(document.getElementById('n-send-payload'), document.getElementById('n-redis-hdr'), '#6a1b9a', 'mp', 70);
+            arrow(document.getElementById('n-send-payload'), document.getElementById('n-redis-tok'), '#6a1b9a', 'mp', 85);
+
+            // ── Helper → LocalDB (BankInfoDB) ──
+            arrow(document.getElementById('n-lookup-bank'), document.getElementById('n-db-bankinfo'), '#00695c', 'mc', 68);
+            label(document.getElementById('n-lookup-bank'), document.getElementById('n-db-bankinfo'), 'EF query', '#00695c');
+
+            // ── Controller → LocalDB (HandleMessageAsync log) ──
+            arrow(document.getElementById('n-handle'), document.getElementById('n-db-log-handle'), '#00695c', 'mc', 50);
+            label(document.getElementById('n-handle'), document.getElementById('n-db-log-handle'), 'DB log', '#00695c');
+
+            // ── SVC → LocalDB (PostToUrlAndLog) ──
+            arrow(document.getElementById('n-log-req'), document.getElementById('n-db-log-post'), '#00695c', 'mc', 60);
+            arrow(document.getElementById('n-log-resp'), document.getElementById('n-db-log-post'), '#00695c', 'mc', 60);
+
+            // ── Controller → LocalDB (UpdateSignedDataResponseAsync) ──
+            arrow(document.getElementById('n-update'), document.getElementById('n-db-update'), '#00695c', 'mc', 55);
+            label(document.getElementById('n-update'), document.getElementById('n-db-update'), 'txNo=""', '#00695c');
+
+            // ── SVC → Center ──
+            arrow(document.getElementById('n-http-post'), document.getElementById('n-center-recv'), '#bf360c', 'mo', 100);
+            label(document.getElementById('n-http-post'), document.getElementById('n-center-recv'), 'HTTP POST', '#bf360c');
+
+            // ── Center 垂直流 ──
+            vArrow(document.getElementById('n-center-recv'), document.getElementById('n-center-resp'), '#bf360c', 'mo');
+
+            // ── Center → SVC return ──
+            arrow(document.getElementById('n-center-resp'), document.getElementById('n-log-resp'), '#546e7a', 'mret', 100, true);
+            label(document.getElementById('n-center-resp'), document.getElementById('n-log-resp'), '回應 JSON', '#546e7a');
+
+            // ── Helper result → Controller ──
+            arrow(document.getElementById('n-helper-ok'), document.getElementById('n-chk-success'), '#546e7a', 'mret', 85, true);
+            arrow(document.getElementById('n-helper-err-176'), document.getElementById('n-chk-success'), '#c62828', 'mr', 85, true);
+            arrow(document.getElementById('n-helper-err-136'), document.getElementById('n-chk-success'), '#c62828', 'mr', 85, true);
+            arrow(document.getElementById('n-helper-err-363'), document.getElementById('n-chk-success'), '#c62828', 'mr', 85, true);
+
+            // ── Controller → Client return ──
+            arrow(document.getElementById('n-ctrl-ok'), document.getElementById('n-resp-ok'), '#2e7d32', 'mg', 85, true);
+            label(document.getElementById('n-ctrl-ok'), document.getElementById('n-resp-ok'), '200 OK', '#2e7d32');
+            arrow(document.getElementById('n-ctrl-err-fail'), document.getElementById('n-resp-err'), '#c62828', 'mr', 85, true);
+            arrow(document.getElementById('n-ctrl-err-upd'), document.getElementById('n-resp-err'), '#c62828', 'mr', 85, true);
+        });
+    </script>
+</body>
+</html>

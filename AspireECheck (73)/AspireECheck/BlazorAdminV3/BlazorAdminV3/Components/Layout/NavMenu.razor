@@ -1,0 +1,761 @@
+﻿@rendermode InteractiveServer
+
+@using System.Linq
+@using System.Collections.ObjectModel
+@using System.Net.Http.Headers
+@using BlazorAdminV3.Common
+@using NIECheckCommon.Common
+@inject IHttpClientFactory httpClientFactory
+@inject IHttpContextAccessor httpContextAccessor
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject NavigationManager MyNavigationManager
+@inject NavigationService NavigationService
+@inject IJSRuntime JS 
+
+<div class="top-row ps-3 navbar navbar-dark" style="height:40px;">
+    &nbsp;
+</div>
+<div style="height:calc(100% - 80px);">
+    @if (ValidLogin)
+    {
+        <div class="container-fluid" align="center">
+            <h5 style="color: #EA5A51;">
+                <b>===== 功能選單 =====</b>
+            </h5>
+        </div>
+        <div class="container-fluid">
+            ------------------------------------------------
+            <br>
+            <font style="color:white;" size="4">選單樣式：</font>
+            <select @bind=@naviType style="width:calc(100% - 100px);">
+                <option value="面板欄(多)">控制面板(多選)</option>
+                <option value="面板欄(單)">控制面板(單選)</option>
+                <option value="樹狀表">樹狀列表</option>
+                <option value="選單">選單</option>
+            </select>
+            @if (naviType == "選單")
+            {
+                <br>
+                <font style="color:white;" size="4">選單排列：</font>
+                <select @bind=@orientationType style="width:calc(100% - 100px);" disabled>
+                    <option value=@MenuOrientation.Horizontal>水平排列</option>
+                    <option value=@MenuOrientation.Vertical>垂直排列</option>
+                </select>
+            }
+            <br>
+            ------------------------------------------------
+        </div>
+        @switch(naviType) {
+            case "選單":
+                <TelerikMenu Data="@MenuItems" OnClick="@((MenuItem item) => OnClick(item))" IconField="@(nameof(MenuItem.Icon))" Orientation="@orientationType" OnItemRender="CustomizeMenuItem" CloseOnClick="true">
+                   
+                    
+                    
+                    @*    <ItemTemplate Context="item">
+                        @{
+                            var  one = item as MenuItem;
+                            // var shouldNavigate = !string.IsNullOrEmpty(item.Href);
+                            // if (shouldNavigate)
+                            // {
+                            //     <NavLink href="@item.Href" class="k-menu-link-text color-underline">@item.Text</NavLink>
+
+                            // } else{
+                            //     <NavLink href="@item.Url" class="k-menu-link-text color-underline">@item.Text</NavLink>
+                            // }
+                            if (EqualityComparer<MenuItem>.Default.Equals(item, SelectedMenuItem))
+                            {
+                            // <TelerikSvgIcon Icon="@item.Icon" />
+                                <span style="color: black; font-weight: bold;" class="k-menu-link-text">@item.Text</span>
+                            }
+                            else
+                            {
+                                string target = string.Empty;
+                                if (!IsInternalPage(item.Href))
+                                {
+                                    target = "_blank";
+                                    // target = "_parent";
+                                }
+                                // <TelerikSvgIcon Icon="@item.Icon" />
+                                    if (item.Href!= null){
+                                    <NavLink target="@target" href="@item.Href" class="k-menu-link-text color-underline">@item.Text</NavLink>}
+                                    else{
+                                        <NavLink target="@target" href="@item.Url" class="k-menu-link-text color-underline">@item.Text</NavLink>
+                                    }
+                            }
+                            }
+                        }
+                    </ItemTemplate> *@
+
+                </TelerikMenu>
+
+                break;
+
+            case "樹狀表":
+                {
+                    <TelerikTreeView class="scrollable-treeview"
+                    Data="@PanelBarItems"
+                    SelectionMode="@TreeViewSelectionMode.Single"
+                    OnItemClick="@((TreeViewItemClickEventArgs item) => OnClickPanelBar(item))"
+                    @bind-ExpandedItems="@ExpandedItems">
+                        <TreeViewBindings>
+                            <TreeViewBinding IconField="@nameof(PanelBarItemModel.Icon)" />
+                            <TreeViewBinding>
+                                <ItemTemplate>
+                                    @{
+                                        var item = context as PanelBarItemModel;
+                                        @if (item.HasChildren)
+                                        {
+                                            <span style="font-weight: bold;">
+                                                @item.Text
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            @if (string.IsNullOrEmpty(item.Url) && string.IsNullOrEmpty(item.Href))
+                                            {
+                                                <span style="text-decoration: line-through;">
+                                                    @item.Text
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span style="text-decoration: underline;">
+                                                    @item.Text
+                                                </span>
+                                            }
+                                        }
+                                    }
+                                </ItemTemplate>
+                            </TreeViewBinding>
+                        </TreeViewBindings>
+                    </TelerikTreeView>
+
+                    break;
+                }
+
+            case "面板欄(多)":
+                {
+                    <TelerikPanelBar class="scrollable-panelbar"
+                    Data="@PanelBarItems"
+                    ExpandMode="@PanelBarExpandMode.Multiple" @bind-ExpandedItems="@ExpandedItems"
+                    OnItemClick="@((PanelBarItemClickEventArgs item) => OnClickPanelBarM(item))"
+                    OnItemRender="CustomizePanelBarItem">
+                        <PanelBarBindings>
+                            <PanelBarBinding>
+                                <HeaderTemplate>
+                                    @{
+                                        var item = context as PanelBarItemModel;
+
+
+                                        @if (item.HasChildren)
+                                        {
+                                            <div style="font-weight: bold;">
+                                                @item.Text
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            @if (string.IsNullOrEmpty(item.Url) && string.IsNullOrEmpty(item.Href))
+                                            {
+                                                <div style="text-decoration: line-through;">
+                                                    @item.Text
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div style="text-decoration: underline;">
+                                                    @item.Text
+                                                </div>
+                                            }
+                                        }
+                                    }
+                                </HeaderTemplate>
+                            </PanelBarBinding>
+                        </PanelBarBindings>
+                    </TelerikPanelBar>
+
+                    break;
+                }
+            case "面板欄(單)":
+                <TelerikPanelBar class="scrollable-panelbar"
+                Data="@PanelBarItems"
+                ExpandMode="@PanelBarExpandMode.Single" @bind-ExpandedItems="@ExpandedItems"
+                OnItemClick="@((PanelBarItemClickEventArgs item) => OnClickPanelBarM(item))"
+                OnItemRender="CustomizePanelBarItem" >
+                    <PanelBarBindings>
+                        <PanelBarBinding>
+                            <HeaderTemplate>
+                                @{
+                                    var item = context as PanelBarItemModel;
+                                    @if (item.HasChildren)
+                                    {
+                                        <div style="font-weight: bold;">
+                                            @item.Text
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        @if (string.IsNullOrEmpty(item.Url) && string.IsNullOrEmpty(item.Href))
+                                        {
+                                            <div style="text-decoration: line-through;">
+                                                @item.Text
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div style="text-decoration: underline;">
+                                                @item.Text
+                                            </div>
+                                        }
+                                    }
+                                }
+                            </HeaderTemplate>
+                        </PanelBarBinding>
+                    </PanelBarBindings>
+                </TelerikPanelBar>
+                @*  <TelerikPanelBar class="scrollable-panelbar"
+                Data="@PanelBarItems"
+                ExpandMode="@PanelBarExpandMode.Single" @bind-ExpandedItems="@ExpandedItems"
+                >
+                </TelerikPanelBar>   *@
+                break;
+        }
+    }
+</div>
+@* <div class="top-row ps-3 navbar navbar-dark" style="height:40px;">
+    &nbsp;
+</div> *@
+<style>
+    /*20250109_David(START)*/
+    .k-menu-link-text {
+        color: #EA5A51;
+    }
+
+    .k-menu-item > .k-menu-link > .k-menu-expand-arrow {
+        color: #EA5A51;
+    }
+
+    .k-menu:not(.k-context-menu) > .k-separator {
+        border-color: #EA5A51;
+    }
+
+    .k-menu .k-menu-link.k-focus,
+    .k-menu .k-menu-link.k-hover,
+    .k-menu .k-menu-item.k-state-active > .k-menu-link {
+        background-color:  lightskyblue !important; /* your selected bg color *//* #007ACC */
+        color: white !important;
+    }
+
+
+
+    /*20250109_David(END)*/
+
+    /*20250305_David(START)*/
+    .scrollable-treeview {
+    color:black; /* Text color */
+    /*  background-image: background-image: linear-gradient(180deg, rgb(255, 102, 0) 0%, #ff5733 70%); */
+    background-image: linear-gradient(180deg, rgb(255, 165, 0) 0%, #ff7f50 70%);
+    max-height: 600px; /* Adjust height as needed */
+    overflow-y: auto; /* Enables vertical scrolling */
+    overflow-x: auto; /* Enables horizontal scrolling */
+    }
+    /*20250305_David(END)*/
+
+    /*20250305_博士(START)*/
+    .scrollable-panelbar {
+    background-color:  beige; /* Dark background #2c3e50*//* #2c3e50* */
+    color:bisque;   /*  #EA5A51; */ /* Text color */
+    max-height: 600px; /* Adjust height as needed */
+    overflow-y: auto; /* Enables vertical scrolling */
+    border: 1px solid #ccc; /* Optional: Adds a border */
+    }
+
+    /* Style for individual PanelBar items */
+    .scrollable-panelbar .k-panelbar-item {
+            background-color: beige; /* Item background #34495e */
+    color: #EA5A51; /* Item text color */
+    }
+    /* Change hover effect */
+    .scrollable-panelbar .k-panelbar-item:hover {
+    background-color: #1abc9c; /* Light green hover */
+    color: #EA5A51;
+    }
+    /* Change selected item appearance */
+    .scrollable-panelbar .k-panelbar-item.k-state-selected {
+    background-color: #e74c3c; /* Red for selected item */
+    color: #EA5A51;
+    }
+    /*20250305_博士(END)*/
+</style>
+
+<script>
+    window.openPopupWindow = function (url) {
+    window.open(url, "_blank", "width=800,height=500,scrollbars=yes,resizable=yes");
+    };
+</script>
+
+@code {
+    //20250305_博士(START)
+
+    [CascadingParameter(Name = "CascadeMenuItems")] public List<MenuItem>? MenuItems { get; /* private */ set; } 
+
+    [CascadingParameter] public MainLayout? Layout { get; set; }
+
+
+    private List<MenuItem>? MenuItemsTemp { get; /* private */ set; }
+    // = new()
+    // {
+    //     new MenuItem { Text = "Home", Url = "/" },
+    //     new MenuItem { Text = "Login", Url = "/login" }
+    // };
+    //----------
+    //public List<PanelBarItemModel> PanelBarItems { get; set; }
+    //---------
+    [CascadingParameter(Name = "CascadePanelBarItems")] public List<PanelBarItemModel> PanelBarItems { get; set; }
+    private List<PanelBarItemModel>? PanelBarItemsTemp { get; /* private */ set; }
+    //---------
+    //-----
+    [CascadingParameter(Name = "CascadePanelExpandedItems")]
+    public /* IEnumerable */List<object> ExpandedItemsShare { get; set; } = new List<object>();
+
+    #region panelBar
+    // public class PanelBarItemModel //20250305_博士
+    // {
+    //     public string? Id { get; set; } // Unique identifier (optional)
+    //     //-----
+    //     public string? ParentId { get; set; } // Unique identifier (optional)
+    //     //----------
+    //     public string? Icon { get; set; } // Telerik icon (Blazor)
+    //     public string Text { get; set; } = string.Empty; // Display text
+    //     public string? Url { get; set; } // Navigation URL
+    //     public string? ImageUrl { get; set; } // URL of an image icon
+    //     public string? Content { get; set; } // Custom HTML content
+    //     //----------
+    //     public bool Disabled { get; set; } = false; // Disable the item
+    //     public bool Expanded { get; set; } = false; // Expand item by default
+    //     public bool Selected { get; set; } = false; // Select the item by default
+    //     public bool HasChildren { get; set; } = false; // 20250305_David
+    //     //----------
+    //     public string? SpriteCssClass { get; set; } // Custom CSS class for icons
+    //     //----------
+    //     public List<PanelBarItemModel> Items { get; set; } // Child items (sub-items)
+    // }
+    //---------
+    //public List<PanelBarItemModel> PanelBarItems { get; set; }
+    //-----
+    public IEnumerable<object> ExpandedItems { get; set; } = new List<object>();
+    public IEnumerable<object> ExpandedItemsM { get; set; } = new List<object>();
+    //----------
+    public string naviType { get; set; } = "面板欄(單)";//"面板欄(單)"/* "選單" */;
+                                                    //----------
+    int idIndex = 0;
+
+
+    void CustomizePanelBarItem(PanelBarItemRenderEventArgs args) //called each redraw
+    {
+        bool b = httpContextAccessor.HttpContext?.Response?.HasStarted ?? false;
+
+        if (b)
+        {
+            var item = args.Item as PanelBarItemModel;
+
+            //if (item.SectionId == null)
+            //args.Class = "custom-item";
+            //else
+            //args.Class = "popup-item";
+        }
+
+        // Customize the appearance of the rendered menu item
+        // You can access args properties (e.g., args.Text, args.Url)
+    }
+
+    // private void OnItemClickHandler(PanelBarItemClickEventArgs args)
+    // {
+    //     //Console.WriteLine($"The clicked item is: {(args.Item as PanelBarItem).Text}");
+    // }
+
+    private async Task OnPanelBarExpand(PanelBarExpandEventArgs args)
+    {
+        //Console.WriteLine($"The expanded item is: {(args.Item as PanelBarItemModel).Text}");
+
+        // to prevent the event
+        //args.IsCancelled = true;
+    }
+
+    private async Task OnPanelBarCollapse(PanelBarCollapseEventArgs args)
+    {
+        //Console.WriteLine($"The collapsed item is: {(args.Item as PanelBarItemModel).Text}");
+    }
+    //----------//----------//----------//----------//----------//
+    public List<PanelBarItemModel> GetExpandedFlatPanelBarItems(List<PanelBarItemModel> PanelBarItems)
+    {
+        var flatList = new List<PanelBarItemModel>();
+
+
+        if (PanelBarItems != null)
+        {
+            foreach (var item in PanelBarItems)
+            {
+                if (item.Expanded == true)
+                    flatList.Add(item);
+            }
+        }
+
+
+        return flatList;
+    }
+    //----------//----------//----------//----------//
+    public List<PanelBarItemModel> ConvertToFlatPanelBarItems(List<MenuItem> menuItems)
+    {
+        var flatList = new List<PanelBarItemModel>();
+
+
+        ConvertToFlatPanelBarItemsRecursive(menuItems, null, flatList);
+
+
+        return flatList;
+    }
+
+    private void ConvertToFlatPanelBarItemsRecursive(List<MenuItem> menuItems, string parentId, List<PanelBarItemModel> flatList)
+    {
+        if (menuItems == null)
+            return;
+        else
+        {
+            foreach (var menuItem in menuItems)
+            {
+                if (!menuItem.Separator)
+                {
+                    var panelItem = new PanelBarItemModel
+                        {
+                            Id = $"{idIndex++}",
+                            //-----
+                            //ParentId = parentId, // Set parent ID for hierarchy tracking
+                            //----------
+                            Icon = menuItem.Icon,
+                            Text = menuItem.Text,
+                            Url = menuItem.Url,
+                            //----------
+                            Disabled = menuItem.Disabled,
+                            Expanded = menuItem.Expanded,
+                            HasChildren = menuItem.HasChildren, //20250305_David
+                            //----------
+                            SpriteCssClass = menuItem.CssClass,
+                            Href = menuItem.Href
+                        };
+
+
+                    if (!string.IsNullOrEmpty(parentId))
+                        panelItem.ParentId = parentId;
+
+                    flatList.Add(panelItem);
+
+                    if (menuItem.HasChildren)
+                    {
+                        // Recursively process child items with the current item's ID as parentId
+                        ConvertToFlatPanelBarItemsRecursive(menuItem.Items as List<MenuItem>, panelItem.Id, flatList);
+                    }
+                }
+            }
+        }
+    }
+    //----------//----------//----------//----------//
+    private void ExpandedItemsChanged(IEnumerable<object> expandedItems)
+    {
+        ExpandedItems = expandedItems;
+
+        // If the value of the ExpandedItems is not set in the event handler, essentially the event will be cancelled.
+
+        //Console.WriteLine($"The ExpandedItemsChanged event fired with {ExpandedItems.Count()} items.");
+    }
+    #endregion panelBar
+    //20250305_博士(END)
+    //----------//----------//----------//----------//----------//
+    private swagger1Client _client;
+    //----------
+    private BlazorAppContext blazorAppContext;
+    //----------
+    public bool ValidLogin { get; set; } = false;
+    //----------
+    // public List<MenuItem> MenuItems { get; set; }
+    //----------
+    MenuOrientation orientationType = MenuOrientation.Vertical;
+
+
+    void CustomizeMenuItem(MenuItemRenderEventArgs args)
+    {
+        //bool b = httpContextAccessor.HttpContext.Response.HasStarted;
+        bool b = httpContextAccessor.HttpContext?.Response?.HasStarted ?? false;
+
+        if (b)
+        {
+            var item = args.Item as MenuItem;
+
+
+            //if (item.SectionId == null)
+            //args.Class = "custom-item";
+            //else
+            //args.Class = "popup-item";
+        }
+
+        // Customize the appearance of the rendered menu item
+        // You can access args properties (e.g., args.Text, args.Url)
+    }
+
+    void RemoveItem(MenuItem menuItem)
+    {
+        if (MenuItems.Count > 0)
+            MenuItems.Remove(menuItem);
+    }
+    //----------//----------//----------//----------//
+    // void HandleMenuItemClick(MenuItem item)
+    // {
+    //     // Handle menu item click logic
+    //     // You can access item properties (e.g., item.Text, item.Url)
+    // }
+    // protected void OnClickHandler(MenuItem item)
+    protected async Task OnClickHandler(MenuItem item)
+    {
+        // ClickedItem = item;
+
+        if (item.Text == "核印異常名單維護")
+        {
+            await JS.InvokeVoidAsync("openPopupWindow", "http://192.168.1.50:8080/nibox/OneBank/share-s.jsp", "_blank");
+
+
+        }
+    }
+    private /* async Task */ void HandleMenuClick(MenuItem item)
+    {
+        if (item.Text == "成本分攤維護")
+        {
+            var t = JS.InvokeVoidAsync("open", "http://192.168.1.50:8080/nibox/OneBank/share-s.jsp", "_blank");
+
+        }
+    }
+    //----------//----------//----------//----------//----------//
+    //-相關事件-
+    protected override async void OnInitialized()
+    {
+       
+        
+        bool b = httpContextAccessor.HttpContext?.Response?.HasStarted ?? false;
+        //----------
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+
+
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+
+        if (blazorAppContext != null)
+        {
+            if (!string.IsNullOrEmpty(blazorAppContext.Token)) //20231102_David
+            {
+                ValidLogin = true;
+
+                using (var _httpClient = httpClientFactory.CreateClient())
+                {
+                    // at the time nav bar is called, login has n%ot done!!!
+                    _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token); //20250305_博士
+                                                                                                                                       //----------//----------//----------//----------//----------//
+                    var _client1 = new swagger1Client(new MySetting().ApiUrl, _httpClient);
+                    //-----
+                    var q = _client1.GetMenuAsync("123");
+
+
+                    /* MenuItems */
+                    MenuItemsTemp = q.Result.ToList();
+
+                    // if (MenuItems.Count > 0)
+                    // {
+                    //     foreach (var menuItemIn in MenuItems)
+                    //     {
+                    //         if (menuItemIn.Text == "作業資料設定")
+                    //         {
+                    //             if (menuItemIn.Items.Count > 0)
+                    //             {
+                    //                 foreach (var menuSubItemIn in menuItemIn.Items)
+                    //                 {
+                    //                     if ((menuSubItemIn.Url == "user") || (menuSubItemIn.Url == "role"))
+                    //                     {
+                    //                         if (blazorAppContext.UserGroupArray.Length > 0)
+                    //                         {
+                    //                             bool flag = false;
+
+
+                    //                             for (int i = 0; i < blazorAppContext.UserGroupArray.Length; i++)
+                    //                             {
+                    //                                 if (blazorAppContext.UserGroupArray[i] == "uu")
+                    //                                 {
+                    //                                     flag = true;
+
+                    //                                     break;
+                    //                                 }
+                    //                             }
+
+                    //                             if (!flag)
+                    //                                 menuSubItemIn.Disabled = true;
+                    //                         }
+                    //                         else
+                    //                             menuSubItemIn.Disabled = true;
+                    //                     }
+                    //                 }
+                    //             }
+                    //         }
+                    //     }
+                    // }
+                    //----------//----------//----------//----------//----------//
+                    //20250305_博士(START)
+                    /* PanelBarItems */
+                    PanelBarItemsTemp = ConvertToFlatPanelBarItems(MenuItemsTemp);
+
+                    // NavigationService.LoadItems(PanelBarItems);
+                    //----------//----------//----------//----------//
+                    ExpandedItems = GetExpandedFlatPanelBarItems(PanelBarItemsTemp);
+
+                    //                NavigationService.LoadExpandedItems(GetExpandedFlatPanelBarItems(PanelBarItems));
+
+                    //                ObjectCloner.DuckCopyDeep(ExpandedItemsM, NavigationService.ExpandedItems);
+
+                    StateHasChanged();
+                    //20250305_博士(START)
+                }
+            }
+        }
+
+        base.OnInitialized();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // MenuItems = MenuItemsTemp;
+            if (MenuItemsTemp != null) MenuItems.RemoveAll(e=>true);/* foreach (var item in MenuItems) */
+            //     {
+            //         MenuItems.Remove(item);
+            //     }
+            if (PanelBarItemsTemp != null) PanelBarItems.RemoveAll(e => true);//foreach (var item in PanelBarItems)
+                                                                              //     {
+                                                                              //         PanelBarItems.Remove(item);
+                                                                              //     }
+
+            if (ExpandedItems != null) ExpandedItemsShare.RemoveAll(e => true);/* foreach (var item in ExpandedItemsShare) */
+            //     {
+            //         ExpandedItemsShare.Remove(item);
+            //     }
+
+            if (MenuItemsTemp!=null) foreach (var item in MenuItemsTemp)
+                {
+                    MenuItems.Add(item);
+                }
+            if (PanelBarItemsTemp != null) foreach (var item in PanelBarItemsTemp)
+                {
+                    PanelBarItems.Add(item);
+                }
+
+            if (ExpandedItems != null) foreach (var item in ExpandedItems)
+                {
+                    ExpandedItemsShare.Add(item);
+                }
+
+
+
+            // await LoadStateAsync();
+
+            // StateHasChanged();
+        }
+        else{
+            //ExpandedItems = ExpandedItemsShare;
+            // if (ExpandedItems != null) foreach (var item in ExpandedItemsShare)
+            // {
+            //     ExpandedItems.Append(item);
+            // }
+        }
+    }
+    //----------//----------//----------//----------//
+    private async Task LoadStateAsync()
+    {
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+    }
+
+    private async Task MenuChangedAsync()
+    {
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+    }
+
+    private async Task SetPanelBarChangedAsync(List<PanelBarItemModel>? PanelBarItems, IEnumerable<object>? ExpandedItems)
+    {
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+        if(PanelBarItems != null)
+        {
+            ObjectCloner.DuckCopyDeep(blazorAppContext.PanelBarItems, PanelBarItems);
+        }
+        if(PanelBarItems != null)
+        {
+            ObjectCloner.DuckCopyDeep(blazorAppContext.ExpandedItems, ExpandedItems);
+        }
+    }
+
+    //+++++++++++++++++++++++++++++++++++++++++++++++++
+    private MenuItem? SelectedMenuItem { get; set; }
+
+    private void OnClick(MenuItem item)
+    {
+        // if (IsInternalPage(item.Href))
+        // {
+        //     SelectedMenuItem = item;
+        // }
+
+        Layout.ExternalPageUrl = null;
+
+        if (/* item.IsExternal */!IsInternalPage(item.Href))
+        {
+            Layout?.OpenExternalPage(item.Href!);
+        }
+        else
+        {
+            if (item.Url != null)
+                MyNavigationManager.NavigateTo(item.Url!);
+            else if (item.Href != null) MyNavigationManager.NavigateTo(item.Href!);
+        }
+    }
+
+
+    private void OnClickPanelBarM(PanelBarItemClickEventArgs args)
+    {
+        if (args.Item == null ) return;
+        var clickedItem = args.Item as PanelBarItemModel; // Cast it to your item type if needed
+        if (clickedItem == null) return;
+        // Handle logic here
+        var menuItem = JsonCloner.DeepClone<PanelBarItemModel, MenuItem>(clickedItem);
+        // var menuItem = args.Item as MenuItem;
+        OnClick(menuItem);
+    }
+    private void OnClickPanelBar(TreeViewItemClickEventArgs args)
+    {
+        var clickedItem = args.Item; // Cast it to your item type if needed
+        if (clickedItem == null) return;                           // Handle logic here
+        var menuItem = JsonCloner.DeepClone<object, MenuItem>(clickedItem);
+        // var menuItem = args.Item as MenuItem;
+        OnClick(menuItem);
+    }
+  
+
+    private bool CompareCurrentPageUrl(string urlToCompare)
+    {
+        return MyNavigationManager.Uri.Substring(MyNavigationManager.BaseUri.Length - 1).Equals(urlToCompare);
+    }
+
+    private bool IsInternalPage(string href)
+    {
+        if (string.IsNullOrEmpty(href))
+        {
+            // return false;
+            return true;
+        }
+        return !(href.StartsWith("https://") || href.StartsWith("http://"));
+    }
+}

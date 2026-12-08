@@ -1,0 +1,487 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SendCheck Data Flow Diagram</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f0f4f8;
+            padding: 30px;
+            color: #222;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 6px;
+            font-size: 1.4rem;
+            color: #1a3c5e;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        /* ── Lane layout ─────────────────────────────── */
+        .swimlane-wrapper {
+            display: flex;
+            gap: 0;
+            border: 2px solid #b0c4de;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .lane {
+            flex: 1;
+            min-width: 180px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .lane-header {
+            padding: 10px 6px;
+            font-weight: bold;
+            font-size: 0.82rem;
+            text-align: center;
+            color: #fff;
+        }
+
+        .lane-body {
+            flex: 1;
+            padding: 12px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            border-right: 1px dashed #c8d8ea;
+        }
+
+        .lane:last-child .lane-body {
+            border-right: none;
+        }
+
+        /* Lane colours */
+        .lane-client .lane-header {
+            background: #4a90d9;
+        }
+
+        .lane-ctrl .lane-header {
+            background: #2e7d32;
+        }
+
+        .lane-db .lane-header {
+            background: #6a1b9a;
+        }
+
+        .lane-helper .lane-header {
+            background: #e65100;
+        }
+
+        .lane-center .lane-header {
+            background: #b71c1c;
+        }
+
+        .lane-client .lane-body {
+            background: #eaf4ff;
+        }
+
+        .lane-ctrl .lane-body {
+            background: #e8f5e9;
+        }
+
+        .lane-db .lane-body {
+            background: #f3e5f5;
+        }
+
+        .lane-helper .lane-body {
+            background: #fff3e0;
+        }
+
+        .lane-center .lane-body {
+            background: #ffebee;
+        }
+
+        /* ── Node shapes ─────────────────────────────── */
+        .node {
+            width: 100%;
+            padding: 7px 8px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            text-align: center;
+            line-height: 1.4;
+            position: relative;
+        }
+
+        .node-start, .node-end {
+            background: #1a3c5e;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .node-end {
+            background: #b71c1c;
+        }
+
+        .node-process {
+            background: #fff;
+            border: 2px solid #90a4ae;
+        }
+
+        .node-decision {
+            background: #fff9c4;
+            border: 2px solid #f9a825;
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+            padding: 18px 10px;
+            font-size: 0.72rem;
+        }
+
+        .node-error {
+            background: #ffcdd2;
+            border: 2px solid #e53935;
+        }
+
+        .node-ok {
+            background: #c8e6c9;
+            border: 2px solid #388e3c;
+        }
+
+        .node-db {
+            background: #e1bee7;
+            border: 2px solid #8e24aa;
+            border-radius: 0 0 12px 12px;
+            border-top: 6px solid #8e24aa;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 0.68rem;
+            padding: 1px 5px;
+            border-radius: 4px;
+            margin-top: 2px;
+            font-weight: bold;
+        }
+
+        .badge-err {
+            background: #e53935;
+            color: #fff;
+        }
+
+        .badge-ok {
+            background: #388e3c;
+            color: #fff;
+        }
+
+        .badge-warn {
+            background: #f9a825;
+            color: #000;
+        }
+
+        .badge-info {
+            background: #1976d2;
+            color: #fff;
+        }
+
+        /* ── Arrows between lanes ─────────────────────── */
+        .arrow-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            width: 100%;
+            font-size: 0.72rem;
+            color: #555;
+            padding: 2px 0;
+        }
+
+            .arrow-row .arrow {
+                font-size: 1.1rem;
+                color: #1a3c5e;
+            }
+
+        /* ── Step number ─────────────────────────────── */
+        .step-num {
+            display: inline-block;
+            background: #1a3c5e;
+            color: #fff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 0.7rem;
+            line-height: 18px;
+            text-align: center;
+            margin-right: 3px;
+            flex-shrink: 0;
+        }
+
+        /* ── Legend ──────────────────────────────────── */
+        .legend {
+            margin-top: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            font-size: 0.78rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-box {
+            width: 20px;
+            height: 14px;
+            border-radius: 3px;
+            border: 1px solid #aaa;
+        }
+
+        /* ── Status table ─────────────────────────────── */
+        .status-table {
+            margin-top: 24px;
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+
+            .status-table th {
+                background: #1a3c5e;
+                color: #fff;
+                padding: 6px 10px;
+            }
+
+            .status-table td {
+                border: 1px solid #ccc;
+                padding: 6px 10px;
+            }
+
+            .status-table tr:nth-child(even) td {
+                background: #f5f8fb;
+            }
+    </style>
+</head>
+<body>
+
+    <h1>SendCheck — Data Flow Diagram</h1>
+    <p class="subtitle">
+        <code>POST /api/OutGoing/SendCheck</code> &nbsp;|&nbsp;
+        <code>TransData&lt;UnsignedDataPayload1_1&gt;</code> &nbsp;|&nbsp;
+        OutGoingController.cs
+    </p>
+
+    <div class="swimlane-wrapper">
+
+        <!-- ① Client -->
+        <div class="lane lane-client">
+            <div class="lane-header">🖥️ Client<br />(Blazor / HTTP)</div>
+            <div class="lane-body">
+                <div class="node node-start">▶ Start</div>
+                <div class="node node-process">
+                    <span class="step-num">1</span>
+                    POST /api/OutGoing/SendCheck<br />
+                    <small>
+                        <b>TransData&lt;UnsignedDataPayload1_1&gt;</b><br />
+                        userUnsignedData<br />
+                        userSignedSignature (Base64)<br />
+                        flagType = false
+                    </small>
+                </div>
+                <br /><br /><br /><br /><br /><br /><br /><br />
+                <br /><br /><br /><br /><br /><br /><br /><br />
+                <br /><br /><br /><br /><br /><br /><br />
+                <div class="node node-ok">
+                    <span class="step-num">10</span>
+                    ✅ 收到成功回應<br />
+                    <span class="badge badge-ok">200 OK</span><br />
+                    <small>SignedDataResponseMsg</small>
+                </div>
+                <div class="node node-end">⏹ End</div>
+            </div>
+        </div>
+
+        <!-- ② OutGoingController -->
+        <div class="lane lane-ctrl">
+            <div class="lane-header">🎮 OutGoingController</div>
+            <div class="lane-body">
+                <div class="node node-decision">
+                    ModelState<br />.IsValid?
+                </div>
+                <div class="node node-error">
+                    <span class="badge badge-err">400</span>
+                    rCode = "0400"<br />
+                    <small>資料驗證失敗</small>
+                </div>
+                <div class="node node-process">
+                    <span class="step-num">2</span>
+                    組裝 Request&lt;UnsignedDataPayload1_1&gt;<br />
+                    <small>
+                        sourceID = config["SourceID"]<br />
+                        destID = "9990250"<br />
+                        txType = "01"<br />
+                        endrserSignature = <b>null</b>
+                    </small>
+                </div>
+                <div class="node node-process">
+                    <span class="step-num">3</span>
+                    Map TransData → <b>CheckInfoDB</b><br />
+                    <small>
+                        _mapper.Map&lt;UnsignedDataPayload1_1&gt;()<br />
+                        ToSignedLoad() 解碼 userSignedSignature<br />
+                        txType1_1 = "01"<br />
+                        txType3_1 = "00"<br />
+                        checkstatus3 = <b>"01"</b> (send pending)
+                    </small>
+                </div>
+                <div class="node node-error">
+                    <span class="badge badge-err">400</span>
+                    rCode = "0132"<br />
+                    <small>Fail in writing to local db</small>
+                </div>
+                <div class="node node-process">
+                    <span class="step-num">5</span>
+                    HandleMessageAsync()<br />
+                    <small>processFunc → SendCheck1(request, flagType)</small>
+                </div>
+                <div class="node node-decision">
+                    success?
+                </div>
+                <div class="node node-error">
+                    <span class="badge badge-err">400</span>
+                    BadRequest response
+                </div>
+                <div class="node node-process">
+                    <span class="step-num">8</span>
+                    查詢 CheckInfoDB<br />
+                    <small>drwrAcctNo + payingBkCod</small>
+                </div>
+                <div class="node node-error">
+                    <span class="badge badge-err">400</span>
+                    rCode = "0131"<br />
+                    <small>Failed to update CheckInfoDB</small>
+                </div>
+                <div class="node node-ok">
+                    <span class="step-num">9</span>
+                    <span class="badge badge-ok">200 OK</span>
+                    <b>Ok(response)</b><br />
+                    <small>SignedDataResponseMsg</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- ③ Identity_DbContext -->
+        <div class="lane lane-db">
+            <div class="lane-header">🗄️ Identity_DbContext<br />(Local DB)</div>
+            <div class="lane-body">
+                <br /><br /><br /><br /><br /><br /><br /><br />
+                <br /><br /><br /><br /><br /><br />
+                <div class="node node-db">
+                    <span class="step-num">4</span>
+                    CheckInfoDBs.Add()<br />
+                    SaveChangesAsync()<br />
+                    <small>checkstatus3 = "01"</small>
+                </div>
+                <br /><br /><br /><br /><br /><br />
+                <br /><br /><br /><br /><br /><br />
+                <div class="node node-db">
+                    <span class="step-num">9</span>
+                    Entry.State = Modified<br />
+                    SaveChangesAsync()<br />
+                    <small>checkstatus = "存入託收"<br />checkstatus3 = "03"</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- ④ SignedDataHelper / SendCheck1 -->
+        <div class="lane lane-helper">
+            <div class="lane-header">🔧 SendCheck1<br />SignedDataHelper</div>
+            <div class="lane-body">
+                <br /><br /><br /><br /><br /><br /><br /><br />
+                <br /><br /><br /><br /><br /><br /><br /><br />
+                <br /><br /><br /><br />
+                <div class="node node-process">
+                    <span class="step-num">6</span>
+                    查詢 BankInfoDB<br />
+                    <small>Code = "9990250"<br />→ bank.WebIP</small>
+                </div>
+                <div class="node node-process">
+                    組合 URL<br />
+                    <small>WebIP (fallback: localhost:7321)<br />+ /ECHECK_API/V1/transfer/depECheck</small>
+                </div>
+                <div class="node node-process">
+                    SendPayloadXXSave1Async<br />
+                    <small>userSignedSignature ✅<br />endrserSignature = null<br />POST → Center</small>
+                </div>
+                <div class="node node-error">
+                    <span class="badge badge-err">400</span>
+                    rCode = "0131"<br />
+                    <small>BadRequestObjectResult</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- ⑤ Center -->
+        <div class="lane lane-center">
+            <div class="lane-header">🏦 Center<br />(9990250)</div>
+            <div class="lane-body">
+                <br /><br /><br /><br /><br /><br /><br /><br />
+                <br /><br /><br /><br /><br /><br /><br /><br />
+                <br /><br /><br /><br /><br /><br /><br /><br /><br />
+                <div class="node node-process">
+                    <span class="step-num">7</span>
+                    處理簽發申請<br />
+                    <small>/ECHECK_API/V1<br />/transfer/depECheck</small>
+                </div>
+                <div class="node node-ok">
+                    回傳<br />
+                    <b>SignedDataResponseMsg</b>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- swimlane-wrapper -->
+    <!-- checkstatus3 table -->
+    <table class="status-table">
+        <thead>
+            <tr>
+                <th>checkstatus3 值</th>
+                <th>時機</th>
+                <th>checkstatus</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><span class="badge badge-warn">"01"</span></td>
+                <td>步驟 4：寫入本地 DB，等待 Center 回應</td>
+                <td>N/A</td>
+            </tr>
+            <tr>
+                <td><span class="badge badge-ok">"03"</span></td>
+                <td>步驟 9：Center 回應成功，更新完成</td>
+                <td>存入託收</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- legend -->
+    <div class="legend">
+        <div class="legend-item"><div class="legend-box" style="background:#c8e6c9;border-color:#388e3c;"></div> 成功路徑</div>
+        <div class="legend-item"><div class="legend-box" style="background:#ffcdd2;border-color:#e53935;"></div> 錯誤 / 例外</div>
+        <div class="legend-item"><div class="legend-box" style="background:#fff9c4;border-color:#f9a825;"></div> 判斷節點</div>
+        <div class="legend-item"><div class="legend-box" style="background:#e1bee7;border-color:#8e24aa;"></div> 資料庫操作</div>
+        <div class="legend-item"><div class="legend-box" style="background:#fff;border-color:#90a4ae;"></div> 處理步驟</div>
+    </div>
+
+</body>
+</html>

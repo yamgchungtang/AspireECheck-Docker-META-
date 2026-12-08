@@ -1,0 +1,72 @@
+﻿@using Telerik.Blazor.Components
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else if (_xlsxBytes is { Length: > 0 })
+{
+    <div class="xlsx-viewer-shell">
+        <TelerikSpreadsheet Data="@_xlsxBytes"
+                            Width="@Width"
+                            Height="@Height" />
+    </div>
+}
+else
+{
+    <div class="text-muted">尚無 XLSX 可顯示</div>
+}
+
+<style>
+    /* 需要純 Viewer 外觀時可保留；若要編輯功能可移除 */
+    .xlsx-viewer-shell .k-spreadsheet-toolbar {
+        display: none;
+    }
+</style>
+
+@code {
+    [Parameter] public string? XlsxDataUrl { get; set; }
+    [Parameter] public string Width { get; set; } = "100%";
+    [Parameter] public string Height { get; set; } = "800px";
+
+    private byte[]? _xlsxBytes;
+    private string? _error;
+
+    protected override void OnParametersSet()
+    {
+        _xlsxBytes = null;
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(XlsxDataUrl))
+            return;
+
+        try
+        {
+            var input = XlsxDataUrl.Trim();
+
+            // data URL: data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,....
+            if (input.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            {
+                var commaIndex = input.IndexOf(',');
+                if (commaIndex < 0)
+                    throw new FormatException("無效的 Data URL。");
+
+                var metadata = input[..commaIndex];
+                var base64Part = input[(commaIndex + 1)..];
+
+                if (!metadata.Contains("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", StringComparison.OrdinalIgnoreCase))
+                    throw new FormatException("僅支援 xlsx Data URL。");
+
+                _xlsxBytes = Convert.FromBase64String(base64Part);
+                return;
+            }
+
+            // 純 base64（預設視為 xlsx）
+            _xlsxBytes = Convert.FromBase64String(input);
+        }
+        catch (Exception ex)
+        {
+            _error = $"XLSX 解析失敗：{ex.Message}";
+        }
+    }
+}

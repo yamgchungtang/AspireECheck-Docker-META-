@@ -1,0 +1,2289 @@
+{
+  "source": "AspireECheck(Docker)-META",
+  "sanitized_files": [
+    "AspireECheck (73)\\AspireECheck\\nuget.config",
+    "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Program.cs",
+    "AspireECheck (73)\\AspireECheck\\NIBankECheck\\FtpHelpers_Programming_Guide_zh_TW.html",
+    "AspireECheck (73)\\AspireECheck\\NIBankECheck\\_recovered_orig_dss.txt",
+    "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\OpenAPIs\\swagger1.json",
+    "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\Login.razor",
+    "AspireECheck (73)\\AspireECheck\\AspireECheck.Web\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.bundle.js",
+    "AspireECheck (73)\\AspireECheck\\AspireECheck.Web\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.bundle.min.js",
+    "AspireECheck (73)\\AspireECheck\\AspireECheck.Web\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.esm.js",
+    "AspireECheck (73)\\AspireECheck\\AspireECheck.Web\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.esm.min.js",
+    "AspireECheck (73)\\AspireECheck\\AspireECheck.Web\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.js",
+    "AspireECheck (73)\\AspireECheck\\AspireECheck.Web\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.min.js",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\00_START_HERE.md",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\appsettings.json",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\BEFORE_AND_AFTER.md",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\CHECKLIST.md",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\IMPLEMENTATION_GUIDE.md",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\QUICK_REFERENCE.md",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\SECURITY_FIXES.md",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\START_HERE.txt",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\OpenAPIs\\swagger1.json",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\OutputModels\\Result_Model.cs",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\Login.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\LoginCookie.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIBankECheck\\AlterLocalInGoing.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIBankECheck\\AlterLocalOutGoing.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIBankECheck\\ApproveAlterInGoing.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIBankECheck\\ApproveAlterOutGoing.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIBankECheck\\DirectAlterLocalInGoing.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIBankECheck\\DirectAlterLocalOutGoing.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIBankECheck\\LoginEx.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIBankECheck\\QueryLocalInGoing.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIBankECheck\\QueryLocalInGoingUser.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIBankECheck\\QueryLocalOutGoingEx.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIBankECheck\\QueryLocalOutGoingExUser.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIBankECheck\\SendPresentCheckInGoing.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Pages\\NIECheck\\QueryLocalIssue.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Shared\\ECheck\\CreateProofDB.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Shared\\ECheck\\EndorseCheck.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Components\\Shared\\ECheck\\SelectCheckInGoing.razor",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck\\OpenAPIs\\swagger.json",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.bundle.js",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.bundle.min.js",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.esm.js",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.esm.min.js",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.js",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.min.js",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\BlazorNICheck\\BlazorNICheck\\OpenAPIs\\swagger.json",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\BlazorNICheck\\BlazorNICheck\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.bundle.js",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\BlazorNICheck\\BlazorNICheck\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.bundle.min.js",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\BlazorNICheck\\BlazorNICheck\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.esm.js",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\BlazorNICheck\\BlazorNICheck\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.esm.min.js",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\BlazorNICheck\\BlazorNICheck\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.js",
+    "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\BlazorNICheck\\BlazorNICheck\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.min.js",
+    "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\FCB_BroadCast_Api\\appsettings.json",
+    "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\FCB_BroadCast_Api\\Models\\NIBASEFBKContext.cs",
+    "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\FCB_BroadCast_Api\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.bundle.js",
+    "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\FCB_BroadCast_Api\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.esm.js",
+    "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\FCB_BroadCast_Api\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.esm.min.js",
+    "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\FCB_BroadCast_Api\\wwwroot\\lib\\bootstrap\\dist\\js\\bootstrap.js",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\appsettings.json",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\Program.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\TextFile.txt",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\Common\\FTPRelated.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\Identity\\Identity_DbContext.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\OutputModels\\Result_Model.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1\\tests\\LoginService.Tests\\ControllerChecks.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1\\tests\\LoginService.Tests\\Program.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\appsettings.json",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\Program.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\TextFile.txt",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\Common\\FTPRelated.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\Common\\LoginService.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\Controllers\\LoginController.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\Identity\\Identity_DbContext.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\Identity\\MegaContext.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\OutputModels\\Result_Model.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\PageController\\BankGroupController.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\SealModels\\ShareEbagSealMdels.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\Common\\Spire.pdf\\DynamicStamp.cs",
+    "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\Common\\Spire.pdf\\DynamicStampService.cs",
+    "AspireECheck (73)\\AspireECheck\\NIBankAttendance\\NIBankAttendance\\LoginForm.Designer.cs",
+    "AspireECheck (73)\\AspireECheck\\NIBankAttendance\\NIBankAttendance\\OutputModels\\Result_Model.cs",
+    "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\appsettings.json",
+    "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Program.cs",
+    "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Common\\FTPRelated.cs",
+    "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Common\\LoginService.cs",
+    "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\AdministrationController.cs",
+    "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\LoginController.cs",
+    "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Identity\\Identity_DbContext.cs",
+    "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Identity\\Identity_DbContextFlow.cs",
+    "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\OutputModels\\Result_Model.cs",
+    "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\SealModels\\ShareEbagSealMdels.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\appsettings.json",
+    "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Program.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Common\\FTPRelated.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Common\\LoginService.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\LoginController.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Identity\\Identity_DbContext.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\OutputModels\\Result_Model.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\SealModels\\ShareEbagSealMdels.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\appsettings.json",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\Program.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\Common\\FTPRelated.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\Common\\LoginService.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\Controllers\\IssueController.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\Controllers\\LoginController.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\Identity\\Identity_DbContext.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\OutputModels\\Result_Model.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\SealModels\\ShareEbagSealMdels.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\Services\\SwaggerPdfGenerator.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\Common\\Spire.pdf\\DynamicStamp.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\Common\\Spire.pdf\\DynamicStampService.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheckCommon\\Common\\Pkcs7Signer.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Common\\BankCodeConverter_Documentation.html",
+    "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Common\\FtpHelpers.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Common\\FtpHelpers_Programming_Guide_zh_TW.html",
+    "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Common\\Pkcs7Signer_Documentation.html",
+    "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ExchangeModels.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModels\\BondDTO.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModels\\RecordHeader.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModels\\RecordHeaderExtensions.cs",
+    "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModels\\RefundInfo.cs",
+    "AspireECheck (73)\\AspireECheck\\twPDF\\twService\\twPdfServiceEx.cs",
+    "AspireECheck (73)\\AspireECheck\\twPDF\\twSharp\\text\\rtf\\document\\RtfProtection.cs",
+    "AspireECheck (73)\\AspireECheck\\WinFormsAttendance\\WinFormsApp1\\LoginForm.Designer.cs",
+    "AspireECheck (73)\\AspireECheck\\電子支票平台\\BorderCollie行政管理系統\\swagger.json",
+    "AspireECheck (73)\\AspireECheck\\電子支票平台\\票交所電子支票平台NIECheckAPI\\NICheck.json",
+    "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\NIBankECheck.json",
+    "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\swagger.json",
+    "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\20260507_一銀電子支票服務\\openapi-resolved.yaml.txt",
+    "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\範例網頁和驗證\\提示票據紀錄查詢.htm",
+    "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\快意簽A+Sign _ 中華電信網路門市 CHT.com.tw_files\\484512033596578",
+    "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\快意簽A+Sign _ 中華電信網路門市 CHT.com.tw_files\\persistentID.html",
+    "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\臺灣網路認證股份有限公司 – 金融科技創新園區 _ FinTechSpace_files\\551040022416511",
+    "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\臺灣網路認證股份有限公司 – 金融科技創新園區 _ FinTechSpace_files\\saved_resource"
+  ],
+  "excluded": [
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheck_Backup_2025.11.18_09.35.03",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\TestResults",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\_to_delete",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.slnLaunch.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票API_已修改清單_v154.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票API_待修正問題清單_v154.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票OpenAPI介接規格_合規性檢視報告.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台.zip",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClient\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClient\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClient\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClient\\Panes\\NIAdminV1Pane.xaml.cs.bak_selfheal",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\ApiTestClientBlazor.csproj.bak_customaibox",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\ApiTestClientBlazor.csproj.bak_missingtelerik",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\ApiTestClientBlazor.csproj.bak_v16upgrade",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\ApiTestClientBlazor.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\appsettings.json.bak_gridai",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\appsettings.json.bak_revertlogging",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\appsettings.json.bak_verboselogging",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\NuGet.Config.bak_deadsource",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Program.cs.bak_dashboard",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Program.cs.bak_usersetting",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Common\\BlazorAppContext.cs.bak_actor",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Common\\MySetting.cs.bak_beforeenvvars",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\App.razor.bak_fallbackcopy",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\App.razor.bak_headercopy",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\App.razor.bak_v16cachebust",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Layout\\NavMenu.razor.bak_dashboard",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Layout\\NavMenu.razor.bak_zhmenu",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_activemode",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_afterexport",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_aipromptempty",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_aiprompthistory",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_aireqcast",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_bindactivemode",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_captureevent",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_clearbutton",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_copyicon",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_customaibox",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_excelexport",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_excelexportdetail",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_excelexportfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_feelhistory",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_filtericons",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_gridai",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_gridpageable",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_groupcount_fix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_headercopy",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_hidecols",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_isauth",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_nativeclipboard",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_nullablebool",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_rename",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_revertbindmode",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_samplefeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_signeddatamsgdetail",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_smartpaste",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_tagrowkey",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_tagstextbox",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\ControllerTraceFeelQuery.razor.bak_zhheader",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\DrawerAction.razor.bak_groupsum",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\DrawerAction.razor.bak_v16pathfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\InGoingQuery.razor.bak_groupsum",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\OutGoingQuery.razor.bak_groupsum",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\PayeeAction.razor.bak_groupsum",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Components\\Pages\\PayeeAction.razor.bak_v16pathfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Models\\ControllerTraceModels.cs.bak_excelexportdetail",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Models\\ControllerTraceModels.cs.bak_rename",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\GridAIAssistantService.cs.bak_customaibox",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\GridAIAssistantService.cs.bak_excelexport",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\GridAIAssistantService.cs.bak_hidecols",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\GridAIAssistantService.cs.bak_logging",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\GridAIAssistantService.cs.bak_nullablebool",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\GridAIAssistantService.cs.bak_smartpaste",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\GridAIAssistantService.cs.bak_wrongusing",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\NIBankECheckQueryService.cs.bak_actorheader",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\NIBankECheckQueryService.cs.bak_bodybuffer",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\NIBankECheckQueryService.cs.bak_diagbody",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\NIBankECheckQueryService.cs.bak_rename",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\NIBankECheckQueryService.cs.bak_selfheal",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\NIBankECheckQueryService.cs.bak_selfheal_expired",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\ApiTestClientBlazor\\Services\\NIBankECheckQueryService.cs.bak_signeddatamsgdb",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.ApiService\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.ApiService\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.ApiService\\AspireECheck.ApiService.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\AspireECheck.AppHost.csproj.bak_removeblazoradmin",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\Program.cs.bak_niadminv1cache",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\Program.cs.bak_removeblazoradmin",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\.env",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\.env.bak_cacheimage",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\.env.bak_harborimages",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\.env.bak_manualfill",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\.env.Development",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\.env.Development.bak_manualfill",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\apitestclientblazor-ai.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\apitestclientblazor-login.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\apitestclientblazor-login2.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\apitestclientblazor-refresh.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\dashboard.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-compose.yaml.bak_fido2origin",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-compose.yaml.bak_gridaiollama",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-compose.yaml.bak_niadminfixedport",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-compose.yaml.bak_niadminv1cache",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-compose.yaml.bak_nibankfixedport",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-compose.yaml.bak_nibankports",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-compose.yaml.bak_niecheckfixedport",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-compose.yaml.bak_nlogroot",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-compose.yaml.bak_nlogroot2",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-compose.yaml.bak_nlogroot3",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-compose.yaml.bak_nlogroot4_nibankports2",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-stack.swarm.yml.bak_before5node",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-stack.swarm.yml.bak_beforeinfranote",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-stack.swarm.yml.bak_cacheimage",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-stack.swarm.yml.bak_replicas2",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-stack.swarm.yml.bak_scheduler",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\docker-stack.swarm.yml.bak_worker12",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\niadminv1-api-check.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\niadminv1-api-check2.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\niadminv1-api-login.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\niadminv1-api.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\niadminv1-api2.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\niadminv1-api3.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\niadminv1-api4.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\niadminv1-api5.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\nibank-api-login.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\nibank-api.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\nibank-api2.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\nibank-api3.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\nibank-api4.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\nibank-api5.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\niecheck-api.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\niecheck-api3.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\niecheck-api4.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.AppHost\\aspire-output\\niecheck-api5.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.ServiceDefaults\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.ServiceDefaults\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.Tests\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.Tests\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.Web\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.Web\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\AspireECheck.Web\\AspireECheck.Web.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3_v0.9_Migration_Plan.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\BlazorAdminV3.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\check1.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\OutputModels\\SignDTOModels.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\OutputModels\\YTLog.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Properties\\PublishProfiles\\FolderProfile.pubxml.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorAdminV3\\BlazorAdminV3\\Properties\\PublishProfiles\\FolderProfile1.pubxml.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorECheck\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorECheck\\BlazorECheck\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorECheck\\BlazorECheck\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorECheck\\BlazorECheck\\BlazorECheck.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck.Client\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck.Client\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\BlazorNICheck\\BlazorNICheck\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\BlazorNICheck\\BlazorNICheck\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\BlazorNICheck\\BlazorNICheck\\BlazorNICheck.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\BlazorNICheck\\BlazorNICheck.Client\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorNICheckX\\BlazorNICheck\\BlazorNICheck.Client\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorSelfHostingV1Try\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorSelfHostingV1Try\\BlazorSelfHostingV1Try\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\BlazorSelfHostingV1Try\\BlazorSelfHostingV1Try\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\FCB_BroadCast_Api\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\FCB_BroadCast_Api\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\FCB_BroadCast_Api\\FCB_BroadCast_Api.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\FCB_BroadCast_Api\\Properties\\PublishProfiles\\FolderProfile.pubxml.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\FCB_BroadCast_Api\\Properties\\PublishProfiles\\FolderProfile1.pubxml.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_BroadCast_Api\\FCB_BroadCast_Api\\Properties\\PublishProfiles\\FolderProfile2.pubxml.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_SignalR_WPF\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_SignalR_WPF\\FCB_SignalR_WPF\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_SignalR_WPF\\FCB_SignalR_WPF\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_SignalR_WPF\\FCB_SignalR_WPF\\FCB_SignalR_WPF.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_SignalR_WPF\\FCB_SignalR_WPF\\Properties\\PublishProfiles\\FolderProfile.pubxml.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\FCB_SignalR_WPF\\FCB_SignalR_WPF\\Properties\\PublishProfiles\\FolderProfile1.pubxml.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\bootstrap-build.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\appsettings.json.bak_jwtissuer",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\NIAdminV1.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\nicert.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\nicert1.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\nlog.config.bak_beforelogrootcopy",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\Program.cs.bak_challengescheme",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\YTBUserInfo.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\YTBUserInfoOld.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\Common\\SequentialSigningService.cs.bak_actorheader",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\Common\\SequentialSigningService.cs.bak_bankdicttoken",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\Common\\SequentialSigningService.cs.bak_removebearer",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\Controllers\\SequentialSigningController.cs.bak_removebearer",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\OutputModels\\SignDTOModels.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\OutputModels\\YTLog.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\NIAdminV1\\Properties\\PublishProfiles\\FolderProfile.pubxml.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\tests\\LoginService.Tests\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1\\tests\\LoginService.Tests\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Client\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Client\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Client\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\bootstrap-build.log",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\NIAdminV1.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\nicert.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\nicert1.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\YTBUserInfo.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\YTBUserInfoOld.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\Common\\NIPDFHelper.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\OutputModels\\SignDTOModels.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\OutputModels\\YTLog.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIAdminV1Full\\NIAdminV1\\Properties\\PublishProfiles\\FolderProfile.pubxml.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankAttendance\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankAttendance\\NIBankAttendance\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankAttendance\\NIBankAttendance\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankAttendance\\NIBankAttendance\\NIBankAttendance.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankAttendance\\NIBankAttendance\\OutputModels\\SignDTOModels.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankAttendance\\NIBankAttendance\\OutputModels\\YTLog.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\.git",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\check1.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\check5.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\NIBankECheck.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\nicert.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\nicert1.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\nlog.config.bak_beforelogrootcopy",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Program.cs.bak_challengescheme",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\YTBUserInfo.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Common\\NIPDFHelper.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\AdministrationController.cs.bak_niecheckretry",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\BankInfoDBsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\BankInfoDBsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\BCPReportController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\BCPReportController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\CheckAccountInfoDBsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\CheckAccountInfoDBsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\ControllerTraceController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\ControllerTraceController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec01BankDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec01BankDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec02BranchDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec02BranchDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec03FeeCodeDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec03FeeCodeDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec04ErrorCodeDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec04ErrorCodeDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec05PurposeCodeDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec05PurposeCodeDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec06ExchangeZoneDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec06ExchangeZoneDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec07CityCodeDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec07CityCodeDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec08MemberDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\Ec08MemberDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\InCheckDBExsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\InCheckDBExsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\InGoingController.cs.bak_bomfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\InGoingController.cs.bak_item1",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\InGoingController.cs.bak_item1b",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\InGoingController.cs.bak_item1c",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\InGoingController.cs.bak_niecheckretry",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\LoginController.cs.bak_clockskew",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\OutCheckDBExsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\OutCheckDBExsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\OutGoingController.cs.bak_niecheckretry",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\OutGoingController.cs.bak_phase1_0718",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\PayeeReferencesController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\PayeeReferencesController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\RetrieveReturnDBsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\RetrieveReturnDBsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\SignedDataMsgDBsInController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\SignedDataMsgDBsInController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\SignedDataMsgDBsOutController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\SignedDataMsgDBsOutController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\SubmitReturnedDBsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\Controllers\\SubmitReturnedDBsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\OutputModels\\SignDTOModels.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIBankECheck\\NIBankECheck\\OutputModels\\YTLog.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\.git",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\nicert.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\NIECheck.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\nlog.config.bak_beforecolonescape",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\nlog.config.bak_beforelogrootcopy",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Program.cs.bak_challengescheme",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\YTBUserInfo.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\BankInfoDBsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\BankInfoDBsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\BCPReportController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\BCPReportController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\CheckDBExsController.cs.bak_bomfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\CheckDBExsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\CheckDBExsController.cs.bak_item12",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\CheckDBExsController.cs.bak_item12fix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\CheckDBExsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec01BankDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec01BankDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec02BranchDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec02BranchDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec03FeeCodeDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec03FeeCodeDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec04ErrorCodeDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec04ErrorCodeDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec05PurposeCodeDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec05PurposeCodeDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec06ExchangeZoneDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec06ExchangeZoneDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec07CityCodeDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec07CityCodeDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec08MemberDetailsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\Ec08MemberDetailsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_bomfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_buildfix1",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_enquerydiag",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_fix1",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_item1",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_item1b",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_item1c",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_item2",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_item2b",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_item3",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_phase1_case10",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_remove0091",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\IssueController.cs.bak_typo",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\LoginController.cs.bak_refreshtoken500",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\SignedDataMsgDBsController.cs.bak_isfeeltrue",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Controllers\\SignedDataMsgDBsController.cs.bak_strfeel",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\OutputModels\\SignDTOModels.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\OutputModels\\YTLog.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck\\NIECheck\\Properties\\serviceDependencies.local.json.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\.git",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\nicert.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\NIECheck.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\YTBUserInfo.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\OutputModels\\SignDTOModels.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\OutputModels\\YTLog.cs.bak",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheck20260521\\NIECheck\\Properties\\serviceDependencies.local.json.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\.git",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\NIECheckCommon.csproj.bak_bomfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\NIECheckCommon.csproj.bak_nu1902",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Common\\AutoMapperProfile.cs.bak_bomfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Common\\AutoMapperProfile.cs.bak_buildfix2",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Common\\AutoMapperProfile.cs.bak_buildfix3",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Common\\AutoMapperProfile.cs.bak_item11",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Common\\AutoMapperProfile.cs.bak_item2",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Common\\AutoMapperProfile.cs.bak_item3",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Common\\AutoMapperProfile.cs.bak_item4",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ExchangeModels.cs.bak_bomfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ExchangeModels.cs.bak_item6",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API1.cs.bak_bomfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API1.cs.bak_item5",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API1.cs.bak_item7",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API2.cs.bak_bomfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API2.cs.bak_fix1",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API2.cs.bak_item1",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API2.cs.bak_item1b",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API2.cs.bak_item1c",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API2.cs.bak_item2",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API2.cs.bak_item3",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API2.cs.bak_item3b",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API2.cs.bak_item3c",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API2.cs.bak_item4",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API2.cs.bak_item7",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API4.cs.bak_bomfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API4.cs.bak_item8",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API4.cs.bak_item8b",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API4.cs.bak_item8c",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API4.cs.bak_item9",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API5.cs.bak_bomfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API5.cs.bak_item10",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API5.cs.bak_item11",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API5.cs.bak_item11b",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API7.cs.bak_bomfix",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API7.cs.bak_item12",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API7.cs.bak_item12b",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon\\NIECheckCommon\\Models\\ECheckModelsG\\API7.cs.bak_item12c",
+      "reason": "local environment or backup"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon.Pdf\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\NIECheckCommon.Pdf\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\TelerikWinFormsApp1\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\TelerikWinFormsApp1\\TelerikWinFormsApp1\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\TelerikWinFormsApp1\\TelerikWinFormsApp1\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\TelerikWinFormsApp1\\TelerikWinFormsApp1\\TelerikWinFormsApp1.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\TestCerts\\BankA.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\TestCerts\\BankB.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\TestCerts\\ClientA.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\TestCerts\\ClientB.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\TestCerts\\ExchangeCenter.pfx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\twPDFV20241029.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\Properties\\PublishProfiles\\FolderProfile.pubxml.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\linux-arm64\\native\\libMuPDFWrapper.so",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\linux-musl-arm64\\native\\MuPDFWrapper.so",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\linux-musl-x64\\native\\libMuPDFWrapper.so",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\linux-musl-x64\\native\\PDFlib_dotnet_native.so",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\linux-x64\\native\\libMuPDFWrapper.so",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\linux-x64\\native\\PDFlib_dotnet_native.so",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\osx\\native\\libHarfBuzzSharp.dylib",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\osx\\native\\libSkiaSharp.dylib",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\osx-arm64\\native\\libMuPDFWrapper.dylib",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\osx-arm64\\native\\PDFlib_dotnet_native.dylib",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\osx-x64\\native\\libMuPDFWrapper.dylib",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\osx-x64\\native\\PDFlib_dotnet_native.dylib",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\unix\\lib\\net6.0\\Microsoft.Data.SqlClient.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win\\lib\\net6.0\\Microsoft.Data.SqlClient.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win\\lib\\net6.0\\System.Runtime.Caching.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win\\lib\\net7.0\\System.Security.Cryptography.ProtectedData.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win\\lib\\net7.0\\System.Windows.Extensions.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win\\lib\\net8.0\\Microsoft.Win32.SystemEvents.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-arm\\native\\Microsoft.Data.SqlClient.SNI.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-arm64\\native\\libHarfBuzzSharp.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-arm64\\native\\libSkiaSharp.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-arm64\\native\\Microsoft.Data.SqlClient.SNI.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-arm64\\native\\MuPDFWrapper.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-x64\\native\\ClearScriptV8.win-x64.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-x64\\native\\libHarfBuzzSharp.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-x64\\native\\libSkiaSharp.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-x64\\native\\Microsoft.Data.SqlClient.SNI.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-x64\\native\\MuPDFWrapper.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-x64\\native\\PDFlib_dotnet_native.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-x86\\native\\ClearScriptV8.win-x86.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-x86\\native\\libHarfBuzzSharp.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-x86\\native\\libSkiaSharp.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-x86\\native\\Microsoft.Data.SqlClient.SNI.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-x86\\native\\MuPDFWrapper.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\twPDF\\runtimes\\win-x86\\native\\PDFlib_dotnet_native.dll",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\WinFormsAttendance\\.vs",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\WinFormsAttendance\\WinFormsApp1\\bin",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\WinFormsAttendance\\WinFormsApp1\\obj",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\WinFormsAttendance\\WinFormsApp1\\WinFormsApp1.csproj.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\WinFormsAttendance\\WinFormsApp1\\Properties\\PublishProfiles\\FolderProfile.pubxml.user",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\20260113\\電子支票中介管理系統20260106修改版.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\20260113\\電子支票中介管理系統簡報20251218修改版.pptx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\BorderCollie行政管理系統\\Listing.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\AspireECheck_Deployment_Guide.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\AspireECheck_Deployment_Guide_zhTW.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\AspireECheck_Swarm_Deployment_Runbook.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\AspireECheck_Swarm_Deployment_Runbook_zhTW.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\Harbor-Microservices-Deployment-Strategy-zh-TW.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\Harbor-Microservices-Deployment-Strategy.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\組織多人簽署白皮書.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\組織多人簽署白皮書_v2.backup_before_undeniability_section.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\組織多人簽署白皮書_v2.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\電子支票_PayMe_PayYou_代管簽章_發明技術說明書_草稿v0.1.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\電子支票_PayMe_PayYou_商業白皮書_v2_含eIDAS與Passkey.backup_before_screenshots.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\電子支票_PayMe_PayYou_商業白皮書_v2_含eIDAS與Passkey.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document\\電子支票_PayMe_PayYou_商業白皮書_初版.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\測試票\\check1.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\測試票\\來自於測試票正面的新文件.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\票交所電子支票平台NIECheckAPI\\NIECheck-Database-Complete-20260807.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\1150420影像電腦電子支票中台規格.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\1150420影像電腦電子支票中台規格QA.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\NIBankECheck 進站資料庫實體關聯圖 (ERD).pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\NIBankECheck-API-Docs-20260729-154655.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\NIBankECheck-Database-Complete-20260807.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\NIBankECheck-ERD-Combined-20260708-104034.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\NIBankECheck-InGoing-ERD-20260520-110328.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\NIBankECheck-InGoing-ERD-20260708-102253.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\NIBankECheck-OutGoing-ERD-20260520-105052.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\NIBankECheck-OutGoing-ERD-20260708-102832.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\一銀電子支票平台系統簡報20260506.pptx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\資料庫實體關聯圖 (ERD) - Identity_DbContextOut.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\20260507_一銀電子支票服務\\「電子支票平台後台管理系統」需求說明書RFP_1150420 - add.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\20260507_一銀電子支票服務\\「電子支票平台後台管理系統」需求說明書RFP_1150420.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\20260716\\兆豐國際商業銀行電子支票平台建置專案工作說明書_20260714v1.2.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票平台建置專案工作說明書暨RFP回應建議書chatgtpv1.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP回應建議書_6.2及專案管理完整可編輯圖文版.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP回應建議書_6.2及專案管理完整可編輯圖文版.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP回應建議書_含6.2.4系統規格版.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP回應建議書_含6.2.4系統規格版.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP回應建議書_含頁首頁碼.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP回應建議書_美化互動目錄版.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP回應建議書_美化互動目錄版.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP建議書chatgpt.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP建議書_完整目錄全寬表格版_v2.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP建議書_無目錄全寬表格版_v2.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP建議書_簡化章節編號版.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP簡報.pptx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_RFP簡報_含6.2.4系統規格更新版.pptx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_依RFP第1.4節編製建議書.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_繁中女性簡報影片.mp4",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\台新國際商業銀行_電子支票系統專案_繁中女性簡報影片_含6.2.4更新版.mp4",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\銀行電子支票平台NIBankECheckAPI\\台新電子支票RFP\\電子支票系統RFP_V1.0(含資訊處)0713.doc",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\_to_delete",
+      "reason": "generated, backup, or nested Git metadata directory"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\114.11.27電子支票平台介接說明會簡報.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\ApiTestClientBlazor_應用場景實作對照手冊.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\ApiTestClientBlazor_應用場景實作對照手冊_原版備份_20261115.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\AspireECheck_IdentityUserLogin_and_SSO.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\eCHECK_OpenAPI_V2到V4升級工作清單.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\NIBankECheck-Database-Complete-20261102.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\介接說明會_簡報檔_20260728.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\票交所 - 電子支票平台規劃(草案).pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\票交所-「電子支票平台」業務規劃說明11406.pptx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\票交所-電子支票OpenAPI介接規格說明書草案V2.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\電子支票API_待修正問題清單_v128_20261013.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\電子支票OpenAPI介接規格說明書銀行版V2.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\電子支票OpenAPI介接規格說明書銀行版V4.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\電子支票OpenAPI規格_V4與V2差異說明_20261013.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\電子支票中介管理平台.docx",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\電子支票介接規格說明.pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\電子支票文件\\電子支票平台作業機制與流程說明 .pdf",
+      "reason": "certificate, binary, archive, local data, or document attachment"
+    },
+    {
+      "path": "AspireECheck (73)\\AspireECheck\\電子支票平台\\Document",
+      "reason": "downloaded reference documents and saved web pages"
+    },
+    {
+      "path": "AspireECheck (73)/AspireECheck/NIBankECheck/NIBankECheck/Properties/PublishProfiles/FolderProfile.pubxml",
+      "reason": "existing repository ignore rule (local publish profile)"
+    },
+    {
+      "path": "AspireECheck (73)/AspireECheck/NIBankECheck/NIBankECheck/Properties/PublishProfiles/FolderProfile1.pubxml",
+      "reason": "existing repository ignore rule (local publish profile)"
+    },
+    {
+      "path": "AspireECheck (73)/AspireECheck/NIBankECheck/NIBankECheck/Properties/PublishProfiles/FolderProfile2.pubxml",
+      "reason": "existing repository ignore rule (local publish profile)"
+    },
+    {
+      "path": "AspireECheck (73)/AspireECheck/NIECheck/NIECheck/Properties/PublishProfiles/FolderProfile.pubxml",
+      "reason": "existing repository ignore rule (local publish profile)"
+    },
+    {
+      "path": "AspireECheck (73)/AspireECheck/NIECheck/NIECheck/Properties/PublishProfiles/FolderProfile1.pubxml",
+      "reason": "existing repository ignore rule (local publish profile)"
+    },
+    {
+      "path": "AspireECheck (73)/AspireECheck/NIECheck/NIECheck/Properties/PublishProfiles/FolderProfile2.pubxml",
+      "reason": "existing repository ignore rule (local publish profile)"
+    },
+    {
+      "path": "AspireECheck (73)/AspireECheck/NIECheck20260521/NIECheck/Properties/PublishProfiles/FolderProfile.pubxml",
+      "reason": "existing repository ignore rule (local publish profile)"
+    },
+    {
+      "path": "AspireECheck (73)/AspireECheck/NIECheck20260521/NIECheck/Properties/PublishProfiles/FolderProfile1.pubxml",
+      "reason": "existing repository ignore rule (local publish profile)"
+    },
+    {
+      "path": "AspireECheck (73)/AspireECheck/NIECheck20260521/NIECheck/Properties/PublishProfiles/FolderProfile2.pubxml",
+      "reason": "existing repository ignore rule (local publish profile)"
+    }
+  ],
+  "validation": "Gitleaks v8.30.1 directory scan: no findings. Previously valid sanitized JSON files parse successfully. Build and runtime not tested."
+}

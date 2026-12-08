@@ -1,0 +1,665 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QueryCheckLocal — Data Flow Diagram</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            font-family: "Segoe UI",Arial,sans-serif;
+            background: #f0f4f8;
+            padding: 24px;
+            color: #222
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 4px;
+            font-size: 1.35rem;
+            color: #1a3c5e
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.82rem;
+            color: #666;
+            margin-bottom: 22px
+        }
+
+        .diagram-container {
+            position: relative
+        }
+
+        #arrow-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+            z-index: 10
+        }
+
+        .swimlane-wrapper {
+            display: flex;
+            border: 2px solid #b0c4de;
+            border-radius: 10px;
+            overflow: visible;
+            background: #fff
+        }
+
+        .lane {
+            flex: 1;
+            min-width: 160px;
+            display: flex;
+            flex-direction: column
+        }
+
+        .lane-header {
+            padding: 8px 4px;
+            font-weight: bold;
+            font-size: 0.75rem;
+            text-align: center;
+            color: #fff;
+            line-height: 1.4
+        }
+
+        .lane-body {
+            flex: 1;
+            padding: 10px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            border-right: 1px dashed #c8d8ea
+        }
+
+        .lane:last-child .lane-body {
+            border-right: none
+        }
+
+        /* Lane colours */
+        .lc .lane-header {
+            background: #4a90d9
+        }
+
+        .lc .lane-body {
+            background: #eaf4ff
+        }
+
+        .lo .lane-header {
+            background: #2e7d32
+        }
+
+        .lo .lane-body {
+            background: #e8f5e9
+        }
+
+        .lq .lane-header {
+            background: #6d4c41
+        }
+
+        .lq .lane-body {
+            background: #efebe9
+        }
+
+        .ld .lane-header {
+            background: #6a1b9a
+        }
+
+        .ld .lane-body {
+            background: #f3e5f5
+        }
+
+        /* Node shapes */
+        .node {
+            width: 100%;
+            padding: 6px 7px;
+            border-radius: 6px;
+            font-size: 0.73rem;
+            text-align: center;
+            line-height: 1.35
+        }
+
+        .node-start, .node-end {
+            background: #1a3c5e;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: bold
+        }
+
+        .node-end {
+            background: #b71c1c
+        }
+
+        .node-proc {
+            background: #fff;
+            border: 2px solid #90a4ae
+        }
+
+        .node-dec {
+            background: #fff9c4;
+            border: 2px solid #f9a825;
+            clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+            padding: 16px 8px;
+            font-size: 0.68rem
+        }
+
+        .node-filter {
+            background: #e3f2fd;
+            border: 2px solid #1976d2;
+            border-radius: 6px
+        }
+
+        .node-err {
+            background: #ffcdd2;
+            border: 2px solid #e53935
+        }
+
+        .node-ok {
+            background: #c8e6c9;
+            border: 2px solid #388e3c
+        }
+
+        .node-db {
+            background: #e1bee7;
+            border: 2px solid #8e24aa;
+            border-radius: 0 0 10px 10px;
+            border-top: 5px solid #8e24aa
+        }
+
+        .node-note {
+            background: #f9fbe7;
+            border: 1px dashed #aed581;
+            border-radius: 6px;
+            font-size: 0.68rem;
+            color: #558b2f
+        }
+
+        .node-warn {
+            background: #fff3e0;
+            border: 2px dashed #ef6c00;
+            border-radius: 6px
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 0.65rem;
+            padding: 1px 5px;
+            border-radius: 4px;
+            margin-top: 2px;
+            font-weight: bold
+        }
+
+        .be {
+            background: #e53935;
+            color: #fff
+        }
+
+        .bo {
+            background: #388e3c;
+            color: #fff
+        }
+
+        .bw {
+            background: #f9a825;
+            color: #000
+        }
+
+        .bi {
+            background: #1976d2;
+            color: #fff
+        }
+
+        .bb {
+            background: #6a1b9a;
+            color: #fff
+        }
+
+        .sn {
+            display: inline-block;
+            background: #1a3c5e;
+            color: #fff;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            font-size: 0.64rem;
+            line-height: 16px;
+            text-align: center;
+            margin-right: 3px;
+            flex-shrink: 0
+        }
+
+        .da {
+            font-size: 1.1rem;
+            color: #1a3c5e;
+            text-align: center;
+            width: 100%
+        }
+
+        .de {
+            font-size: 1.1rem;
+            color: #e53935;
+            text-align: center;
+            width: 100%
+        }
+
+        .sp {
+            flex: 1
+        }
+
+        /* filter chip */
+        .chip {
+            display: inline-block;
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            border-radius: 10px;
+            font-size: 0.62rem;
+            padding: 1px 5px;
+            margin: 1px
+        }
+
+        .chip-opt {
+            background: #e8f5e9;
+            border-color: #a5d6a7
+        }
+
+        /* diff highlight */
+        .diff {
+            outline: 2px dashed #f57f17;
+            outline-offset: 2px
+        }
+
+        /* tables */
+        .info-table {
+            margin-top: 18px;
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.79rem
+        }
+
+            .info-table th {
+                background: #1a3c5e;
+                color: #fff;
+                padding: 5px 10px;
+                text-align: left
+            }
+
+            .info-table td {
+                border: 1px solid #ccc;
+                padding: 5px 10px;
+                vertical-align: top
+            }
+
+            .info-table tr:nth-child(even) td {
+                background: #f5f8fb
+            }
+
+        .legend {
+            margin-top: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            font-size: 0.76rem
+        }
+
+        .li {
+            display: flex;
+            align-items: center;
+            gap: 5px
+        }
+
+        .lb {
+            width: 18px;
+            height: 12px;
+            border-radius: 3px;
+            border: 1px solid #aaa
+        }
+
+        .diff-note {
+            margin-top: 12px;
+            padding: 8px 14px;
+            background: #fff8e1;
+            border-left: 4px solid #f57f17;
+            font-size: 0.8rem;
+            border-radius: 4px
+        }
+
+            .diff-note strong {
+                color: #e65100
+            }
+    </style>
+</head>
+<body>
+
+    <h1>QueryCheckLocal — Data Flow Diagram</h1>
+    <p class="subtitle">
+        <code>POST /api/OutGoing/QueryCheckLocal</code> &nbsp;·&nbsp;
+        <code>CheckInfo6_1_In</code> → 本地 <code>CheckInfoDB</code> 動態篩選查詢（無 Center 呼叫）
+    </p>
+
+    <div class="diagram-container">
+        <svg id="arrow-svg" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="mb" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#1a3c5e" /></marker>
+                <marker id="mg" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#388e3c" /></marker>
+                <marker id="mr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#e53935" /></marker>
+                <marker id="mb2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#1976d2" /></marker>
+                <marker id="mp" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#6a1b9a" /></marker>
+            </defs>
+        </svg>
+
+        <div class="swimlane-wrapper">
+
+            <!-- ① Client -->
+            <div class="lane lc">
+                <div class="lane-header">🖥️ Client<br />(Blazor)</div>
+                <div class="lane-body">
+                    <div class="node node-start" id="n-start">▶ Start</div>
+                    <div class="da">↓</div>
+                    <div class="node node-proc" id="n-post">
+                        <span class="sn">1</span>POST /api/OutGoing/QueryCheckLocal<br />
+                        <small>
+                            <b>CheckInfo6_1_In</b><br />
+                            <span class="chip">checkType="61"</span>
+                            <span class="chip-opt chip">checkNo?</span>
+                            <span class="chip-opt chip">drwrAcctNo?</span>
+                            <span class="chip-opt chip">payingBkCod?</span>
+                            <span class="chip-opt chip">payeeBkCod?</span>
+                            <span class="chip-opt chip">payeeAcctInfo?</span>
+                            <span class="chip-opt chip">inquBegD?</span>
+                            <span class="chip-opt chip">inquEndD?</span>
+                            <span class="chip-opt chip">checkD?</span>
+                            <span class="chip-opt chip">txType1_1?</span>
+                            <span class="chip-opt chip">txType3_1?</span>
+                            <span class="chip-opt chip">txType4_1?</span>
+                            <span class="chip-opt chip">checkstatus?</span>
+                            <span class="chip-opt chip">checkstatus3?</span>
+                            <span class="chip-opt chip">paidstatus?</span>
+                            <span class="chip-opt chip">prsnClrgD?</span>
+                        </small>
+                    </div>
+                    <div class="sp"></div>
+                    <div class="node node-ok" id="n-client-ok">
+                        <span class="sn">7</span>✅ 200 OK<br />
+                        <small><b>List&lt;CheckInfoDB&gt;</b><br />含 listProofDB, listBondDB<br />listEndorsementDB, refundInfoDB</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-end">⏹ End</div>
+                </div>
+            </div>
+
+            <!-- ② OutGoingController -->
+            <div class="lane lo">
+                <div class="lane-header">🎮 OutGoingController<br />QueryCheckLocal()</div>
+                <div class="lane-body">
+                    <div class="node node-proc" id="n-init">
+                        <span class="sn">2</span>初始化<br />
+                        <small>
+                            List&lt;CheckInfoDB&gt; listCheckInfoDB = new()<br />
+                            SignedData6_1ResponseMsg msg = new()
+                        </small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-proc" id="n-query-base">
+                        <span class="sn">3</span>建立基礎查詢<br />
+                        <small>
+                            _context.CheckInfoDBs<br />
+                            .Include(listProofDB)<br />
+                            &nbsp;&nbsp;.ThenInclude(listAttachFiles)<br />
+                            .Include(listBondDB)<br />
+                            .Include(listEndorsementDB)<br />
+                            .Include(listEndorsementExtendedDB)<br />
+                            .Include(refundInfoDB)<br />
+                            .AsQueryable()
+                        </small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-filter" id="n-filters">
+                        <span class="sn">4</span>動態 Where 條件篩選<br />
+                        <small>只有非空欄位才加入篩選</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-proc" id="n-execute">
+                        <span class="sn">5</span>query.ToListAsync()<br />
+                        <small>執行 EF Core 查詢</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-dec" id="n-exc">Exception?</div>
+                    <div class="de">↓ catch</div>
+                    <div class="node node-warn" id="n-exc-ok">
+                        <span class="badge bw">⚠️ 靜默</span> return Ok([])<br />
+                        <small>例外吞掉，回傳空列表<br />不回傳 BadRequest</small>
+                    </div>
+                    <div class="da">↓ No Exception</div>
+                    <div class="node node-ok" id="n-ok">
+                        <span class="sn">6</span><span class="badge bo">200</span> Ok(listCheckInfoDB)<br />
+                        <small>List&lt;CheckInfoDB&gt;</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ③ Filter Detail -->
+            <div class="lane lq">
+                <div class="lane-header">🔍 動態篩選邏輯<br />Where Conditions</div>
+                <div class="lane-body">
+                    <div class="sp"></div>
+                    <div class="node node-filter" id="n-f-date">
+                        日期範圍 (lexicographic)<br />
+                        <small>
+                            <b>inquBegD</b>: TryParseExact("yyyyMMdd")<br />
+                            → string.Compare(checkD, inqBegStr) ≥ 0<br />
+                            <b>inquEndD</b>: TryParseExact("yyyyMMdd")<br />
+                            → string.Compare(checkD, inqEndStr) ≤ 0
+                        </small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-filter" id="n-f-check">
+                        支票識別條件<br />
+                        <small>
+                            <b>checkNo</b>: == 精確比對<br />
+                            <b>checkType</b>: == 精確比對<br />
+                            <b>drwrAcctNo</b>: == 精確比對<br />
+                            <b>payingBkCod</b>: == 精確比對<br />
+                            <b>checkD</b>: == 精確比對
+                        </small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-filter" id="n-f-payee">
+                        收款方條件<br />
+                        <small>
+                            <b>payeeBkCod</b>: StartsWith() 前置比對<br />
+                            <b>payeeAcctInfo</b>: == 精確比對<br />
+                            <b>prsnClrgD</b>: == 精確比對
+                        </small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-filter" id="n-f-type">
+                        交易類型條件<br />
+                        <small>
+                            <b>txType1_1</b>: == 精確比對<br />
+                            <b>txType3_1</b>: StartsWith() 前置比對<br />
+                            <b>txType4_1</b>: StartsWith() 前置比對
+                        </small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-filter" id="n-f-status">
+                        狀態條件<br />
+                        <small>
+                            <b>checkstatus</b>: == 精確比對<br />
+                            <b>checkstatus3</b>: == 精確比對<br />
+                            <b>paidstatus</b>: == 精確比對
+                        </small>
+                    </div>
+                    <div class="sp"></div>
+                </div>
+            </div>
+
+            <!-- ④ Local DB -->
+            <div class="lane ld">
+                <div class="lane-header">🗄️ Identity_DbContextOut<br />(Local DB)</div>
+                <div class="lane-body">
+                    <div class="sp"></div>
+                    <div class="node node-db" id="n-db-include">
+                        <span class="sn">5</span>CheckInfoDBs (主表)<br />
+                        <small>
+                            .Include → listProofDB<br />
+                            &nbsp;&nbsp;.ThenInclude → listAttachFiles<br />
+                            .Include → listBondDB<br />
+                            .Include → listEndorsementDB<br />
+                            .Include → listEndorsementExtendedDB<br />
+                            .Include → refundInfoDB
+                        </small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-ok" id="n-db-result">
+                        回傳符合條件記錄<br />
+                        <small>
+                            List&lt;CheckInfoDB&gt;<br />
+                            含所有 Include 關聯資料
+                        </small>
+                    </div>
+                    <div class="node node-note">
+                        ⚡ 純讀取，無寫入<br />
+                        <small>無 SaveChangesAsync()<br />無 SignedDataMsgDB log<br />無 Center 外部呼叫</small>
+                    </div>
+                    <div class="sp"></div>
+                </div>
+            </div>
+
+        </div><!-- swimlane-wrapper -->
+    </div><!-- diagram-container -->
+    <!-- diff note -->
+    <div class="diff-note">
+        <strong>⚡ 與 QueryCheck (Center API) 的主要差異：</strong>
+        &nbsp;① <b>純本地查詢</b>，不呼叫 Center / SignedDataHelper / Redis&nbsp;
+        &nbsp;② <b>無任何 DB 寫入</b>（無 SignedDataMsgDB log）&nbsp;
+        &nbsp;③ <b>回傳 List&lt;CheckInfoDB&gt;</b>（非 SignedData6_1ResponseMsg）&nbsp;
+        &nbsp;④ <b>catch 靜默</b>：例外時回傳空列表而非 BadRequest（⚠️ 建議改善）
+    </div>
+
+    <!-- Filter reference table -->
+    <table class="info-table">
+        <thead>
+            <tr>
+                <th>CheckInfo6_1_In 欄位</th>
+                <th>預設值</th>
+                <th>DB 篩選方式</th>
+                <th>說明</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>checkType</td><td>"61"</td><td>==</td><td>票據種類</td></tr>
+            <tr><td>checkNo</td><td>null</td><td>==</td><td>支票號碼</td></tr>
+            <tr><td>drwrAcctNo</td><td>null</td><td>==</td><td>發票人帳號</td></tr>
+            <tr><td>payingBkCod</td><td>null</td><td>==</td><td>付款行代號</td></tr>
+            <tr><td>payeeBkCod</td><td>null</td><td>StartsWith()</td><td>提示行代號（前置比對）</td></tr>
+            <tr><td>payeeAcctInfo</td><td>null</td><td>==</td><td>執票人帳號</td></tr>
+            <tr><td>inquBegD</td><td>null</td><td>string.Compare ≥ 0</td><td>查詢日期起（yyyyMMdd）</td></tr>
+            <tr><td>inquEndD</td><td>null</td><td>string.Compare ≤ 0</td><td>查詢日期迄（yyyyMMdd）</td></tr>
+            <tr><td>txType1_1</td><td>null</td><td>==</td><td>01:簽發 02:背書 03:轉存</td></tr>
+            <tr><td>txType3_1</td><td>null</td><td>StartsWith()</td><td>退回/作廢/撤銷…</td></tr>
+            <tr><td>txType4_1</td><td>null</td><td>StartsWith()</td><td>退票/交換/本所代操…</td></tr>
+            <tr><td>checkstatus</td><td>null</td><td>==</td><td>票據狀態</td></tr>
+            <tr><td>checkstatus3</td><td>null</td><td>==</td><td>票據狀態（API4）</td></tr>
+            <tr><td>paidstatus</td><td>null</td><td>==</td><td>兌付狀態</td></tr>
+            <tr><td>prsnClrgD</td><td>"99999999"</td><td>==</td><td>欲提示日期</td></tr>
+        </tbody>
+    </table>
+
+    <div class="legend">
+        <div class="li"><div class="lb" style="background:#c8e6c9;border-color:#388e3c"></div>成功路徑</div>
+        <div class="li"><div class="lb" style="background:#ffcdd2;border-color:#e53935"></div>錯誤路徑</div>
+        <div class="li"><div class="lb" style="background:#fff9c4;border-color:#f9a825"></div>判斷節點</div>
+        <div class="li"><div class="lb" style="background:#e3f2fd;border-color:#1976d2"></div>動態篩選條件</div>
+        <div class="li"><div class="lb" style="background:#e1bee7;border-color:#8e24aa"></div>DB 操作</div>
+        <div class="li"><div class="lb" style="background:#fff3e0;border-color:#ef6c00"></div>⚠️ 靜默例外</div>
+        <div class="li"><div class="lb" style="background:#f9fbe7;border-color:#aed581"></div>說明備注</div>
+        <div class="li">
+            <svg width="36" height="12"><line x1="0" y1="6" x2="28" y2="6" stroke="#1a3c5e" stroke-width="2" marker-end="url(#mb)" /></svg>一般流程
+        </div>
+        <div class="li">
+            <svg width="36" height="12"><line x1="0" y1="6" x2="28" y2="6" stroke="#388e3c" stroke-width="2" stroke-dasharray="5 2" marker-end="url(#mg)" /></svg>成功回傳
+        </div>
+        <div class="li">
+            <svg width="36" height="12"><line x1="0" y1="6" x2="28" y2="6" stroke="#1976d2" stroke-width="2" marker-end="url(#mb2)" /></svg>篩選條件傳遞
+        </div>
+    </div>
+
+    <script>
+        function rc(el, cont) {
+            const e = el.getBoundingClientRect(), c = cont.getBoundingClientRect();
+            return {
+                x: (e.left + e.right) / 2 - c.left, y: (e.top + e.bottom) / 2 - c.top,
+                t: e.top - c.top, b: e.bottom - c.top, l: e.left - c.left, r: e.right - c.left
+            };
+        }
+        function arrow(svg, cont, fId, tId, color, dashed, label, bend) {
+            const f = document.getElementById(fId), t = document.getElementById(tId);
+            if (!f || !t) return;
+            const fp = rc(f, cont), tp = rc(t, cont);
+            const right = tp.x > fp.x + 20, left = tp.x < fp.x - 20;
+            if (!right && !left) return;
+            const cv = bend || 60;
+            let x1, y1, x2, y2, cx1, cy1, cx2, cy2;
+            if (right) { x1 = fp.r; y1 = fp.y; x2 = tp.l; y2 = tp.y; cx1 = x1 + cv; cy1 = y1; cx2 = x2 - cv; cy2 = y2 }
+            else { x1 = fp.l; y1 = fp.y; x2 = tp.r; y2 = tp.y; cx1 = x1 - cv; cy1 = y1; cx2 = x2 + cv; cy2 = y2 }
+            const mid = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 7 };
+            const mkMap = { '#388e3c': 'mg', '#e53935': 'mr', '#1976d2': 'mb2', '#6a1b9a': 'mp' };
+            const mk = dashed ? (mkMap[color] || 'mb') : 'mb';
+            const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            p.setAttribute('d', `M${x1},${y1} C${cx1},${cy1} ${cx2},${cy2} ${x2},${y2}`);
+            p.setAttribute('fill', 'none');
+            p.setAttribute('stroke', color || '#1a3c5e');
+            p.setAttribute('stroke-width', '2');
+            if (dashed) p.setAttribute('stroke-dasharray', '6 3');
+            p.setAttribute('marker-end', `url(#${mk})`);
+            svg.appendChild(p);
+            if (label) {
+                const mid2 = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 7 };
+                const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                bg.setAttribute('x', mid2.x - 26); bg.setAttribute('y', mid2.y - 10);
+                bg.setAttribute('width', 52); bg.setAttribute('height', 13);
+                bg.setAttribute('fill', '#fff'); bg.setAttribute('opacity', '0.88'); bg.setAttribute('rx', '3');
+                svg.appendChild(bg);
+                const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                tx.setAttribute('x', mid2.x); tx.setAttribute('y', mid2.y);
+                tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('font-size', '9');
+                tx.setAttribute('fill', color || '#1a3c5e');
+                tx.setAttribute('font-family', 'Segoe UI,Arial,sans-serif');
+                tx.setAttribute('font-weight', 'bold');
+                tx.textContent = label; svg.appendChild(tx);
+            }
+        }
+
+        window.addEventListener('load', () => {
+            const svg = document.getElementById('arrow-svg');
+            const cont = svg.parentElement;
+
+            // Client → Controller
+            arrow(svg, cont, 'n-post', 'n-init', '#1a3c5e', false, 'POST ①', 90);
+
+            // Controller → Filter detail lane
+            arrow(svg, cont, 'n-filters', 'n-f-date', '#1976d2', false, '條件 ④', 60);
+            arrow(svg, cont, 'n-f-status', 'n-execute', '#1976d2', true, 'Applied', 60);
+
+            // Controller → DB (EF Core query)
+            arrow(svg, cont, 'n-execute', 'n-db-include', '#6a1b9a', false, 'EF ⑤', 120);
+
+            // DB result → Controller
+            arrow(svg, cont, 'n-db-result', 'n-ok', '#388e3c', true, 'List ⑥', 120);
+
+            // Controller → Client 200
+            arrow(svg, cont, 'n-ok', 'n-client-ok', '#388e3c', true, '200 ⑦', 90);
+        });
+    </script>
+</body>
+</html>

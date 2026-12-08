@@ -1,0 +1,349 @@
+﻿Generate a Blazor page for the CheckAccountInfoDBsController that uses Telerik Grid with these features:
+•	Display all check accounts
+•	Search functionality
+•	Pull check number button
+•	Add more quantity button Use the exact property names from my CheckAccountInfoDB model
+
+
+Client-Side JavaScript (Download)
+
+// 下載 PDF 檔案
+async function downloadCheckPdf(formData) {
+    const response = await fetch('/api/outgoing/FillCheckFormAsPdf?download=true', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+    });
+
+    if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Check_${formData.checkFillingData.checkNo}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+    }
+}
+
+Client-Side JavaScript (Display in Browser)
+
+// 在瀏覽器中顯示 PDF
+async function displayCheckPdf(formData) {
+    const response = await fetch('/api/outgoing/FillCheckFormAsPdf?download=false', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+    });
+
+    if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        window.open(url, '_blank');
+    }
+}
+
+Blazor Client Example
+
+@inject HttpClient Http
+
+private async Task DownloadCheckPdf(FormFillingDTO formData)
+{
+    var response = await Http.PostAsJsonAsync("api/outgoing/FillCheckFormAsPdf?download=true", formData);
+    
+    if (response.IsSuccessStatusCode)
+    {
+        var fileBytes = await response.Content.ReadAsByteArrayAsync();
+        var fileName = $"Check_{formData.CheckFillingData.checkNo}.pdf";
+        
+        // 使用 Blazor 下載檔案
+        await JS.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileBytes));
+    }
+}
+
+///////////////////////////////
+@page "/login"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<h3>登入</h3>
+
+<input @bind="userName" placeholder="帳號" />
+<input @bind="password" type="password" placeholder="密碼" />
+<button @onclick="DoLogin">登入</button>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <p>@message</p>
+}
+
+@code {
+    string userName = "";
+    string password = "";
+    string message = "";
+
+    async Task DoLogin()
+    {
+        var payload = new
+        {
+            Uid = "",        // 可填入 IP 或空字串
+            UserName = userName,
+            Password = password
+        };
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/Login/LoginRaw", payload);
+            var result = await response.Content.ReadFromJsonAsync<LoginResult_Model>();
+
+            if (result?.errorCode == "0")
+            {
+                message = "登入成功！";
+                // Navigation.NavigateTo("/home");
+            }
+            else
+            {
+                message = $"登入失敗：{result?.message}";
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"連線錯誤：{ex.Message}";
+        }
+    }
+}
+
+
+async Task DoLogin()
+{
+    var payload = new
+    {
+        Uid = "",
+        UserName = userName,
+        Password = password
+    };
+
+    try
+    {
+        // 手動序列化為 JSON 字串
+        string jsonString = System.Text.Json.JsonSerializer.Serialize(payload);
+
+        // 建立 StringContent，指定 Content-Type
+        var content = new StringContent(
+            jsonString,
+            System.Text.Encoding.UTF8,
+            "application/json"
+        );
+
+        // 發送 POST 請求
+        HttpResponseMessage response = await Http.PostAsync("api/Login/LoginRaw", content);
+
+        if (response.IsSuccessStatusCode)
+        {
+            // 手動讀取並反序列化回應
+            string responseJson = await response.Content.ReadAsStringAsync();
+            var result = System.Text.Json.JsonSerializer.Deserialize<LoginResult_Model>(
+                responseJson,
+                new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+            );
+
+            if (result?.errorCode == "0")
+                message = "登入成功！";
+            else
+                message = $"登入失敗：{result?.message}";
+        }
+        else
+        {
+            message = $"HTTP 錯誤：{response.StatusCode}";
+        }
+    }
+    catch (Exception ex)
+    {
+        message = $"連線錯誤：{ex.Message}";
+    }
+}
+
+
+////////////////////////////////
+using System.Net;
+using System.Net.Http.Json;
+using NIECheckCommon.Models;
+
+namespace NIBankECheck.Clients;
+
+public sealed class PayeeApiClient
+{
+    private readonly HttpClient _httpClient;
+
+    public PayeeApiClient(HttpClient httpClient)
+    {
+        _httpClient = httpClient;
+    }
+
+    public async Task<ApiCallResult<SignedDataResponseMsg7_3>> EnqueryPayeeSignalRAsync(
+        Request<UnsignedDataPayload7_3> request,
+        CancellationToken ct = default)
+    {
+        using var response = await _httpClient.PostAsJsonAsync(
+            "api/InGoing/EnqueryPayeeSignalR", request, ct);
+
+        // 先讀 raw text，避免反序列化失敗時拿不到 body
+        var raw = await response.Content.ReadAsStringAsync(ct);
+
+        // 1) 成功 (2xx)
+        if (response.IsSuccessStatusCode)
+        {
+            SignedDataResponseMsg7_3? okBody = null;
+
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                okBody = System.Text.Json.JsonSerializer.Deserialize<SignedDataResponseMsg7_3>(
+                    raw,
+                    new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    });
+            }
+
+            return ApiCallResult<SignedDataResponseMsg7_3>.FromSuccess(
+                response.StatusCode,
+                okBody,
+                raw);
+        }
+
+        // 2) 400 BadRequest：讀錯誤 DTO
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            SignedDataResponseMsg7_3? errorBody = null;
+
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                try
+                {
+                    errorBody = System.Text.Json.JsonSerializer.Deserialize<SignedDataResponseMsg7_3>(
+                        raw,
+                        new System.Text.Json.JsonSerializerOptions
+                        {
+                            PropertyNameCaseInsensitive = true
+                        });
+                }
+                catch
+                {
+                    // 若不是預期 JSON 格式，保留 raw 供外層顯示
+                }
+            }
+
+            return ApiCallResult<SignedDataResponseMsg7_3>.FromFailure(
+                response.StatusCode,
+                errorBody,
+                raw);
+        }
+
+        // 3) 其他非成功狀態 (401/403/500...)
+        return ApiCallResult<SignedDataResponseMsg7_3>.FromFailure(
+            response.StatusCode,
+            error: null,
+            rawResponse: raw);
+    }
+}
+
+public sealed class ApiCallResult<T>
+{
+    public bool IsSuccess { get; private set; }
+    public HttpStatusCode StatusCode { get; private set; }
+    public T? Data { get; private set; }          // 成功資料
+    public T? Error { get; private set; }         // 400 錯誤資料（若格式相同）
+    public string? RawResponse { get; private set; }
+
+    public static ApiCallResult<T> FromSuccess(HttpStatusCode statusCode, T? data, string? rawResponse)
+        => new()
+        {
+            IsSuccess = true,
+            StatusCode = statusCode,
+            Data = data,
+            RawResponse = rawResponse
+        };
+
+    public static ApiCallResult<T> FromFailure(HttpStatusCode statusCode, T? error, string? rawResponse)
+        => new()
+        {
+            IsSuccess = false,
+            StatusCode = statusCode,
+            Error = error,
+            RawResponse = rawResponse
+        };
+}
+
+
+/// public enum HttpStatusCode
+{
+    Continue = 100,
+    SwitchingProtocols = 101,
+    Processing = 102,
+    EarlyHints = 103,
+    OK = 200,
+    Created = 201,
+    Accepted = 202,
+    NonAuthoritativeInformation = 203,
+    NoContent = 204,
+    ResetContent = 205,
+    PartialContent = 206,
+    MultiStatus = 207,
+    AlreadyReported = 208,
+    IMUsed = 226,
+    MultipleChoices = 300,
+    Ambiguous = 300,
+    MovedPermanently = 301,
+    Moved = 301,
+    Found = 302,
+    Redirect = 302,
+    SeeOther = 303,
+    RedirectMethod = 303,
+    NotModified = 304,
+    UseProxy = 305,
+    Unused = 306,
+    TemporaryRedirect = 307,
+    RedirectKeepVerb = 307,
+    PermanentRedirect = 308,
+    BadRequest = 400,
+    Unauthorized = 401,
+    PaymentRequired = 402,
+    Forbidden = 403,
+    NotFound = 404,
+    MethodNotAllowed = 405,
+    NotAcceptable = 406,
+    ProxyAuthenticationRequired = 407,
+    RequestTimeout = 408,
+    Conflict = 409,
+    Gone = 410,
+    LengthRequired = 411,
+    PreconditionFailed = 412,
+    RequestEntityTooLarge = 413,
+    RequestUriTooLong = 414,
+    UnsupportedMediaType = 415,
+    RequestedRangeNotSatisfiable = 416,
+    ExpectationFailed = 417,
+    MisdirectedRequest = 421,
+    UnprocessableEntity = 422,
+    UnprocessableContent = 422,
+    Locked = 423,
+    FailedDependency = 424,
+    UpgradeRequired = 426,
+    PreconditionRequired = 428,
+    TooManyRequests = 429,
+    RequestHeaderFieldsTooLarge = 431,
+    UnavailableForLegalReasons = 451,
+    InternalServerError = 500,
+    NotImplemented = 501,
+    BadGateway = 502,
+    ServiceUnavailable = 503,
+    GatewayTimeout = 504,
+    HttpVersionNotSupported = 505,
+    VariantAlsoNegotiates = 506,
+    InsufficientStorage = 507,
+    LoopDetected = 508,
+    NotExtended = 510,
+    NetworkAuthenticationRequired = 511
+}

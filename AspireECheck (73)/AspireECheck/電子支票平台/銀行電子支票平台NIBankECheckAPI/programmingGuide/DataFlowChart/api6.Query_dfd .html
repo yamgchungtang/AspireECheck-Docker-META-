@@ -1,0 +1,755 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QueryCheck — Full Data Flow Diagram</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            font-family: "Segoe UI",Arial,sans-serif;
+            background: #f0f4f8;
+            padding: 24px;
+            color: #222
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 4px;
+            font-size: 1.35rem;
+            color: #1a3c5e
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.82rem;
+            color: #666;
+            margin-bottom: 22px
+        }
+
+        .diagram-container {
+            position: relative
+        }
+
+        #arrow-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+            z-index: 10
+        }
+
+        .swimlane-wrapper {
+            display: flex;
+            border: 2px solid #b0c4de;
+            border-radius: 10px;
+            overflow: visible;
+            background: #fff
+        }
+
+        .lane {
+            flex: 1;
+            min-width: 148px;
+            display: flex;
+            flex-direction: column
+        }
+
+        .lane-header {
+            padding: 8px 4px;
+            font-weight: bold;
+            font-size: 0.75rem;
+            text-align: center;
+            color: #fff;
+            line-height: 1.4
+        }
+
+        .lane-body {
+            flex: 1;
+            padding: 10px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            border-right: 1px dashed #c8d8ea
+        }
+
+        .lane:last-child .lane-body {
+            border-right: none
+        }
+
+        .lc .lane-header {
+            background: #4a90d9
+        }
+
+        .lo .lane-header {
+            background: #2e7d32
+        }
+
+        .ls .lane-header {
+            background: #e65100
+        }
+
+        .lp .lane-header {
+            background: #5c6bc0
+        }
+
+        .lr .lane-header {
+            background: #00838f
+        }
+
+        .ld .lane-header {
+            background: #6a1b9a
+        }
+
+        .lx .lane-header {
+            background: #b71c1c
+        }
+
+        .lc .lane-body {
+            background: #eaf4ff
+        }
+
+        .lo .lane-body {
+            background: #e8f5e9
+        }
+
+        .ls .lane-body {
+            background: #fff3e0
+        }
+
+        .lp .lane-body {
+            background: #e8eaf6
+        }
+
+        .lr .lane-body {
+            background: #e0f7fa
+        }
+
+        .ld .lane-body {
+            background: #f3e5f5
+        }
+
+        .lx .lane-body {
+            background: #ffebee
+        }
+
+        .node {
+            width: 100%;
+            padding: 6px 7px;
+            border-radius: 6px;
+            font-size: 0.73rem;
+            text-align: center;
+            line-height: 1.35;
+            position: relative
+        }
+
+        .node-start, .node-end {
+            background: #1a3c5e;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: bold
+        }
+
+        .node-end {
+            background: #b71c1c
+        }
+
+        .node-proc {
+            background: #fff;
+            border: 2px solid #90a4ae
+        }
+
+        .node-dec {
+            background: #fff9c4;
+            border: 2px solid #f9a825;
+            clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+            padding: 16px 8px;
+            font-size: 0.68rem
+        }
+
+        .node-err {
+            background: #ffcdd2;
+            border: 2px solid #e53935
+        }
+
+        .node-ok {
+            background: #c8e6c9;
+            border: 2px solid #388e3c
+        }
+
+        .node-db {
+            background: #e1bee7;
+            border: 2px solid #8e24aa;
+            border-radius: 0 0 10px 10px;
+            border-top: 5px solid #8e24aa
+        }
+
+        .node-cache {
+            background: #b2ebf2;
+            border: 2px solid #00838f;
+            border-radius: 10px 10px 0 0;
+            border-bottom: 5px solid #00838f
+        }
+
+        .node-retry {
+            background: #fff8e1;
+            border: 2px dashed #f57f17;
+            border-radius: 6px
+        }
+
+        .node-note {
+            background: #f9fbe7;
+            border: 1px dashed #aed581;
+            border-radius: 6px;
+            font-size: 0.68rem;
+            color: #558b2f
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 0.65rem;
+            padding: 1px 5px;
+            border-radius: 4px;
+            margin-top: 2px;
+            font-weight: bold
+        }
+
+        .be {
+            background: #e53935;
+            color: #fff
+        }
+
+        .bo {
+            background: #388e3c;
+            color: #fff
+        }
+
+        .bw {
+            background: #f9a825;
+            color: #000
+        }
+
+        .bi {
+            background: #1976d2;
+            color: #fff
+        }
+
+        .bn {
+            background: #5c6bc0;
+            color: #fff
+        }
+
+        .bg {
+            background: #558b2f;
+            color: #fff
+        }
+
+        .sn {
+            display: inline-block;
+            background: #1a3c5e;
+            color: #fff;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            font-size: 0.64rem;
+            line-height: 16px;
+            text-align: center;
+            margin-right: 3px;
+            flex-shrink: 0
+        }
+
+        .da {
+            font-size: 1.1rem;
+            color: #1a3c5e;
+            text-align: center;
+            width: 100%
+        }
+
+        .de {
+            font-size: 1.1rem;
+            color: #e53935;
+            text-align: center;
+            width: 100%
+        }
+
+        .sp {
+            flex: 1
+        }
+
+        /* diff badge — highlight differences vs SendCheck */
+        .diff {
+            outline: 2px dashed #f57f17;
+            outline-offset: 2px
+        }
+
+        .status-table {
+            margin-top: 20px;
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem
+        }
+
+            .status-table th {
+                background: #1a3c5e;
+                color: #fff;
+                padding: 5px 10px
+            }
+
+            .status-table td {
+                border: 1px solid #ccc;
+                padding: 5px 10px
+            }
+
+            .status-table tr:nth-child(even) td {
+                background: #f5f8fb
+            }
+
+        .legend {
+            margin-top: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            font-size: 0.76rem
+        }
+
+        .li {
+            display: flex;
+            align-items: center;
+            gap: 5px
+        }
+
+        .lb {
+            width: 18px;
+            height: 12px;
+            border-radius: 3px;
+            border: 1px solid #aaa
+        }
+
+        .diff-note {
+            margin-top: 14px;
+            padding: 10px 14px;
+            background: #fff8e1;
+            border-left: 4px solid #f57f17;
+            font-size: 0.8rem;
+            border-radius: 4px
+        }
+
+            .diff-note strong {
+                color: #e65100
+            }
+    </style>
+</head>
+<body>
+
+    <h1>QueryCheck — Full Data Flow Diagram</h1>
+    <p class="subtitle">
+        <code>POST /api/OutGoing/QueryCheck</code> &nbsp;·&nbsp;
+        <code>UnsignedDataPayload6_1</code> (API 6.0 查詢支票) &nbsp;·&nbsp;
+        OutGoingController → QueryCheck1 → SignedDataHelper → SignedDataServiceWithDb → Center
+    </p>
+
+    <div class="diagram-container">
+        <svg id="arrow-svg" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="mb" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#1a3c5e" /></marker>
+                <marker id="mg" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#388e3c" /></marker>
+                <marker id="mr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#e53935" /></marker>
+                <marker id="mo" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#e65100" /></marker>
+                <marker id="mp" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#5c6bc0" /></marker>
+                <marker id="mc" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#00838f" /></marker>
+            </defs>
+        </svg>
+
+        <div class="swimlane-wrapper">
+
+            <!-- ① Client -->
+            <div class="lane lc">
+                <div class="lane-header">🖥️ Client<br />(Blazor)</div>
+                <div class="lane-body">
+                    <div class="node node-start" id="n-start">▶ Start</div>
+                    <div class="da">↓</div>
+                    <div class="node node-proc" id="n-post">
+                        <span class="sn">1</span>POST /api/OutGoing/QueryCheck<br />
+                        <small>
+                            <b>UnsignedDataPayload6_1</b><br />
+                            checkInfo6_1 {<br />
+                            checkType="61"<br />
+                            checkNo?, drwrAcctNo?<br />
+                            payingBkCod?<br />
+                            inquBegD?, inquEndD?<br />
+                            }
+                        </small>
+                    </div>
+                    <div class="sp"></div>
+                    <div class="node node-ok" id="n-client-ok">
+                        <span class="sn">11</span>✅ 200 OK<br />
+                        <small>
+                            <b>SignedData6_1ResponseMsg</b><br />
+                            txNo, recordNum<br />checkList[ ]
+                        </small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-end">⏹ End</div>
+                </div>
+            </div>
+
+            <!-- ② OutGoingController -->
+            <div class="lane lo">
+                <div class="lane-header">🎮 OutGoingController<br />QueryCheck()</div>
+                <div class="lane-body">
+                    <div class="node node-proc" id="n-build">
+                        <span class="sn">2</span>組裝 Request&lt;UnsignedDataPayload6_1&gt;<br />
+                        <small>
+                            sourceID=config["SourceID"]<br />destID="9990250"<br />
+                            userUnsignedData=payload<br />
+                            <span class="badge bg diff">⚡ 無 userSignedSignature</span><br />
+                            <span class="badge bg diff">⚡ 無 endrserSignature</span>
+                        </small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-proc" id="n-handle">
+                        <span class="sn">3</span>HandleMessageAsync()<br />
+                        <small>
+                            JsonCloner.DeepClone→SignedDataMsgDB<br />msgCode="OutGoing:..."<br />
+                            <b>SignedDataMsgDBs.Add()</b><br />SaveChangesAsync()
+                        </small>
+                    </div>
+                    <div class="da">↓ processFunc</div>
+                    <div class="node node-dec" id="n-succ">success?</div>
+                    <div class="de">↓ No</div>
+                    <div class="node node-err" id="n-ebad">
+                        <span class="badge be">400</span> rCode="0362"<br /><small>資料無法正確判讀</small>
+                    </div>
+                    <div class="da">↓ Yes</div>
+                    <div class="node node-proc" id="n-update">
+                        UpdateSignedDataResponseAsync()<br />
+                        <small>txNo → update SignedDataMsgDB reply</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-ok" id="n-ctrl-ok">
+                        <span class="sn">11</span><span class="badge bo">200</span> Ok(response)<br />
+                        <small>SignedData6_1ResponseMsg</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ③ QueryCheck1 + SignedDataHelper -->
+            <div class="lane ls">
+                <div class="lane-header">🔧 QueryCheck1<br />SignedDataHelper<br />SendPayloadXXSave1Async</div>
+                <div class="lane-body">
+                    <div class="sp"></div>
+                    <div class="node node-proc diff" id="n-bankdb">
+                        <span class="sn">4</span>查詢 BankInfoDB<br />
+                        <small>
+                            Code="9990250" → WebIP<br />
+                            fallback: localhost:7321<br />
+                            <b>+ /ECHECK_API/V1/inquiry/txnECheck</b>
+                        </small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-err" id="n-eurl">
+                        <span class="badge be">400</span> rCode="0131"<br />
+                        <small>URL not found / Exception</small>
+                    </div>
+                    <div class="da">↓ URL OK</div>
+                    <div class="node node-proc" id="n-cred">
+                        <span class="sn">5</span>HGET BankCredential<br />
+                        <small>key="_PayingBank"<br />→ deserialize BankCredential</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-proc" id="n-phdr">
+                        HGET ProtectedHeader<br />
+                        <small>key="_PayingBank"<br />timeStamp=UtcNow</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-proc" id="n-token">
+                        HGET AccessToken<br />
+                        <small>"NIECheckIP"."Token"</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-retry" id="n-retry">
+                        🔁 Retry Loop (max 3)<br />
+                        <small>attempt 1: flagType=false<br />attempt 2+: flagType=true<br />backoff: 200ms×2^n<br />HttpRequestException → retry</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-proc" id="n-call-post">
+                        呼叫 PostToUrlAndLogAsync<br />
+                        <small>request + bankCredential<br />+ protectedHeader + token</small>
+                    </div>
+                    <div class="de">↓ All attempts fail</div>
+                    <div class="node node-err" id="n-ehelper">
+                        <span class="badge be">400</span> rCode="0131"<br />
+                        <small>No response / cancelled</small>
+                    </div>
+                    <div class="da">↓ OK</div>
+                    <div class="node node-ok" id="n-helper-ok">
+                        OkObjectResult(TResponse)<br />
+                        <small>SignedData6_1ResponseMsg</small>
+                    </div>
+                    <div class="sp"></div>
+                </div>
+            </div>
+
+            <!-- ④ SignedDataServiceWithDb -->
+            <div class="lane lp">
+                <div class="lane-header">📡 SignedDataServiceWithDb<br />PostToUrlAndLogAsync</div>
+                <div class="lane-body">
+                    <div class="sp"></div>
+                    <div class="node node-proc" id="n-sign">
+                        <span class="sn">6</span>GetSignedDataMultiSignatureEx()<br />
+                        <small>bankCredential + protectedHeader<br />→ httpBody.ToDto().ToJsonString()</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-db" id="n-log-req">
+                        SignedDataMsgDB.Add()<br />
+                        <small>RequestDateTime=UtcNow<br />msgCode=type.FullName<br />msgJsonRequest=jsonBody</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-proc" id="n-http">
+                        HTTP POST<br />
+                        <small>StringContent (application/json)<br />Authorization: Bearer {token}<br />→ txnECheck URL</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-db" id="n-log-resp">
+                        SignedDataMsgDB Update<br />
+                        <small>ReplyDateTime=UtcNow<br />msgJsonReply=respJson</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-dec" id="n-http-ok">EnsureSuccess<br />StatusCode?</div>
+                    <div class="de">↓ Exception</div>
+                    <div class="node node-err" id="n-ehttp">
+                        <span class="badge be">throw</span><br />
+                        <small>log error to DB<br />re-throw → retry in Helper</small>
+                    </div>
+                    <div class="da">↓ OK</div>
+                    <div class="node node-ok" id="n-deser">
+                        Deserialize TResponse<br />
+                        <small>JsonConvert.DeserializeObject<br />&lt;SignedData6_1ResponseMsg&gt;</small>
+                    </div>
+                    <div class="sp"></div>
+                </div>
+            </div>
+
+            <!-- ⑤ Redis Cache -->
+            <div class="lane lr">
+                <div class="lane-header">⚡ Redis Cache<br />DictionaryService</div>
+                <div class="lane-body">
+                    <div class="sp"></div>
+                    <div class="node node-cache" id="n-redis-cred">
+                        HGET BankCredential<br />
+                        <small>"_PayingBank"</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-cache" id="n-redis-hdr">
+                        HGET ProtectedHeader<br />
+                        <small>"_PayingBank"</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-cache" id="n-redis-token">
+                        HGET Token<br />
+                        <small>"NIECheckIP"</small>
+                    </div>
+                    <div class="sp"></div>
+                </div>
+            </div>
+
+            <!-- ⑥ Local DB -->
+            <div class="lane ld">
+                <div class="lane-header">🗄️ Identity_DbContextOut<br />(Local DB)</div>
+                <div class="lane-body">
+                    <div class="sp"></div>
+                    <div class="node node-db diff" id="n-db-msglog-req">
+                        <span class="sn">3</span>SignedDataMsgDBs.Add()<br />
+                        <small>HandleMessageAsync log<br />msgCode="OutGoing:..."<br />msgJsonRequest</small>
+                    </div>
+                    <div class="sp"></div>
+                    <div class="node node-db" id="n-db-log2">
+                        SignedDataMsgDB.Add()<br />
+                        <small>PostToUrlAndLogAsync<br />request log (step 6)</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-db" id="n-db-log3">
+                        SignedDataMsgDB Update<br />
+                        <small>reply log (step 8)<br />ReplyDateTime + respJson</small>
+                    </div>
+                    <div class="sp"></div>
+                    <div class="node node-note diff">
+                        ⚡ 無 CheckInfoDB 操作<br />
+                        <small>（查詢 API，不寫入票據狀態）</small>
+                    </div>
+                    <div class="sp"></div>
+                </div>
+            </div>
+
+            <!-- ⑦ Center -->
+            <div class="lane lx">
+                <div class="lane-header">🏦 Center<br />(9990250)</div>
+                <div class="lane-body">
+                    <div class="sp"></div>
+                    <div class="node node-proc" id="n-center">
+                        <span class="sn">9</span>處理查詢請求<br />
+                        <small>/ECHECK_API/V1<br />/inquiry/txnECheck<br />EnsureSuccessStatusCode()</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-ok" id="n-center-resp">
+                        <span class="sn">10</span>回傳 JSON<br />
+                        <small>
+                            <b>SignedData6_1ResponseMsg</b><br />
+                            txNo<br />recordNum<br />checkList[ CheckInfo6_2 ]
+                        </small>
+                    </div>
+                    <div class="sp"></div>
+                </div>
+            </div>
+
+        </div><!-- swimlane-wrapper -->
+    </div><!-- diagram-container -->
+    <!-- Diff note -->
+    <div class="diff-note">
+        <strong>⚡ 與 SendCheck 的主要差異：</strong>
+        &nbsp;① 無 CheckInfoDB 寫入（純查詢）&nbsp;
+        &nbsp;② 無 userSignedSignature / endrserSignature&nbsp;
+        &nbsp;③ 端點改為 <code>/inquiry/txnECheck</code>（非 /transfer/depECheck）&nbsp;
+        &nbsp;④ 回應含 <code>checkList[ ]</code>（List&lt;CheckInfo6_2&gt;）
+        &nbsp;&nbsp;<span style="outline:2px dashed #f57f17;outline-offset:2px;padding:1px 4px;font-size:0.75rem">橘框節點</span> = 差異點
+    </div>
+
+    <!-- Response structure -->
+    <table class="status-table">
+        <thead><tr><th>回應欄位</th><th>型別</th><th>說明</th></tr></thead>
+        <tbody>
+            <tr><td>txNo</td><td>string(36)</td><td>API 交易唯一編號</td></tr>
+            <tr><td>recordNum</td><td>string(5)</td><td>查詢結果筆數</td></tr>
+            <tr><td>checkList</td><td>List&lt;CheckInfo6_2&gt;</td><td>支票清單</td></tr>
+            <tr><td>rCode</td><td>string</td><td>"0131"=System Error / "0362"=資料無法判讀</td></tr>
+        </tbody>
+    </table>
+
+    <div class="legend">
+        <div class="li"><div class="lb" style="background:#c8e6c9;border-color:#388e3c"></div>成功路徑</div>
+        <div class="li"><div class="lb" style="background:#ffcdd2;border-color:#e53935"></div>錯誤/例外</div>
+        <div class="li"><div class="lb" style="background:#fff9c4;border-color:#f9a825"></div>判斷節點</div>
+        <div class="li"><div class="lb" style="background:#e1bee7;border-color:#8e24aa"></div>DB 操作</div>
+        <div class="li"><div class="lb" style="background:#b2ebf2;border-color:#00838f"></div>Redis 快取</div>
+        <div class="li"><div class="lb" style="background:#fff8e1;border-color:#f57f17"></div>Retry 邏輯</div>
+        <div class="li"><div class="lb" style="background:#f9fbe7;border-color:#aed581"></div>特殊說明</div>
+        <div class="li">
+            <svg width="36" height="12"><line x1="0" y1="6" x2="28" y2="6" stroke="#1a3c5e" stroke-width="2" marker-end="url(#mb)" /></svg>一般流程
+        </div>
+        <div class="li">
+            <svg width="36" height="12"><line x1="0" y1="6" x2="28" y2="6" stroke="#388e3c" stroke-width="2" stroke-dasharray="5 2" marker-end="url(#mg)" /></svg>成功回傳
+        </div>
+        <div class="li">
+            <svg width="36" height="12"><line x1="0" y1="6" x2="28" y2="6" stroke="#e53935" stroke-width="2" stroke-dasharray="5 2" marker-end="url(#mr)" /></svg>錯誤路徑
+        </div>
+        <div class="li">
+            <svg width="36" height="12"><line x1="0" y1="6" x2="28" y2="6" stroke="#00838f" stroke-width="2" stroke-dasharray="3 3" marker-end="url(#mc)" /></svg>Redis 查詢/回傳
+        </div>
+    </div>
+
+    <script>
+        function rc(el, cont) {
+            const e = el.getBoundingClientRect(), c = cont.getBoundingClientRect();
+            return {
+                x: (e.left + e.right) / 2 - c.left, y: (e.top + e.bottom) / 2 - c.top,
+                t: e.top - c.top, b: e.bottom - c.top, l: e.left - c.left, r: e.right - c.left
+            };
+        }
+        function arrow(svg, cont, fId, tId, color, dashed, label, bend) {
+            const f = document.getElementById(fId), t = document.getElementById(tId);
+            if (!f || !t) return;
+            const fp = rc(f, cont), tp = rc(t, cont);
+            const right = tp.x > fp.x + 20, left = tp.x < fp.x - 20;
+            if (!right && !left) return;
+            const cv = bend || 55;
+            let x1, y1, x2, y2, cx1, cy1, cx2, cy2;
+            if (right) { x1 = fp.r; y1 = fp.y; x2 = tp.l; y2 = tp.y; cx1 = x1 + cv; cy1 = y1; cx2 = x2 - cv; cy2 = y2 }
+            else { x1 = fp.l; y1 = fp.y; x2 = tp.r; y2 = tp.y; cx1 = x1 - cv; cy1 = y1; cx2 = x2 + cv; cy2 = y2 }
+            const mid = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 6 };
+            const mk = dashed ? (color === '#388e3c' ? 'mg' : color === '#e53935' ? 'mr' : color === '#e65100' ? 'mo' : color === '#5c6bc0' ? 'mp' : color === '#00838f' ? 'mc' : 'mb') : 'mb';
+            const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            p.setAttribute('d', `M${x1},${y1} C${cx1},${cy1} ${cx2},${cy2} ${x2},${y2}`);
+            p.setAttribute('fill', 'none'); p.setAttribute('stroke', color || '#1a3c5e');
+            p.setAttribute('stroke-width', '2');
+            if (dashed) p.setAttribute('stroke-dasharray', '6 3');
+            p.setAttribute('marker-end', `url(#${mk})`);
+            svg.appendChild(p);
+            if (label) {
+                const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                bg.setAttribute('x', mid.x - 26); bg.setAttribute('y', mid.y - 10);
+                bg.setAttribute('width', 52); bg.setAttribute('height', 13);
+                bg.setAttribute('fill', '#fff'); bg.setAttribute('opacity', '0.88'); bg.setAttribute('rx', '3');
+                svg.appendChild(bg);
+                const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                tx.setAttribute('x', mid.x); tx.setAttribute('y', mid.y);
+                tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('font-size', '9');
+                tx.setAttribute('fill', color || '#1a3c5e');
+                tx.setAttribute('font-family', 'Segoe UI,Arial,sans-serif'); tx.setAttribute('font-weight', 'bold');
+                tx.textContent = label; svg.appendChild(tx);
+            }
+        }
+
+        window.addEventListener('load', () => {
+            const svg = document.getElementById('arrow-svg');
+            const cont = svg.parentElement;
+
+            // ① Client → Controller
+            arrow(svg, cont, 'n-post', 'n-build', '#1a3c5e', false, 'POST ①', 90);
+
+            // ② Controller HandleMessageAsync → LocalDB (request log)
+            arrow(svg, cont, 'n-handle', 'n-db-msglog-req', '#6a1b9a', false, 'log ③', 100);
+
+            // ③ LocalDB OK → Controller continue (processFunc)
+            arrow(svg, cont, 'n-db-msglog-req', 'n-succ', '#388e3c', true, 'DB OK', 100);
+
+            // ④ Controller processFunc → QueryCheck1 / Helper
+            arrow(svg, cont, 'n-handle', 'n-bankdb', '#e65100', false, '呼叫 ④', 70);
+
+            // ⑤ Helper → Redis (BankCredential)
+            arrow(svg, cont, 'n-cred', 'n-redis-cred', '#00838f', false, 'HGET ⑤', 55);
+            arrow(svg, cont, 'n-redis-cred', 'n-cred', '#00838f', true, 'value', 55);
+
+            // Helper → Redis (ProtectedHeader)
+            arrow(svg, cont, 'n-phdr', 'n-redis-hdr', '#00838f', false, 'HGET', 55);
+            arrow(svg, cont, 'n-redis-hdr', 'n-phdr', '#00838f', true, 'value', 55);
+
+            // Helper → Redis (Token)
+            arrow(svg, cont, 'n-token', 'n-redis-token', '#00838f', false, 'HGET', 55);
+            arrow(svg, cont, 'n-redis-token', 'n-token', '#00838f', true, 'token', 55);
+
+            // ⑥ Helper → PostToUrlAndLogAsync
+            arrow(svg, cont, 'n-call-post', 'n-sign', '#5c6bc0', false, '呼叫 ⑥', 65);
+
+            // PostToUrlAndLog → LocalDB (request log)
+            arrow(svg, cont, 'n-log-req', 'n-db-log2', '#6a1b9a', false, 'log req', 55);
+
+            // PostToUrlAndLog → Center
+            arrow(svg, cont, 'n-http', 'n-center', '#b71c1c', false, 'POST ⑨', 70);
+
+            // Center → PostToUrlAndLog response
+            arrow(svg, cont, 'n-center-resp', 'n-log-resp', '#388e3c', true, 'JSON ⑩', 70);
+
+            // PostToUrlAndLog → LocalDB (reply log)
+            arrow(svg, cont, 'n-log-resp', 'n-db-log3', '#6a1b9a', false, 'log resp', 55);
+
+            // PostToUrlAndLog OK → Helper
+            arrow(svg, cont, 'n-deser', 'n-helper-ok', '#388e3c', true, 'TResponse', 65);
+
+            // Helper OK → Controller success
+            arrow(svg, cont, 'n-helper-ok', 'n-succ', '#388e3c', true, 'success', 70);
+
+            // Controller → Client 200
+            arrow(svg, cont, 'n-ctrl-ok', 'n-client-ok', '#388e3c', true, '200 ⑪', 90);
+        });
+    </script>
+</body>
+</html>

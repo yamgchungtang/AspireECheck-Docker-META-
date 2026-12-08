@@ -1,0 +1,6 @@
+﻿Two things you’ll need to do before this actually works:
+
+Fill in real Adfs:Authority/ClientId/ClientSecret in appsettings.json (currently placeholders).
+Register https://localhost:7799/signin-adfs (ApiTestClientBlazor’s own dev callback URL) 
+as a valid redirect URI in AD FS’s Application Group — it won’t work 
+just because BlazorAdminV3’s URI is already registered there.

@@ -1,0 +1,655 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BankCodeConverter - 銀行代碼轉換工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            padding: 15px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+            header h1 {
+                font-size: 2em;
+                margin-bottom: 5px;
+            }
+
+        .subtitle {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .meta {
+            background: #f8f9fa;
+            padding: 15px 30px;
+            border-bottom: 3px solid #11998e;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .meta-item {
+            display: flex;
+            gap: 8px;
+        }
+
+        .meta-label {
+            font-weight: bold;
+            color: #11998e;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        h2 {
+            color: #11998e;
+            border-bottom: 2px solid #11998e;
+            padding-bottom: 8px;
+            margin: 30px 0 15px 0;
+        }
+
+        h3 {
+            color: #38ef7d;
+            margin: 20px 0 10px 0;
+            font-size: 1.2em;
+        }
+
+        .method {
+            background: #f8f9fa;
+            border-left: 4px solid #11998e;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+            .method:hover {
+                box-shadow: 0 2px 8px rgba(17,153,142,0.2);
+            }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            margin-right: 5px;
+            font-weight: 600;
+        }
+
+        .badge-static {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .badge-forward {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-reverse {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-wrapper {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        code {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Consolas', monospace;
+        }
+
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin: 10px 0;
+            font-size: 0.9em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        thead {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: left;
+        }
+
+        td {
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .alert {
+            padding: 12px 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            border-left: 4px solid;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            border-color: #ffc107;
+            color: #856404;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            border-color: #17a2b8;
+            color: #0c5460;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .card-code {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .card-name {
+            font-size: 0.85em;
+            opacity: 0.9;
+        }
+
+        footer {
+            background: #2d2d2d;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        .toc {
+            background: #e8f5e9;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+            .toc ul {
+                list-style: none;
+            }
+
+            .toc li {
+                padding: 5px 0;
+            }
+
+            .toc a {
+                color: #11998e;
+                text-decoration: none;
+            }
+
+                .toc a:hover {
+                    color: #38ef7d;
+                    text-decoration: underline;
+                }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .container {
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏦 BankCodeConverter</h1>
+            <p class="subtitle">台灣銀行代碼轉換工具 - 程式選單</p>
+            <p style="margin-top: 8px; font-size: 0.9em;">NIECheckCommon v1.0 | .NET 9.0</p>
+        </header>
+
+        <div class="meta">
+            <div class="meta-item">
+                <span class="meta-label">命名空間:</span>
+                <code>NIECheckCommon.Common</code>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">類別:</span>
+                <span>靜態工具類別</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">方法數:</span>
+                <span>10 個公開方法</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">產生時間:</span>
+                <span>2026-01-09</span>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- TOC -->
+            <div class="toc">
+                <h3 style="color: #11998e; margin-top: 0;">📑 快速導航</h3>
+                <ul>
+                    <li><a href="#formats">🔢 代碼格式說明</a></li>
+                    <li><a href="#mapping">🗺️ 地區映射表</a></li>
+                    <li><a href="#convert5to2">📖 地區代碼轉換</a></li>
+                    <li><a href="#forward">➡️ 正向轉換 (7→8, 9→8)</a></li>
+                    <li><a href="#reverse">⬅️ 反向轉換 (8→9, 8→7)</a></li>
+                    <li><a href="#automapper">🤖 AutoMapper 包裝</a></li>
+                    <li><a href="#examples">💡 使用範例</a></li>
+                </ul>
+            </div>
+
+            <!-- Overview -->
+            <h2>📋 類別概述</h2>
+            <p><strong>BankCodeConverter</strong> 提供台灣地區銀行代碼的各種格式轉換功能，支援 5 碼地區代碼、2 碼交換區代碼、7 碼收款銀行、8 碼標準格式、9 碼付款銀行之間的雙向轉換。</p>
+
+            <div class="alert alert-success">
+                <strong>✅ 核心功能：</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ 5 碼縣市代碼 ↔ 2 碼交換區代碼</li>
+                    <li>✅ 7/9 碼銀行代碼 → 8 碼標準格式</li>
+                    <li>✅ 8 碼標準格式 → 7/9 碼銀行代碼</li>
+                    <li>✅ AutoMapper 整合支援</li>
+                    <li>✅ Fallback 容錯機制</li>
+                </ul>
+            </div>
+
+            <!-- Formats -->
+            <h2 id="formats">🔢 代碼格式說明</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>格式</th>
+                        <th>長度</th>
+                        <th>結構</th>
+                        <th>範例</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>5 碼地區</strong></td>
+                        <td>5</td>
+                        <td>縣市代碼</td>
+                        <td><code>63000</code> 台北市</td>
+                    </tr>
+                    <tr>
+                        <td><strong>2 碼交換區</strong></td>
+                        <td>2</td>
+                        <td>電信交換區</td>
+                        <td><code>01</code>, <code>03</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>7 碼銀行</strong></td>
+                        <td>7</td>
+                        <td>3 碼銀行 + 4 碼分行</td>
+                        <td><code>0120001</code> 收款用</td>
+                    </tr>
+                    <tr>
+                        <td><strong>8 碼標準</strong></td>
+                        <td>8</td>
+                        <td>2 交換 + 3 銀行 + 3 分行</td>
+                        <td><code>01012001</code> 統一格式</td>
+                    </tr>
+                    <tr>
+                        <td><strong>9 碼銀行</strong></td>
+                        <td>9</td>
+                        <td>2 交換 + 3 銀行 + 4 分行</td>
+                        <td><code>010120001</code> 付款用</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Mapping -->
+            <h2 id="mapping">🗺️ 縣市代碼映射表</h2>
+            <h3>交換區 01 - 北北基宜</h3>
+            <div class="grid">
+                <div class="card"><div class="card-code">63000→01</div><div class="card-name">臺北市</div></div>
+                <div class="card"><div class="card-code">65000→01</div><div class="card-name">新北市</div></div>
+                <div class="card"><div class="card-code">10017→01</div><div class="card-name">基隆市</div></div>
+                <div class="card"><div class="card-code">10002→01</div><div class="card-name">宜蘭縣</div></div>
+            </div>
+
+            <h3>交換區 03 - 中彰投苗雲</h3>
+            <div class="grid">
+                <div class="card"><div class="card-code">66000→03</div><div class="card-name">臺中市</div></div>
+                <div class="card"><div class="card-code">10007→03</div><div class="card-name">彰化縣</div></div>
+                <div class="card"><div class="card-code">10008→03</div><div class="card-name">南投縣</div></div>
+                <div class="card"><div class="card-code">10005→03</div><div class="card-name">苗栗縣</div></div>
+                <div class="card"><div class="card-code">10009→03</div><div class="card-name">雲林縣</div></div>
+            </div>
+
+            <h3>其他交換區</h3>
+            <table>
+                <thead><tr><th>交換區</th><th>縣市</th><th>代碼</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>04</strong></td><td>臺南市</td><td>67000</td></tr>
+                    <tr><td><strong>05</strong></td><td>高雄市、屏東縣</td><td>64000, 10013</td></tr>
+                    <tr><td><strong>07</strong></td><td>桃園市</td><td>68000</td></tr>
+                    <tr><td><strong>08</strong></td><td>新竹縣市</td><td>10018, 10004</td></tr>
+                    <tr><td><strong>14</strong></td><td>嘉義縣市</td><td>10010, 10020</td></tr>
+                    <tr><td><strong>19</strong></td><td>花蓮縣</td><td>10015</td></tr>
+                    <tr><td><strong>20</strong></td><td>臺東縣</td><td>10014</td></tr>
+                    <tr><td><strong>21</strong></td><td>澎湖縣</td><td>10016</td></tr>
+                </tbody>
+            </table>
+
+            <!-- 5 to 2 Methods -->
+            <h2 id="convert5to2">📖 地區代碼轉換方法</h2>
+
+            <div class="method">
+                <h3>TryConvert5To2(string?, out string?)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-forward">Try模式</span></p>
+                <pre>public static bool TryConvert5To2(string? fiveDigitCode, out string? twoDigit)</pre>
+                <p><strong>用途:</strong> 安全轉換，不拋出例外</p>
+                <p><strong>範例:</strong></p>
+                <pre>if (BankCodeConverter.TryConvert5To2("63000", out var exchange))
+{
+    Console.WriteLine($"交換區: {exchange}"); // 輸出: 01
+}</pre>
+            </div>
+
+            <div class="method">
+                <h3>Convert5To2(string, string?)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-forward">直接轉換</span></p>
+                <pre>public static string Convert5To2(string fiveDigitCode, string? fallback = null)</pre>
+                <p><strong>用途:</strong> 直接轉換，失敗時拋例外或回傳 fallback</p>
+                <p><strong>範例:</strong></p>
+                <pre>string exchange = BankCodeConverter.Convert5To2("65000"); // "01"
+string safe = BankCodeConverter.Convert5To2("99999", "00"); // "00" (fallback)</pre>
+            </div>
+
+            <!-- Forward Methods -->
+            <h2 id="forward">➡️ 正向轉換方法 (縮減位數)</h2>
+
+            <div class="method">
+                <h3>ConvertPayeeBKCod7To8(...)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-forward">7→8碼</span></p>
+                <pre>public static string ConvertPayeeBKCod7To8(
+    string fiveDigitCode,
+    string payeeBKCod7,
+    string? fallback = null
+)</pre>
+                <p><strong>用途:</strong> 將 7 碼收款銀行代碼轉為 8 碼標準格式</p>
+                <p><strong>轉換:</strong> <code>3 銀行 + 4 分行</code> → <code>2 交換 + 3 銀行 + 3 分行</code></p>
+                <p><strong>範例:</strong></p>
+                <pre>string result = BankCodeConverter.ConvertPayeeBKCod7To8(
+    "63000",    // 台北市
+    "0120001"   // 7碼
+);
+// result = "01012001" (01=交換區, 012=銀行, 001=分行)</pre>
+            </div>
+
+            <div class="method">
+                <h3>ConvertPayingBKCod9To8(...)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-forward">9→8碼</span></p>
+                <pre>public static string ConvertPayingBKCod9To8(
+    string payingBKCod9,
+    string? fallback = null
+)</pre>
+                <p><strong>用途:</strong> 將 9 碼付款銀行代碼轉為 8 碼標準格式</p>
+                <p><strong>轉換:</strong> <code>2 交換 + 3 銀行 + 4 分行</code> → <code>2 交換 + 3 銀行 + 3 分行</code></p>
+                <p><strong>範例:</strong></p>
+                <pre>string result = BankCodeConverter.ConvertPayingBKCod9To8("010120001");
+// result = "01012001"</pre>
+            </div>
+
+            <!-- Reverse Methods -->
+            <h2 id="reverse">⬅️ 反向轉換方法 (擴展位數)</h2>
+
+            <div class="alert alert-warning">
+                <strong>⚠️ 資訊損失警告：</strong> 反向轉換時原始丟失的位數<strong>無法還原</strong>，此處使用 '0' 補足。
+            </div>
+
+            <div class="method">
+                <h3>ConvertPayingBKCod8To9(...)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-reverse">8→9碼</span></p>
+                <pre>public static string ConvertPayingBKCod8To9(
+    string payingBKCod8,
+    string? fallback = null
+)</pre>
+                <p><strong>用途:</strong> 將 8 碼標準格式反向為 9 碼付款銀行代碼</p>
+                <p><strong>轉換:</strong> <code>2 交換 + 3 銀行 + 3 分行</code> → <code>2 交換 + 3 銀行 + 4 分行</code></p>
+                <p><strong>範例:</strong></p>
+                <pre>string result = BankCodeConverter.ConvertPayingBKCod8To9("01012001");
+// result = "010120001" (前面補 0)</pre>
+            </div>
+
+            <div class="method">
+                <h3>ConvertPayeeBKCod8To7(...)</h3>
+                <p><span class="badge badge-static">靜態</span> <span class="badge badge-reverse">8→7碼</span></p>
+                <pre>public static string ConvertPayeeBKCod8To7(
+    string payeeBKCod8,
+    string? fallback = null
+)</pre>
+                <p><strong>用途:</strong> 將 8 碼標準格式反向為 7 碼收款銀行代碼</p>
+                <p><strong>轉換:</strong> <code>2 交換 + 3 銀行 + 3 分行</code> → <code>3 銀行 + 4 分行</code></p>
+                <p><strong>範例:</strong></p>
+                <pre>string result = BankCodeConverter.ConvertPayeeBKCod8To7("01012001");
+// result = "0120001" (移除交換區)</pre>
+            </div>
+
+            <!-- AutoMapper -->
+            <h2 id="automapper">🤖 AutoMapper 包裝方法</h2>
+            <p>以下方法專為 <strong>AutoMapper</strong> 設計，移除可選參數以符合映射規則：</p>
+
+            <div class="method">
+                <h3>AutoMapper 包裝方法清單</h3>
+                <table>
+                    <thead>
+                        <tr><th>方法名稱</th><th>用途</th><th>對應方法</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>ConvertPayingBKCod9To8_ForMap</code></td>
+                            <td>9→8 碼轉換</td>
+                            <td>ConvertPayingBKCod9To8</td>
+                        </tr>
+                        <tr>
+                            <td><code>ConvertPayeeBKCod7To8_ForMap</code></td>
+                            <td>7→8 碼轉換</td>
+                            <td>ConvertPayeeBKCod7To8</td>
+                        </tr>
+                        <tr>
+                            <td><code>ConvertPayingBKCod8To9_ForMap</code></td>
+                            <td>8→9 碼反向轉換</td>
+                            <td>ConvertPayingBKCod8To9</td>
+                        </tr>
+                        <tr>
+                            <td><code>ConvertPayeeBKCod8To7_ForMap</code></td>
+                            <td>8→7 碼反向轉換</td>
+                            <td>ConvertPayeeBKCod8To7</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p><strong>使用範例 (AutoMapper 配置):</strong></p>
+                <pre>cfg.CreateMap&lt;SourceDto, TargetDto&gt;()
+   .ForMember(dest => dest.BankCode8, 
+              opt => opt.MapFrom(src => 
+                  BankCodeConverter.ConvertPayeeBKCod7To8_ForMap(src.AreaCode, src.BankCode7)));</pre>
+            </div>
+
+            <!-- Examples -->
+            <h2 id="examples">💡 完整使用範例</h2>
+
+            <div class="method">
+                <h3>範例 1: 完整轉換流程</h3>
+                <pre>// Step 1: 查詢交換區
+string areaCode = "63000"; // 台北市
+string exchange = BankCodeConverter.Convert5To2(areaCode); // "01"
+
+// Step 2: 7 碼轉 8 碼
+string code7 = "0120001";
+string code8 = BankCodeConverter.ConvertPayeeBKCod7To8(areaCode, code7);
+// code8 = "01012001"
+
+// Step 3: 8 碼轉 9 碼
+string code9 = BankCodeConverter.ConvertPayingBKCod8To9(code8);
+// code9 = "010120001"
+
+// Step 4: 反向轉回 8 碼
+string backTo8 = BankCodeConverter.ConvertPayingBKCod9To8(code9);
+// backTo8 = "01012001"</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 2: 安全轉換（使用 Try 模式）</h3>
+                <pre>// 安全處理未知地區代碼
+if (BankCodeConverter.TryConvert5To2(unknownCode, out var exchange))
+{
+    Console.WriteLine($"交換區: {exchange}");
+}
+else
+{
+    Console.WriteLine("無法識別的地區代碼");
+}</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 3: 使用 Fallback 容錯</h3>
+                <pre>// 使用 fallback 避免例外
+string safeExchange = BankCodeConverter.Convert5To2("99999", "00");
+string safeCode = BankCodeConverter.ConvertPayeeBKCod7To8(
+    "99999", 
+    "0120001", 
+    "REDACTED_CONFIGURE_LOCALLY"  // fallback 值
+);</pre>
+            </div>
+
+            <!-- Warnings -->
+            <h2>⚠️ 重要注意事項</h2>
+            <div class="alert alert-warning">
+                <strong>1. 反向轉換資訊損失</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>8→9 碼時，分行代碼前補 '0'</li>
+                    <li>8→7 碼時，丟失交換區資訊</li>
+                    <li>⚠️ 反向轉換後的結果可能與原始不同</li>
+                </ul>
+            </div>
+
+            <div class="alert alert-info">
+                <strong>2. 輸入處理規則</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ 自動去除前後空白</li>
+                    <li>✅ 超過長度自動取最後 N 碼</li>
+                    <li>✅ 已是目標格式直接回傳</li>
+                    <li>✅ 使用 fallback 可避免例外</li>
+                </ul>
+            </div>
+
+            <div class="alert alert-warning">
+                <strong>3. 特殊地區處理</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>⚠️ 金門縣 (09020) 映射為 null</li>
+                    <li>⚠️ 連江縣 (09007) 映射為 null</li>
+                    <li>建議使用 <code>TryConvert5To2</code> 或 fallback 處理</li>
+                </ul>
+            </div>
+
+            <!-- Quick Reference -->
+            <h2>📚 快速參考</h2>
+            <table>
+                <thead>
+                    <tr><th>場景</th><th>推薦方法</th><th>原因</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>查詢交換區</td>
+                        <td><code>TryConvert5To2()</code></td>
+                        <td>安全，不拋例外</td>
+                    </tr>
+                    <tr>
+                        <td>收款銀行轉換</td>
+                        <td><code>ConvertPayeeBKCod7To8()</code></td>
+                        <td>7→8 碼標準格式</td>
+                    </tr>
+                    <tr>
+                        <td>付款銀行轉換</td>
+                        <td><code>ConvertPayingBKCod9To8()</code></td>
+                        <td>9→8 碼標準格式</td>
+                    </tr>
+                    <tr>
+                        <td>AutoMapper 整合</td>
+                        <td><code>*_ForMap</code> 系列</td>
+                        <td>無可選參數</td>
+                    </tr>
+                    <tr>
+                        <td>容錯處理</td>
+                        <td>使用 <code>fallback</code> 參數</td>
+                        <td>避免例外中斷</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <footer>
+            <p><strong>🏦 NIECheckCommon.Common.BankCodeConverter</strong></p>
+            <p>台灣銀行代碼轉換工具 | .NET 9.0</p>
+            <p style="margin-top: 10px; opacity: 0.8;">文件產生時間: 2026-01-09 | 版本 1.0</p>
+            <p style="font-size: 0.9em; margin-top: 5px;">© NIECheckCommon - GitHub Copilot 自動生成</p>
+        </footer>
+    </div>
+</body>
+</html>

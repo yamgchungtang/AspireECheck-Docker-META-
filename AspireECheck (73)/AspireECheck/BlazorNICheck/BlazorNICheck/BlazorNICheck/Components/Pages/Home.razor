@@ -1,0 +1,82 @@
+﻿@page "/home"
+@using BlazorNICheck.Components.Shared
+@rendermode InteractiveServer
+@inject NavigationManager NavManager
+@inherits HomeButtonBase  
+
+<PageTitle>Home</PageTitle>
+
+<div class="content-page-container">
+    <div class="content-header">
+
+      @*   <TelerikMediaQuery Media="@SmallScreenMediaQuery" OnChange="@((doesMatch) => IsSmallScreen = doesMatch)"></TelerikMediaQuery>
+        <TelerikMediaQuery Media="@LargeScreenMediaQuery" OnChange="@((doesMatch) => isLarge = doesMatch)"></TelerikMediaQuery>
+ *@
+
+        @* The Home button to return to the navigator *@
+       @*  @if (@IsSmallScreen)
+        {
+            <TelerikButton OnClick="@GoHome"
+            Icon="@SvgIcon.Home"
+            Class="home-button">
+            Home
+        </TelerikButton>
+        } *@
+        <HomeButton OnGoHome="@GoHome" />
+      
+    </div>
+
+    <hr />
+
+    
+    
+</div>
+
+
+
+<h1>登入成功！</h1>
+
+歡迎使用電子支票
+
+@* <TelerikButton ThemeColor="@ThemeConstants.Button.ThemeColor.Primary"
+               OnClick="@SayHelloHandler">Say Hello</TelerikButton> *@
+
+@* @if (@IsSmallScreen)
+{
+    <p>SmallScreen </p>
+}
+else if (@isLarge)
+{
+    <p>LargeScreen </p>
+}
+else
+{
+    <p>MediumScreen </p>
+} *@
+
+<p>@HelloString</p>
+
+@code {
+    private MarkupString HelloString { get; set; }
+
+    private void SayHelloHandler()
+    {
+        string msg = $"Hello from <strong>Telerik UI for Blazor</strong> at {DateTime.Now.ToString("HH:mm:ss")}!" +
+            "<br /> Now you can use C# to write front-end!";
+
+        HelloString = new MarkupString(msg);
+    }
+
+    private void GoHome()
+    {
+        // Navigate back to the Navigator page
+        NavManager.NavigateTo("/navigator");
+    }
+
+
+    private bool IsSmallScreen { get; set; }
+    private bool isLarge { get; set; }
+
+    private string SmallScreenMediaQuery { get; set; } = "(max-width: 367px)";
+    private string LargeScreenMediaQuery { get; set; } = "(min-width: 599px)";
+}

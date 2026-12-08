@@ -1,0 +1,258 @@
+﻿@using System.ComponentModel.DataAnnotations
+@using BlazorAdminV3.Models
+@using Microsoft.Extensions.Logging
+@using Telerik.SvgIcons
+
+@inject ILogger<BankIssueAccountDNCrud> Logger
+
+<div style="padding: 12px;">
+
+    <!-- 標題 -->
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+        <h5 style="margin:0;">🏦 綑綁發票人帳號管理</h5>
+        <span class="badge bg-secondary">共 @FilteredList.Count 筆</span>
+    </div>
+
+    <!-- 查詢條件 -->
+    <TelerikForm Model="@QueryCriteria"
+                 @ref="@FormRef"
+                 ValidationMessageType="@FormValidationMessageType.Inline"
+                 Columns="2"
+                 ColumnSpacing="12px"
+                 Orientation="@FormOrientation.Vertical"
+                 ButtonsLayout="@FormButtonsLayout.End"
+                 OnValidSubmit="@HandleSearch">
+        <FormValidation>
+            <DataAnnotationsValidator />
+        </FormValidation>
+        <FormItems>
+            <FormItem Field="@nameof(QueryCriteria.BankBranchId)">
+                <Template>
+                    <label class="k-label k-form-label">分行代號（9碼）</label>
+                    <TelerikTextBox @bind-Value="@QueryCriteria.BankBranchId"
+                                    Placeholder="請輸入分行代號..."
+                                    MaxLength="9"
+                                    ShowClearButton="true"
+                                    Width="100%" />
+                </Template>
+            </FormItem>
+            <FormItem Field="@nameof(QueryCriteria.BankAccountNumber)">
+                <Template>
+                    <label class="k-label k-form-label">帳號（最多16碼）</label>
+                    <TelerikTextBox @bind-Value="@QueryCriteria.BankAccountNumber"
+                                    Placeholder="請輸入帳號..."
+                                    MaxLength="16"
+                                    ShowClearButton="true"
+                                    Width="100%" />
+                </Template>
+            </FormItem>
+        </FormItems>
+        <FormButtons>
+            <TelerikButton Icon="@SvgIcon.Search"
+                           ButtonType="@ButtonType.Submit"
+                           ThemeColor="primary">查詢</TelerikButton>
+            <TelerikButton Icon="@SvgIcon.ApplyFormat"
+                           ButtonType="@ButtonType.Button"
+                           ThemeColor="light"
+                           OnClick="@ClearSearch">清空</TelerikButton>
+        </FormButtons>
+    </TelerikForm>
+
+    <hr style="margin: 12px 0;" />
+
+    <!-- 新增按鈕 -->
+    <div style="margin-bottom:8px;">
+        <TelerikButton Icon="@SvgIcon.Plus"
+                       ThemeColor="success"
+                       OnClick="@AddNew">
+            新增帳號
+        </TelerikButton>
+    </div>
+
+    <!-- Grid -->
+    <TelerikGrid Data="@FilteredList"
+                 @ref="@GridRef"
+                 EditMode="@GridEditMode.Popup"
+                 Pageable="true"
+                 PageSize="10"
+                 Sortable="true"
+                 Resizable="true"
+                 Height="420px"
+                 OnCreate="@HandleCreate"
+                 OnUpdate="@HandleUpdate"
+                 OnDelete="@HandleDelete">
+        <GridColumns>
+
+            <GridColumn Field="@nameof(BankIssueAccountDN.BankBranchId)"
+                        Title="分行代號（9碼）"
+                        Width="160px">
+                <Template>
+                    @{
+                        var item = context as BankIssueAccountDN;
+                    }
+                    <span class="badge bg-info text-dark">@item!.BankBranchId</span>
+                </Template>
+            </GridColumn>
+
+            <GridColumn Field="@nameof(BankIssueAccountDN.BankAccountNumber)"
+                        Title="帳號（最多16碼）">
+                <Template>
+                    @{
+                        var item = context as BankIssueAccountDN;
+                    }
+                    <span class="badge bg-light text-dark">@item!.BankAccountNumber</span>
+                </Template>
+            </GridColumn>
+
+            <GridCommandColumn Width="160px" Resizable="false">
+                <GridCommandButton Command="Edit"
+                                   Icon="@SvgIcon.Pencil"
+                                   ThemeColor="primary">編輯</GridCommandButton>
+                <GridCommandButton Command="Delete"
+                                   Icon="@SvgIcon.Trash"
+                                   ThemeColor="error">刪除</GridCommandButton>
+            </GridCommandColumn>
+
+        </GridColumns>
+
+        <!-- Popup 編輯欄位 -->
+        <GridSettings>
+            <GridPopupEditSettings Width="420px" Title="帳號資料" />
+            <GridPopupEditFormSettings Columns="1" ColumnSpacing="12px" />
+        </GridSettings>
+
+    </TelerikGrid>
+
+</div>
+
+@code {
+    /// <summary>外部傳入的帳號清單（雙向綁定）</summary>
+    [Parameter]
+    public List<BankIssueAccountDN> Items { get; set; } = new();
+
+    [Parameter]
+    public EventCallback<List<BankIssueAccountDN>> ItemsChanged { get; set; }
+
+    [CascadingParameter]
+    private DialogFactory Dialogs { get; set; }
+
+    private TelerikForm FormRef { get; set; }
+    private TelerikGrid<BankIssueAccountDN> GridRef { get; set; }
+
+    private BankIssueAccountDN QueryCriteria { get; set; } = new();
+    private List<BankIssueAccountDN> FilteredList { get; set; } = new();
+
+    // ─── Lifecycle ────────────────────────────────────────────
+    protected override void OnParametersSet()
+    {
+        FilteredList = Items.ToList();
+    }
+    // private bool _isInitialized = false;
+    // // ─── Lifecycle ────────────────────────────────────────────
+    // protected override void OnParametersSet()
+    // {
+    //     // FIXED: Only reset FilteredList on first load to prevent overwriting active search filters during parent state changes
+    //     if (!_isInitialized && Items != null)
+    //     {
+    //         FilteredList = Items.ToList();
+    //         _isInitialized = true;
+    //     }
+    // }
+    // ─── Search ───────────────────────────────────────────────
+    private void HandleSearch()
+    {
+        FilteredList = Items.Where(x =>
+            (string.IsNullOrWhiteSpace(QueryCriteria.BankBranchId) ||
+             x.BankBranchId.Contains(QueryCriteria.BankBranchId, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(QueryCriteria.BankAccountNumber) ||
+             x.BankAccountNumber.Contains(QueryCriteria.BankAccountNumber, StringComparison.OrdinalIgnoreCase))
+        ).ToList();
+
+        Logger.LogDebug("BankIssueAccountDNCrud 查詢，條件 BranchId={B} AccountNo={A}，結果 {C} 筆",
+            QueryCriteria.BankBranchId, QueryCriteria.BankAccountNumber, FilteredList.Count);
+    }
+
+    private void ClearSearch()
+    {
+        QueryCriteria = new();
+        FilteredList = Items.ToList();
+    }
+
+    // ─── CRUD ─────────────────────────────────────────────────
+    private async Task AddNew()
+    {
+        // ✅ 用 InsertedItem 觸發 Grid Popup 新增模式，不需要 SetStateAsync
+        var state = GridRef.GetState();
+        state.InsertedItem = new BankIssueAccountDN();
+        await GridRef.SetStateAsync(state);
+    }
+
+    private async Task HandleCreate(GridCommandEventArgs args)
+    {
+        var item = args.Item as BankIssueAccountDN;
+        if (item is null) return;
+
+        item.BankAccountNumber = item.BankAccountNumber.TrimStart('0');
+
+        Items.Add(item);
+        FilteredList = Items.ToList();
+        await NotifyChanged();
+
+        Logger.LogInformation("新增帳號：BranchId={B}, AccountNo={A}",
+            item.BankBranchId, item.BankAccountNumber);
+    }
+
+    private async Task HandleUpdate(GridCommandEventArgs args)
+    {
+        var updated = args.Item as BankIssueAccountDN;
+        if (updated is null) return;
+
+        updated.BankAccountNumber = updated.BankAccountNumber.TrimStart('0');
+
+        // ✅ args.Field 是欄位名稱字串，不能強轉型成 BankIssueAccountDN
+        // 改用 args.Item 本身來比對（Popup 模式下 args.Item 是已更新物件的副本）
+        // 用 OriginalEditItem 取得原始資料
+        var original = GridRef.GetState().OriginalEditItem as BankIssueAccountDN;
+        if (original is not null)
+        {
+            var index = Items.FindIndex(x =>
+                x.BankBranchId      == original.BankBranchId &&
+                x.BankAccountNumber == original.BankAccountNumber);
+
+            if (index >= 0)
+                Items[index] = updated;
+        }
+
+        FilteredList = Items.ToList();
+        await NotifyChanged();
+
+        Logger.LogInformation("更新帳號：BranchId={B}, AccountNo={A}",
+            updated.BankBranchId, updated.BankAccountNumber);
+    }
+
+    private async Task HandleDelete(GridCommandEventArgs args)
+    {
+        var deleted = args.Item as BankIssueAccountDN;
+        if (deleted is null) return;
+
+        var confirmed = await Dialogs.ConfirmAsync(
+            $"確定刪除帳號 {deleted.BankBranchId} / {deleted.BankAccountNumber}？", "確認刪除");
+        if (!confirmed) return;
+
+        Items.RemoveAll(x =>
+            x.BankBranchId == deleted.BankBranchId &&
+            x.BankAccountNumber == deleted.BankAccountNumber);
+
+        FilteredList = Items.ToList();
+        await NotifyChanged();
+
+        Logger.LogInformation("刪除帳號：BranchId={B}, AccountNo={A}",
+            deleted.BankBranchId, deleted.BankAccountNumber);
+    }
+
+    private async Task NotifyChanged()
+    {
+        if (ItemsChanged.HasDelegate)
+            await ItemsChanged.InvokeAsync(Items);
+    }
+}

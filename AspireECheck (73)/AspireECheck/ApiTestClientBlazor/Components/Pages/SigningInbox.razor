@@ -1,0 +1,287 @@
+@page "/signing"
+@page "/signing/{Id:guid}"
+@implements IAsyncDisposable
+
+@using ApiTestClientBlazor.Services
+@using Microsoft.AspNetCore.SignalR.Client
+@inject SequentialSigningClient Signing
+@inject PasskeyService PasskeyService
+
+@* 組織多人簽署 - 「待我簽署」收件匣。顯示輪到目前登入者簽署的支票（可切換為「全部相關」），
+   選取後顯示支票內容與整條簽署鏈進度，可簽署（含 Passkey 步進驗證，針對伺服器回傳的 ToBeSign）、
+   拒絕、取消（發起人／組織管理帳號）或重送（送出失敗時）。上一位簽署完成後，伺服器經 SignalR
+   推播 "Notify"，本頁收到即彈出右上角提示（顯示該通知實際的標題／內容，6 秒後自動消失，可手動按
+   ✕ 關閉）並自動重新整理清單；SignalR 不通時仍可手動按「重新整理」。 *@
+
+<h2>組織多人簽署：待我簽署</h2>
+
+@if (!string.IsNullOrEmpty(ToastTitle))
+{
+    <div style="position:fixed;top:16px;right:16px;max-width:360px;z-index:1000;padding:10px 14px;border-radius:6px;background:#0d6efd;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3);">
+        <div style="display:flex;justify-content:space-between;gap:8px;">
+            <b>🔔 @ToastTitle</b>
+            <span style="cursor:pointer;opacity:.8;" @onclick="DismissToast">✕</span>
+        </div>
+        @if (!string.IsNullOrEmpty(ToastBody))
+        {
+            <div style="font-size:12px;margin-top:4px;opacity:.9;">@ToastBody</div>
+        }
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div style="padding:8px 12px;margin-bottom:8px;border-radius:4px;color:@(IsError ? "#842029" : "#0f5132");background:@(IsError ? "#f8d7da" : "#d1e7dd");">
+        @Message
+    </div>
+}
+
+<div style="margin-bottom:8px;">
+    <label><input type="checkbox" checked="@OnlyMyTurn" @onchange="OnToggleOnlyMyTurn" /> 只顯示輪到我的</label>
+    &nbsp;<button @onclick="ReloadAsync" disabled="@IsBusy">重新整理</button>
+    &nbsp;<span style="color:#666;">@(LiveConnected ? "即時通知：已連線" : "即時通知：未連線")</span>
+</div>
+
+<div style="display:flex;gap:16px;align-items:flex-start;">
+    <div style="flex:0 0 38%;max-height:70vh;overflow:auto;">
+        @if (Items == null)
+        {
+            <p>載入中…</p>
+        }
+        else if (Items.Count == 0)
+        {
+            <p style="color:#666;">目前沒有@(OnlyMyTurn ? "輪到您簽署的" : "相關的")項目。</p>
+        }
+        else
+        {
+            @foreach (var it in Items)
+            {
+                <div @onclick="() => SelectAsync(it.Id)"
+                     style="cursor:pointer;padding:8px 10px;margin-bottom:6px;border:1px solid #ccc;border-radius:4px;background:@(Selected?.Id == it.Id ? "#e7f1ff" : "white");">
+                    <b>@it.OrganizationName</b> &nbsp; 支票 @it.CheckNo<br />
+                    金額 @it.Amount.ToString("N0") &nbsp; <span>@it.StatusDisplay</span>
+                    @if (it.IsMyTurn) { <span style="color:#b02a37;font-weight:bold;"> ← 輪到您</span> }
+                    <br /><small style="color:#666;">逾期 @it.ExpiresAt.LocalDateTime.ToString("yyyy-MM-dd HH:mm")</small>
+                </div>
+            }
+        }
+    </div>
+
+    <div style="flex:1;">
+        @if (Selected == null)
+        {
+            <p style="color:#666;">請從左側選擇一筆。</p>
+        }
+        else
+        {
+            <h4>@Selected.OrganizationName 支票 @Selected.CheckNo</h4>
+            <p>
+                付款行 @Selected.PayingBkCod，帳號 @Selected.DrwrAcctNo<br />
+                金額 <b>@Selected.Amount.ToString("N0")</b> TWD &nbsp; 狀態：@Selected.Status（@Selected.StatusDisplay）
+            </p>
+
+            <h5>簽署進度</h5>
+            <table style="border-collapse:collapse;width:100%;">
+                <thead><tr style="background:#f1f1f1;"><th style="text-align:left;padding:4px;">順序</th><th style="text-align:left;">簽署人</th><th style="text-align:left;">角色</th><th style="text-align:left;">額度</th><th style="text-align:left;">狀態</th><th style="text-align:left;">時間</th></tr></thead>
+                <tbody>
+                @foreach (var s in Selected.Steps)
+                {
+                    <tr style="border-top:1px solid #ddd;@(s.Order == Selected.NextStepIndex && Selected.Status == "AwaitingSignatures" ? "background:#fff8e1;" : "")">
+                        <td style="padding:4px;">@(s.Order + 1)</td>
+                        <td>@s.SignerUserName</td>
+                        <td>@s.RoleLabel</td>
+                        <td>@(s.AmountLimit?.ToString("N0") ?? "不限")</td>
+                        <td>@s.Status @(string.IsNullOrEmpty(s.DeclineReason) ? "" : $"（{s.DeclineReason}）")</td>
+                        <td>@s.ActedAt?.LocalDateTime.ToString("MM-dd HH:mm")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+
+            @if (!string.IsNullOrEmpty(Selected.PayloadJson))
+            {
+                <h5 style="margin-top:12px;">待簽內容（您將簽署的原文）</h5>
+                <pre style="background:#f7f7f7;padding:8px;max-height:200px;overflow:auto;white-space:pre-wrap;">@Selected.PayloadJson</pre>
+            }
+
+            <div style="margin-top:12px;">
+                @if (Selected.IsMyTurn)
+                {
+                    <button @onclick="SignAsync" disabled="@IsBusy" style="font-weight:bold;">簽署</button>
+                    <span>&nbsp;</span>
+                    <input @bind="DeclineReason" placeholder="拒絕原因（選填）" style="width:220px;" />
+                    <button @onclick="DeclineAsync" disabled="@IsBusy">拒絕</button>
+                }
+                @if (Selected.Status == "AwaitingSignatures")
+                {
+                    <button @onclick="CancelAsync" disabled="@IsBusy" style="margin-left:12px;">取消此申請</button>
+                }
+                @if (Selected.Status == "SubmitFailed")
+                {
+                    @if (!string.IsNullOrEmpty(Selected.SubmitResult))
+                    {
+                        <div style="margin:6px 0;padding:6px 8px;background:#fff3cd;border:1px solid #ffe69c;border-radius:4px;">
+                            <b>送出失敗原因：</b>
+                            <pre style="white-space:pre-wrap;margin:4px 0 0 0;max-height:150px;overflow:auto;">@Selected.SubmitResult</pre>
+                        </div>
+                    }
+                    <button @onclick="ResubmitAsync" disabled="@IsBusy">重送銀行</button>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+
+    private List<SigningRequestInfo>? Items;
+    private SigningRequestInfo? Selected;
+    private bool OnlyMyTurn = true;
+    private bool IsBusy, IsError, LiveConnected;
+    private string? Message, DeclineReason;
+    private HubConnection? _hub;
+
+    // ---- visible "it's your turn" toast, separate from Message above so a Notify push never
+    // clobbers (or gets clobbered by) whatever success/error text an in-flight action is showing. ----
+    private string? ToastTitle, ToastBody;
+    private CancellationTokenSource? _toastCts;
+
+    private class NotifyPayload
+    {
+        public long Id { get; set; }
+        public string? Type { get; set; }
+        public string? Title { get; set; }
+        public string? Body { get; set; }
+        public Guid? SigningRequestId { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
+    }
+
+    private void ShowToast(string title, string? body)
+    {
+        ToastTitle = title; ToastBody = body;
+        StateHasChanged();
+        _toastCts?.Cancel();
+        _toastCts = new CancellationTokenSource();
+        var token = _toastCts.Token;
+        _ = Task.Run(async () =>
+        {
+            try { await Task.Delay(6000, token); } catch (TaskCanceledException) { return; }
+            await InvokeAsync(() => { ToastTitle = null; ToastBody = null; StateHasChanged(); });
+        });
+    }
+
+    private void DismissToast()
+    {
+        _toastCts?.Cancel();
+        ToastTitle = null; ToastBody = null;
+        StateHasChanged();
+    }
+
+    // Moved from OnInitializedAsync into OnAfterRenderAsync below: ProtectedSessionStorage's JS interop
+    // (used by Signing.* calls to attach the auth token) can race the circuit's own readiness when called
+    // from OnInitializedAsync, throwing a TaskCanceledException that leaves the auth header unset and
+    // surfaces as a spurious 401 TOKEN_INVALID. OnAfterRenderAsync(firstRender) only runs after the first
+    // render over an established circuit, so it's safe there - same reasoning as the hub connection below,
+    // which already lived in this method.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        await ReloadAsync();
+        if (Id.HasValue) await SelectAsync(Id.Value);
+
+        try
+        {
+            var (url, token) = await Signing.GetHubInfoAsync();
+            if (string.IsNullOrEmpty(token)) return;
+            _hub = new HubConnectionBuilder()
+                .WithUrl(url, o => o.AccessTokenProvider = () => Task.FromResult<string?>(token))
+                .WithAutomaticReconnect()
+                .Build();
+            // Any server push means "something changed for me": show what it actually said (not just
+            // a generic "refreshed" message), then reload the list (and the open item) to match.
+            _hub.On<NotifyPayload>("Notify", async payload => await InvokeAsync(async () =>
+            {
+                ShowToast(payload.Title ?? "收到新通知", payload.Body);
+                await ReloadAsync();
+                if (Selected != null) await SelectAsync(Selected.Id, keepMessage: true);
+            }));
+            _hub.Reconnected += _ => InvokeAsync(() => { LiveConnected = true; StateHasChanged(); });
+            _hub.Closed += _ => InvokeAsync(() => { LiveConnected = false; StateHasChanged(); });
+            await _hub.StartAsync();
+            LiveConnected = true;
+            StateHasChanged();
+        }
+        catch (Exception) { LiveConnected = false; StateHasChanged(); /* polling via the button still works */ }
+    }
+
+    private void Say(string msg, bool error) { Message = msg; IsError = error; StateHasChanged(); }
+
+    private async Task OnToggleOnlyMyTurn(ChangeEventArgs e) { OnlyMyTurn = (bool)(e.Value ?? true); await ReloadAsync(); }
+
+    private async Task ReloadAsync()
+    {
+        var (list, err) = await Signing.InboxAsync(OnlyMyTurn);
+        if (err != null) { Say(err, true); Items ??= new(); return; }
+        Items = list ?? new();
+        StateHasChanged();
+    }
+
+    private async Task SelectAsync(Guid id, bool keepMessage = false)
+    {
+        var (d, err) = await Signing.DetailAsync(id);
+        if (err != null) { Say(err, true); return; }
+        Selected = d;
+        if (!keepMessage) Message = null;
+        StateHasChanged();
+    }
+
+    private async Task SignAsync()
+    {
+        if (Selected == null || string.IsNullOrEmpty(Selected.ToBeSign)) return;
+        IsBusy = true; Message = null; StateHasChanged();
+        try
+        {
+            // Passkey step-up over exactly the text the server will sign (Detail.ToBeSign).
+            var (stepUp, intentId, stepUpErr) = await PasskeyService.RunStepUpSigningAsync(Selected.ToBeSign);
+            if (stepUp == StepUpSignResult.Failed) { Say(stepUpErr ?? "簽章前的身分驗證失敗。", true); return; }
+
+            var (r, err) = await Signing.SignAsync(Selected.Id, intentId);
+            if (err != null) { Say(err, true); return; }
+            Selected = r;
+            Say(r!.Status == "Complete" ? "已完成全部簽署，支票已送出。" : "您的簽署已完成，已通知下一位簽署人。", false);
+            await ReloadAsync();
+            await SelectAsync(r.Id, keepMessage: true);
+        }
+        finally { IsBusy = false; StateHasChanged(); }
+    }
+
+    private async Task DeclineAsync() => await ActAsync(() => Signing.DeclineAsync(Selected!.Id, DeclineReason), "已拒絕，流程終止並已通知相關人員。");
+    private async Task CancelAsync() => await ActAsync(() => Signing.CancelAsync(Selected!.Id), "已取消此簽署申請。");
+    private async Task ResubmitAsync() => await ActAsync(() => Signing.ResubmitAsync(Selected!.Id), "已重送，請查看狀態。");
+
+    private async Task ActAsync(Func<Task<(SigningRequestInfo? Value, string? Error)>> call, string okMsg)
+    {
+        if (Selected == null) return;
+        IsBusy = true; Message = null; StateHasChanged();
+        try
+        {
+            var (r, err) = await call();
+            if (err != null) { Say(err, true); return; }
+            Say(okMsg, false);
+            await ReloadAsync();
+            await SelectAsync(r!.Id, keepMessage: true);
+        }
+        finally { IsBusy = false; StateHasChanged(); }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _toastCts?.Cancel();
+        if (_hub != null)
+        {
+            try { await _hub.DisposeAsync(); } catch { /* circuit may already be gone */ }
+        }
+    }
+}

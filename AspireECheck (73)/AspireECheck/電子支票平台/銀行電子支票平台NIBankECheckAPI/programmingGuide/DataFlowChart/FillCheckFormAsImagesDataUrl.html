@@ -1,0 +1,46 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>FillCheckFormAsImagesDataUrl 資料流圖</title>
+    <script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@10.9.0/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f8f9fa;
+        }
+
+        .mermaid {
+            background: #fff;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 2px 8px #0001;
+        }
+
+        h2 {
+            color: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+    <h2>FillCheckFormAsImagesDataUrl 資料流圖</h2>
+    <div class="mermaid">
+        flowchart TD
+        A["API 輸入: FormFillingDTO (含 CheckFillingData)"] --> B["驗證輸入 (null 檢查)"]
+        B --> C{"bytePDF 是否有內容？"}
+        C -- "有" --> D["直接使用 bytePDF"]
+        C -- "無" --> E{"依 drwrAcctNo 查詢 PDF 範本"}
+        E -- "查到" --> F["載入 GenericFormCode.FormFileContent"]
+        E -- "查不到" --> G["讀取預設 check1.pdf"]
+        D & F & G --> H["格式驗證 (png/jpg)"]
+        H --> I["FormFill.FormFilling: 產生填寫後 PDF"]
+        I --> J["_spireService.ConvertPdfToImages: PDF 轉多頁圖片"]
+        J --> K["每頁圖片轉 base64"]
+        K --> L["組合 Data URL (data:image/png;base64,...)"]
+        L --> M["組成回應 JSON (含 images, totalPages, format, contentType, checkNumber, generatedAt)"]
+        M --> N["HTTP 200 OK 回傳"]
+        style A fill:#e3f2fd,stroke:#2196f3,stroke-width:2px
+        style N fill:#c8e6c9,stroke:#388e3c,stroke-width:2px
+    </div>
+</body>
+</html>

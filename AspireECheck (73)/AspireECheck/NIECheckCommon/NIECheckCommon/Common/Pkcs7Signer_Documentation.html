@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PKCS#7 數位簽章程式設計參考手冊 - NIECheckCommon</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", "Segoe UI", Arial, sans-serif;
+            line-height: 1.8;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            padding: 50px 40px;
+            text-align: center;
+        }
+
+            header h1 {
+                font-size: 3em;
+                margin-bottom: 15px;
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            }
+
+            header p {
+                font-size: 1.3em;
+                opacity: 0.95;
+            }
+
+        .version-badge {
+            background: #28a745;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 1em;
+            display: inline-block;
+            margin: 10px 5px 0 5px;
+        }
+
+        nav {
+            background: #f8f9fa;
+            padding: 25px 40px;
+            border-bottom: 3px solid #667eea;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+            nav h2 {
+                color: #2a5298;
+                margin-bottom: 20px;
+                font-size: 1.4em;
+            }
+
+            nav ul {
+                list-style: none;
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 12px;
+            }
+
+                nav ul li a {
+                    color: #667eea;
+                    text-decoration: none;
+                    padding: 12px 18px;
+                    display: block;
+                    border-radius: 6px;
+                    transition: all 0.3s ease;
+                    border: 1px solid #e0e0e0;
+                    font-weight: 500;
+                }
+
+                    nav ul li a:hover {
+                        background: #667eea;
+                        color: #fff;
+                        transform: translateX(5px);
+                    }
+
+        main {
+            padding: 50px;
+        }
+
+        section {
+            margin-bottom: 60px;
+            scroll-margin-top: 80px;
+        }
+
+        h2 {
+            color: #2a5298;
+            font-size: 2.2em;
+            margin-bottom: 25px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        h3 {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-top: 35px;
+            margin-bottom: 18px;
+        }
+
+        h4 {
+            color: #764ba2;
+            font-size: 1.4em;
+            margin-top: 25px;
+            margin-bottom: 12px;
+        }
+
+        p {
+            margin-bottom: 18px;
+            text-align: justify;
+        }
+
+        .info-box {
+            background: #d1ecf1;
+            border-left: 5px solid #17a2b8;
+            padding: 20px;
+            margin: 25px 0;
+            border-radius: 6px;
+        }
+
+        .warning-box {
+            background: #f8d7da;
+            border-left: 5px solid #dc3545;
+            padding: 20px;
+            margin: 25px 0;
+            border-radius: 6px;
+        }
+
+        .success-box {
+            background: #d4edda;
+            border-left: 5px solid #28a745;
+            padding: 20px;
+            margin: 25px 0;
+            border-radius: 6px;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            padding: 20px;
+            border-left: 5px solid #ffc107;
+            margin: 25px 0;
+            border-radius: 6px;
+        }
+
+        code {
+            background: #f4f4f4;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: "Consolas", "Monaco", "Courier New", monospace;
+            color: #c7254e;
+            font-size: 0.95em;
+        }
+
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 25px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 25px 0;
+            border: 1px solid #555;
+            line-height: 1.6;
+        }
+
+            pre code {
+                background: none;
+                color: inherit;
+                padding: 0;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 25px 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            font-size: 0.95em;
+        }
+
+            table thead {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: #fff;
+            }
+
+            table th, table td {
+                padding: 14px 18px;
+                text-align: left;
+                border: 1px solid #ddd;
+            }
+
+            table tbody tr:nth-child(even) {
+                background: #f8f9fa;
+            }
+
+            table tbody tr:hover {
+                background: #e9ecef;
+                transition: background 0.3s ease;
+            }
+
+        ul, ol {
+            margin-left: 35px;
+            margin-bottom: 18px;
+        }
+
+        li {
+            margin-bottom: 10px;
+        }
+
+        .method-signature {
+            background: #e9ecef;
+            padding: 20px;
+            border-radius: 6px;
+            font-family: "Consolas", monospace;
+            overflow-x: auto;
+            margin: 25px 0;
+            border: 2px solid #667eea;
+            font-size: 0.95em;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-right: 6px;
+        }
+
+        .badge-static {
+            background: #6c757d;
+            color: #fff;
+        }
+
+        .badge-async {
+            background: #17a2b8;
+            color: #fff;
+        }
+
+        .badge-required {
+            background: #dc3545;
+            color: #fff;
+        }
+
+        .badge-optional {
+            background: #28a745;
+            color: #fff;
+        }
+
+        footer {
+            background: #2a5298;
+            color: #fff;
+            text-align: center;
+            padding: 35px;
+            margin-top: 50px;
+        }
+
+        .back-to-top {
+            position: fixed;
+            bottom: 35px;
+            right: 35px;
+            background: #667eea;
+            color: #fff;
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            font-size: 1.5em;
+        }
+
+            .back-to-top:hover {
+                background: #764ba2;
+                transform: translateY(-5px);
+            }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            header h1 {
+                font-size: 2em;
+            }
+
+            main {
+                padding: 25px;
+            }
+
+            nav ul {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .api-card {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 25px;
+            margin: 25px 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+            .api-card h3 {
+                margin-top: 0;
+                color: #2a5298;
+            }
+
+        .parameter-list {
+            margin: 20px 0;
+        }
+
+            .parameter-list dt {
+                font-weight: bold;
+                color: #667eea;
+                margin-top: 12px;
+                margin-bottom: 5px;
+            }
+
+            .parameter-list dd {
+                margin-left: 25px;
+                margin-bottom: 12px;
+            }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔐 PKCS#7 數位簽章程式設計參考手冊</h1>
+            <p>NIECheckCommon.Common 命名空間</p>
+            <div>
+                <span class="version-badge">.NET 10</span>
+                <span class="version-badge">C# 13.0</span>
+                <span class="version-badge">BouncyCastle 2.4.0</span>
+            </div>
+        </header>
+
+        <nav>
+            <h2>📑 快速導覽</h2>
+            <ul>
+                <li><a href="#overview">概述</a></li>
+                <li><a href="#class-pkcs7signer">Pkcs7Signer 類別</a></li>
+                <li><a href="#class-bouncycastle">BouncyCastlePkcs7Signer 類別</a></li>
+                <li><a href="#comparison">實作方式比較</a></li>
+                <li><a href="#digest-algorithms">雜湊演算法</a></li>
+                <li><a href="#certificate-stores">憑證存放區</a></li>
+                <li><a href="#examples">完整範例</a></li>
+                <li><a href="#best-practices">最佳實踐</a></li>
+                <li><a href="#troubleshooting">疑難排解</a></li>
+            </ul>
+        </nav>
+
+        <main>
+            <!-- 概述 -->
+            <section id="overview">
+                <h2>📖 概述</h2>
+
+                <p>PKCS#7（Public-Key Cryptography Standards #7）是一種廣泛使用的數位簽章與加密標準，也稱為 CMS（Cryptographic Message Syntax）。本函式庫提供兩種實作方式：</p>
+
+                <div class="info-box">
+                    <strong>💡 核心功能：</strong>
+                    <ul>
+                        <li>✅ 使用 PFX 憑證檔案進行數位簽章</li>
+                        <li>✅ 使用 Windows 憑證存放區中的憑證簽章</li>
+                        <li>✅ 支援分離式與嵌入式簽章</li>
+                        <li>✅ 支援多種雜湊演算法（SHA-1、SHA-256、SHA-512）</li>
+                        <li>✅ 簽章驗證功能</li>
+                        <li>✅ 跨平台支援（BouncyCastle 實作）</li>
+                    </ul>
+                </div>
+
+                <h3>實作方式選擇</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>類別</th>
+                            <th>實作方式</th>
+                            <th>平台支援</th>
+                            <th>效能</th>
+                            <th>建議使用場景</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>Pkcs7Signer</code></td>
+                            <td>Windows Crypto API</td>
+                            <td>僅 Windows</td>
+                            <td>⭐⭐⭐⭐⭐</td>
+                            <td>Windows 平台應用程式</td>
+                        </tr>
+                        <tr>
+                            <td><code>BouncyCastlePkcs7Signer</code></td>
+                            <td>BouncyCastle 函式庫</td>
+                            <td>Windows/Linux/macOS</td>
+                            <td>⭐⭐⭐⭐</td>
+                            <td>跨平台應用、容器化部署</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>使用流程</h3>
+                <div class="highlight">
+                    <strong>📋 典型使用流程：</strong>
+                    <ol>
+                        <li><strong>準備憑證：</strong>取得 PFX 檔案或從憑證存放區選擇憑證</li>
+                        <li><strong>準備資料：</strong>將要簽章的資料轉為 Base64 編碼</li>
+                        <li><strong>執行簽章：</strong>呼叫 <code>SignBase64</code> 方法</li>
+                        <li><strong>儲存簽章：</strong>將簽章結果（Base64）儲存或傳送</li>
+                        <li><strong>驗證簽章：</strong>使用 <code>VerifyBase64</code> 驗證</li>
+                    </ol>
+                </div>
+            </section>
+
+            <!-- Pkcs7Signer 類別 -->
+            <section id="class-pkcs7signer">
+                <h2>📦 Pkcs7Signer 類別</h2>
+                <span class="badge badge-static">靜態類別</span>
+
+                <p>使用 Windows 原生 Crypto API 實作的 PKCS#7 簽章工具，提供最佳效能。</p>
+
+                <!-- SignBase64 方法 -->
+                <div class="api-card">
+                    <h3>SignBase64 方法</h3>
+                    <span class="badge badge-static">靜態方法</span>
+
+                    <h4>方法簽章</h4>
+                    <div class="method-signature">
+<pre>public static string SignBase64(
+    string dataBase64,
+    byte[] pfxBytes,
+    string pfxPassword,
+    bool detached = true,
+    string digestOid = "2.16.840.1.101.3.4.2.1"
+)</pre>
+                    </div>
+
+                    <h4>參數說明</h4>
+                    <dl class="parameter-list">
+                        <dt><code>dataBase64</code> <span class="badge badge-required">必要</span></dt>
+                        <dd>要簽章的資料（Base64 編碼字串）</dd>
+
+                        <dt><code>pfxBytes</code> <span class="badge badge-required">必要</span></dt>
+                        <dd>PFX 憑證檔案的位元組陣列</dd>
+
+                        <dt><code>pfxPassword</code> <span class="badge badge-required">必要</span></dt>
+                        <dd>PFX 憑證的密碼</dd>
+
+                        <dt><code>detached</code> <span class="badge badge-optional">選擇性</span></dt>
+                        <dd>true = 分離式簽章（預設），false = 嵌入式簽章</dd>
+
+                        <dt><code>digestOid</code> <span class="badge badge-optional">選擇性</span></dt>
+                        <dd>雜湊演算法 OID，預設 SHA-256</dd>
+                    </dl>
+
+                    <h4>返回值</h4>
+                    <p><code>string</code> - PKCS#7 簽章結果（Base64 編碼）</p>
+
+                    <h4>例外狀況</h4>
+                    <ul>
+                        <li><code>ArgumentNullException</code> - 當 dataBase64 或 pfxBytes 為 null</li>
+                        <li><code>CryptographicException</code> - 當憑證無私鑰或簽章失敗</li>
+                    </ul>
+
+                    <h4>使用範例</h4>
+                    <pre><code>// 載入 PFX 憑證
+byte[] pfxBytes = File.ReadAllBytes("mycert.pfx");
+
+// 準備資料
+string data = "重要合約內容";
+string dataBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(data));
+
+// 簽章
+string signature = Pkcs7Signer.SignBase64(
+    dataBase64: dataBase64,
+    pfxBytes: pfxBytes,
+    pfxPassword: "REDACTED_CONFIGURE_LOCALLY",
+    detached: true,
+    digestOid: "2.16.840.1.101.3.4.2.1"  // SHA-256
+);
+
+Console.WriteLine($"簽章成功：{signature.Substring(0, 50)}...");
+
+// 驗證
+byte[] originalData = Encoding.UTF8.GetBytes(data);
+bool isValid = Pkcs7Signer.VerifyBase64(signature, originalData);
+Console.WriteLine($"驗證結果：{(isValid ? "✅ 有效" : "❌ 無效")}");</code></pre>
+                </div>
+
+                <!-- SignBase64WithCertificateFromStore 方法 -->
+                <div class="api-card">
+                    <h3>SignBase64WithCertificateFromStore 方法</h3>
+                    <span class="badge badge-static">靜態方法</span>
+
+                    <h4>方法簽章</h4>
+                    <div class="method-signature">
+<pre>public static string SignBase64WithCertificateFromStore(
+    string dataBase64,
+    string thumbprint,
+    StoreName storeName = StoreName.My,
+    StoreLocation storeLocation = StoreLocation.CurrentUser,
+    bool detached = true,
+    string digestOid = "2.16.840.1.101.3.4.2.1",
+    bool silent = false
+)</pre>
+                    </div>
+
+                    <h4>使用範例</h4>
+                    <pre><code>// 列出所有憑證（找出指紋）
+Pkcs7SignerExamples.ListMyCertificates();
+
+// 使用憑證指紋簽章
+string data = Convert.ToBase64String(Encoding.UTF8.GetBytes("測試資料"));
+
+string signature = Pkcs7Signer.SignBase64WithCertificateFromStore(
+    dataBase64: data,
+    thumbprint: "A1 B2 C3 D4 E5 F6 ...",  // 從上面列出的憑證複製
+    storeName: StoreName.My,
+    storeLocation: StoreLocation.CurrentUser,
+    detached: true,
+    digestOid: "2.16.840.1.101.3.4.2.1",
+    silent: true  // 不顯示密碼輸入框
+);
+
+Console.WriteLine("✅ 簽章成功！");</code></pre>
+
+                    <div class="info-box">
+                        <strong>💡 如何取得憑證指紋：</strong>
+                        <ol>
+                            <li>按 Win+R，輸入 <code>certmgr.msc</code></li>
+                            <li>展開「個人」→「憑證」</li>
+                            <li>雙擊憑證 → 「詳細資料」頁籤</li>
+                            <li>找到「指紋」欄位，複製值</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- VerifyBase64 方法 -->
+                <div class="api-card">
+                    <h3>VerifyBase64 方法</h3>
+                    <span class="badge badge-static">靜態方法</span>
+
+                    <h4>方法簽章</h4>
+                    <div class="method-signature">
+<pre>public static bool VerifyBase64(
+    string pkcs7Base64,
+    byte[]? detachedData = null,
+    bool validateChain = false
+)</pre>
+                    </div>
+
+                    <h4>使用範例</h4>
+                    <pre><code>// 驗證分離式簽章
+byte[] originalData = Encoding.UTF8.GetBytes("原始資料");
+string signature = "...";  // PKCS#7 簽章（Base64）
+
+bool isValid = Pkcs7Signer.VerifyBase64(
+    pkcs7Base64: signature,
+    detachedData: originalData,  // 分離式簽章需要原始資料
+    validateChain: false  // 僅驗證簽章，不驗證憑證鏈
+);
+
+if (isValid)
+{
+    Console.WriteLine("✅ 簽章有效！資料未被竄改。");
+}
+else
+{
+    Console.WriteLine("❌ 簽章無效！資料可能被竄改。");
+}
+
+// 驗證嵌入式簽章
+bool isValidAttached = Pkcs7Signer.VerifyBase64(
+    pkcs7Base64: attachedSignature,
+    detachedData: null,  // 嵌入式不需要原始資料
+    validateChain: true  // 完整驗證（包含憑證鏈）
+);</code></pre>
+
+                    <div class="warning-box">
+                        <strong>⚠️ 注意：</strong>
+                        <ul>
+                            <li><code>validateChain = false</code>：只驗證簽章，速度快但不檢查憑證有效性</li>
+                            <li><code>validateChain = true</code>：完整驗證，包含憑證鏈、有效期、撤銷狀態，較慢但更安全</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BouncyCastlePkcs7Signer 類別 -->
+            <section id="class-bouncycastle">
+                <h2>📦 BouncyCastlePkcs7Signer 類別</h2>
+                <span class="badge badge-static">靜態類別</span>
+
+                <p>使用 BouncyCastle 函式庫實作的 PKCS#7 簽章工具，支援跨平台。</p>
+
+                <div class="success-box">
+                    <strong>✅ BouncyCastle 優勢：</strong>
+                    <ul>
+                        <li>跨平台支援（Windows/Linux/macOS）</li>
+                        <li>不依賴 Windows Crypto API</li>
+                        <li>支援更多加密演算法</li>
+                        <li>適合容器化部署（Docker）</li>
+                    </ul>
+                </div>
+
+                <h3>API 完全相容</h3>
+                <p>BouncyCastlePkcs7Signer 的 API 與 Pkcs7Signer 完全相同，只需替換類別名稱即可：</p>
+
+                <pre><code>// Windows 原生實作
+string sig1 = Pkcs7Signer.SignBase64(...);
+
+// BouncyCastle 實作（跨平台）
+string sig2 = BouncyCastlePkcs7Signer.SignBase64(...);
+
+// 產生的簽章完全相容，可互相驗證</code></pre>
+
+                <h3>Docker 容器使用範例</h3>
+                <pre><code># Dockerfile
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY . .
+
+# ✅ Linux 環境使用 BouncyCastlePkcs7Signer
+ENTRYPOINT ["dotnet", "MyApp.dll"]</code></pre>
+
+                <pre><code>// 在 Linux 容器中使用
+public class SigningService
+{
+    public string Sign(string data, byte[] pfx, string password)
+    {
+        // ✅ 自動選擇實作方式
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            return Pkcs7Signer.SignBase64(data, pfx, password);
+        }
+        else
+        {
+            return BouncyCastlePkcs7Signer.SignBase64(data, pfx, password);
+        }
+    }
+}</code></pre>
+            </section>
+
+            <!-- 實作方式比較 -->
+            <section id="comparison">
+                <h2>⚖️ 實作方式比較</h2>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>特性</th>
+                            <th>Pkcs7Signer<br>(Windows API)</th>
+                            <th>BouncyCastlePkcs7Signer<br>(BouncyCastle)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>平台支援</strong></td>
+                            <td>僅 Windows</td>
+                            <td>✅ Windows/Linux/macOS</td>
+                        </tr>
+                        <tr>
+                            <td><strong>效能</strong></td>
+                            <td>⭐⭐⭐⭐⭐ 極快</td>
+                            <td>⭐⭐⭐⭐ 快</td>
+                        </tr>
+                        <tr>
+                            <td><strong>依賴項</strong></td>
+                            <td>Windows Crypto API</td>
+                            <td>BouncyCastle.Cryptography NuGet</td>
+                        </tr>
+                        <tr>
+                            <td><strong>憑證存放區</strong></td>
+                            <td>✅ 完整支援</td>
+                            <td>✅ 支援（透過 DotNetUtilities）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>容器化部署</strong></td>
+                            <td>❌ 需要 Windows 容器</td>
+                            <td>✅ Linux 容器即可</td>
+                        </tr>
+                        <tr>
+                            <td><strong>API 相容性</strong></td>
+                            <td colspan="2" style="text-align: center;">✅ 完全相容</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>建議選擇</h3>
+                <div class="highlight">
+                    <ul>
+                        <li>✅ <strong>Windows 桌面應用程式：</strong>使用 Pkcs7Signer（最佳效能）</li>
+                        <li>✅ <strong>ASP.NET Core on Windows：</strong>使用 Pkcs7Signer</li>
+                        <li>✅ <strong>ASP.NET Core on Linux：</strong>使用 BouncyCastlePkcs7Signer</li>
+                        <li>✅ <strong>Docker 容器：</strong>使用 BouncyCastlePkcs7Signer</li>
+                        <li>✅ <strong>Azure App Service (Linux)：</strong>使用 BouncyCastlePkcs7Signer</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- 雜湊演算法 -->
+            <section id="digest-algorithms">
+                <h2>🔐 雜湊演算法 (Digest Algorithms)</h2>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>演算法</th>
+                            <th>OID</th>
+                            <th>安全性</th>
+                            <th>建議</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>SHA-1</strong></td>
+                            <td><code>1.3.14.3.2.26</code></td>
+                            <td>⚠️ 已不安全</td>
+                            <td>❌ 不建議使用</td>
+                        </tr>
+                        <tr>
+                            <td><strong>SHA-256</strong></td>
+                            <td><code>2.16.840.1.101.3.4.2.1</code></td>
+                            <td>✅ 安全</td>
+                            <td>✅ 建議使用（預設）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>SHA-512</strong></td>
+                            <td><code>2.16.840.1.101.3.4.2.3</code></td>
+                            <td>✅ 極安全</td>
+                            <td>✅ 高安全性場景</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>使用範例</h3>
+                <pre><code>// SHA-256（預設，建議）
+string sig256 = Pkcs7Signer.SignBase64(
+    data, pfx, password, true, 
+    "2.16.840.1.101.3.4.2.1"  // SHA-256
+);
+
+// SHA-512（更高安全性）
+string sig512 = Pkcs7Signer.SignBase64(
+    data, pfx, password, true,
+    "2.16.840.1.101.3.4.2.3"  // SHA-512
+);
+
+// SHA-1（不建議，僅用於舊系統相容）
+string sig1 = Pkcs7Signer.SignBase64(
+    data, pfx, password, true,
+    "1.3.14.3.2.26"  // SHA-1
+);</code></pre>
+
+                <div class="warning-box">
+                    <strong>⚠️ SHA-1 已被證實不安全：</strong>
+                    <p>自 2017 年起，SHA-1 已被 Google 和 CWI Amsterdam 證實可進行碰撞攻擊。僅在必須相容舊系統時使用，新系統請使用 SHA-256 或 SHA-512。</p>
+                </div>
+            </section>
+
+            <!-- 憑證存放區 -->
+            <section id="certificate-stores">
+                <h2>📂 憑證存放區 (Certificate Stores)</h2>
+
+                <h3>存放區位置 (StoreLocation)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>位置</th>
+                            <th>說明</th>
+                            <th>權限需求</th>
+                            <th>使用場景</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>CurrentUser</code></td>
+                            <td>目前使用者的憑證</td>
+                            <td>一般使用者</td>
+                            <td>桌面應用程式、個人使用</td>
+                        </tr>
+                        <tr>
+                            <td><code>LocalMachine</code></td>
+                            <td>本機電腦的憑證</td>
+                            <td>管理員權限</td>
+                            <td>伺服器應用程式、共用憑證</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>存放區名稱 (StoreName)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>名稱</th>
+                            <th>說明</th>
+                            <th>常見用途</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>My</code></td>
+                            <td>個人憑證存放區</td>
+                            <td>包含私鑰的憑證（用於簽章）</td>
+                        </tr>
+                        <tr>
+                            <td><code>Root</code></td>
+                            <td>受信任的根憑證授權單位</td>
+                            <td>信任的根 CA</td>
+                        </tr>
+                        <tr>
+                            <td><code>CA</code></td>
+                            <td>中繼憑證授權單位</td>
+                            <td>憑證鏈中的中繼 CA</td>
+                        </tr>
+                        <tr>
+                            <td><code>TrustedPeople</code></td>
+                            <td>受信任的人員</td>
+                            <td>信任的個人憑證</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>列出憑證範例</h3>
+                <pre><code>// 列出目前使用者的個人憑證
+using var store = new X509Store(StoreName.My, StoreLocation.CurrentUser);
+store.Open(OpenFlags.ReadOnly);
+
+foreach (var cert in store.Certificates)
+{
+    Console.WriteLine($"主體: {cert.Subject}");
+    Console.WriteLine($"指紋: {cert.Thumbprint}");
+    Console.WriteLine($"有私鑰: {cert.HasPrivateKey}");
+    Console.WriteLine($"有效期: {cert.NotBefore:yyyy-MM-dd} ~ {cert.NotAfter:yyyy-MM-dd}");
+    Console.WriteLine(new string('-', 50));
+}</code></pre>
+            </section>
+
+            <!-- 完整範例 -->
+            <section id="examples">
+                <h2>📚 完整範例</h2>
+
+                <h3>範例 1：使用 PFX 檔案簽章與驗證</h3>
+                <pre><code>using System;
+using System.IO;
+using System.Text;
+using NIECheckCommon.Common;
+
+public class Example1
+{
+    public static void Main()
+    {
+        // 1. 準備憑證
+        byte[] pfx = File.ReadAllBytes("mycert.pfx");
+        string password = "REDACTED_CONFIGURE_LOCALLY";
+
+        // 2. 準備資料
+        string originalData = "這是一份重要的合約文件內容。";
+        string dataBase64 = Convert.ToBase64String(
+            Encoding.UTF8.GetBytes(originalData)
+        );
+
+        Console.WriteLine("📄 原始資料：");
+        Console.WriteLine(originalData);
+        Console.WriteLine();
+
+        // 3. 執行簽章
+        Console.WriteLine("✍️ 正在簽章...");
+        string signature = Pkcs7Signer.SignBase64(
+            dataBase64: dataBase64,
+            pfxBytes: pfx,
+            pfxPassword: password,
+            detached: true,  // 分離式簽章
+            digestOid: "2.16.840.1.101.3.4.2.1"  // SHA-256
+        );
+
+        Console.WriteLine($"✅ 簽章成功！長度：{signature.Length} 字元");
+        Console.WriteLine($"簽章（前100字元）：{signature.Substring(0, 100)}...");
+        Console.WriteLine();
+
+        // 4. 儲存簽章
+        File.WriteAllText("signature.txt", signature);
+        Console.WriteLine("💾 簽章已儲存到 signature.txt");
+        Console.WriteLine();
+
+        // 5. 驗證簽章
+        Console.WriteLine("🔍 驗證簽章...");
+        byte[] originalBytes = Encoding.UTF8.GetBytes(originalData);
+        bool isValid = Pkcs7Signer.VerifyBase64(
+            pkcs7Base64: signature,
+            detachedData: originalBytes,
+            validateChain: false
+        );
+
+        if (isValid)
+        {
+            Console.WriteLine("✅ 簽章驗證成功！資料完整性已確認。");
+        }
+        else
+        {
+            Console.WriteLine("❌ 簽章驗證失敗！資料可能被竄改。");
+        }
+    }
+}</code></pre>
+
+                <h3>範例 2：使用憑證存放區簽章</h3>
+                <pre><code>using System;
+using System.Text;
+using System.Security.Cryptography.X509Certificates;
+using NIECheckCommon.Common;
+
+public class Example2
+{
+    public static void Main()
+    {
+        // 1. 列出可用的憑證
+        Console.WriteLine("📋 可用的憑證：");
+        Console.WriteLine();
+        Pkcs7SignerExamples.ListMyCertificates();
+
+        // 2. 輸入憑證指紋
+        Console.Write("請輸入憑證指紋：");
+        string thumbprint = Console.ReadLine() ?? "";
+
+        // 3. 準備資料
+        string data = "API 請求簽章資料";
+        string dataBase64 = Convert.ToBase64String(
+            Encoding.UTF8.GetBytes(data)
+        );
+
+        try
+        {
+            // 4. 使用憑證存放區簽章
+            Console.WriteLine("✍️ 正在簽章...");
+            string signature = Pkcs7Signer.SignBase64WithCertificateFromStore(
+                dataBase64: dataBase64,
+                thumbprint: thumbprint,
+                storeName: StoreName.My,
+                storeLocation: StoreLocation.CurrentUser,
+                detached: true,
+                digestOid: "2.16.840.1.101.3.4.2.1",
+                silent: true  // 不顯示 UI
+            );
+
+            Console.WriteLine("✅ 簽章成功！");
+            Console.WriteLine($"簽章結果：{signature.Substring(0, 100)}...");
+
+            // 5. 驗證
+            bool isValid = Pkcs7Signer.VerifyBase64(
+                signature,
+                Encoding.UTF8.GetBytes(data)
+            );
+
+            Console.WriteLine($"驗證結果：{(isValid ? "✅ 有效" : "❌ 無效")}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ 錯誤：{ex.Message}");
+        }
+    }
+}</code></pre>
+
+                <h3>範例 3：跨平台簽章服務</h3>
+                <pre><code>using System;
+using System.Runtime.InteropServices;
+using System.Text;
+using NIECheckCommon.Common;
+
+public class CrossPlatformSigningService
+{
+    public string Sign(string data, byte[] pfx, string password)
+    {
+        string dataBase64 = Convert.ToBase64String(
+            Encoding.UTF8.GetBytes(data)
+        );
+
+        // 根據作業系統選擇實作方式
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            Console.WriteLine("🪟 使用 Windows API 簽章");
+            return Pkcs7Signer.SignBase64(dataBase64, pfx, password);
+        }
+        else
+        {
+            Console.WriteLine("🐧 使用 BouncyCastle 簽章");
+            return BouncyCastlePkcs7Signer.SignBase64(dataBase64, pfx, password);
+        }
+    }
+
+    public bool Verify(string signature, string originalData)
+    {
+        byte[] dataBytes = Encoding.UTF8.GetBytes(originalData);
+
+        // 兩種實作方式產生的簽章可以互相驗證
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            return Pkcs7Signer.VerifyBase64(signature, dataBytes);
+        }
+        else
+        {
+            return BouncyCastlePkcs7Signer.VerifyBase64(signature, dataBytes);
+        }
+    }
+}
+
+// 使用範例
+var service = new CrossPlatformSigningService();
+byte[] pfx = File.ReadAllBytes("cert.pfx");
+
+string sig = service.Sign("測試資料", pfx, "密碼");
+bool valid = service.Verify(sig, "測試資料");
+
+Console.WriteLine($"簽章驗證：{(valid ? "✅" : "❌")}");</code></pre>
+            </section>
+
+            <!-- 最佳實踐 -->
+            <section id="best-practices">
+                <h2>⭐ 最佳實踐</h2>
+
+                <h3>1. 憑證管理</h3>
+                <div class="highlight">
+                    <ul>
+                        <li>✅ <strong>使用強密碼保護 PFX 檔案</strong>（至少 12 字元，包含大小寫、數字、特殊符號）</li>
+                        <li>✅ <strong>定期更新憑證</strong>（避免過期）</li>
+                        <li>✅ <strong>安全儲存私鑰</strong>（使用 Azure Key Vault、HSM 等）</li>
+                        <li>❌ <strong>不要將 PFX 檔案提交到版本控制系統</strong></li>
+                    </ul>
+                </div>
+
+                <h3>2. 演算法選擇</h3>
+                <div class="success-box">
+                    <ul>
+                        <li>✅ <strong>預設使用 SHA-256</strong>（安全且廣泛支援）</li>
+                        <li>✅ <strong>高安全性場景使用 SHA-512</strong></li>
+                        <li>❌ <strong>避免使用 SHA-1</strong>（已不安全）</li>
+                    </ul>
+                </div>
+
+                <h3>3. 簽章類型選擇</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>場景</th>
+                            <th>建議類型</th>
+                            <th>原因</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>API 請求簽章</td>
+                            <td>分離式（Detached）</td>
+                            <td>減少傳輸量，原始資料與簽章分開傳送</td>
+                        </tr>
+                        <tr>
+                            <td>電子郵件簽章</td>
+                            <td>嵌入式（Attached）</td>
+                            <td>收件者只需一個檔案即可驗證</td>
+                        </tr>
+                        <tr>
+                            <td>檔案簽章</td>
+                            <td>分離式（Detached）</td>
+                            <td>保持原始檔案不變</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>4. 錯誤處理</h3>
+                <pre><code>public string SafeSign(string data, byte[] pfx, string password)
+{
+    try
+    {
+        string dataBase64 = Convert.ToBase64String(
+            Encoding.UTF8.GetBytes(data)
+        );
+
+        return Pkcs7Signer.SignBase64(dataBase64, pfx, password);
+    }
+    catch (ArgumentNullException ex)
+    {
+        _logger.LogError(ex, "簽章參數為 null");
+        throw new InvalidOperationException("簽章失敗：缺少必要參數", ex);
+    }
+    catch (CryptographicException ex)
+    {
+        _logger.LogError(ex, "憑證或密碼錯誤");
+        throw new InvalidOperationException("簽章失敗：憑證無效或密碼錯誤", ex);
+    }
+    catch (Exception ex)
+    {
+        _logger.LogError(ex, "簽章過程發生未預期錯誤");
+        throw;
+    }
+}</code></pre>
+
+                <h3>5. 效能優化</h3>
+                <div class="info-box">
+                    <ul>
+                        <li>✅ <strong>快取憑證物件</strong>（避免重複載入）</li>
+                        <li>✅ <strong>使用非同步方法</strong>（避免阻塞執行緒）</li>
+                        <li>✅ <strong>批次處理</strong>（多個簽章請求一起處理）</li>
+                    </ul>
+                </div>
+
+                <pre><code>public class SigningService
+{
+    private readonly X509Certificate2 _certificate;
+
+    public SigningService(byte[] pfx, string password)
+    {
+        // ✅ 快取憑證物件
+        _certificate = new X509Certificate2(
+            pfx, password, 
+            X509KeyStorageFlags.EphemeralKeySet
+        );
+    }
+
+    public async Task&lt;string&gt; SignAsync(string data)
+    {
+        return await Task.Run(() =>
+        {
+            // 使用快取的憑證
+            string dataBase64 = Convert.ToBase64String(
+                Encoding.UTF8.GetBytes(data)
+            );
+
+            var signer = new CmsSigner(_certificate);
+            var signedCms = new SignedCms(new ContentInfo(
+                Convert.FromBase64String(dataBase64)
+            ), true);
+
+            signedCms.ComputeSignature(signer, true);
+            return Convert.ToBase64String(signedCms.Encode());
+        });
+    }
+
+    public void Dispose()
+    {
+        _certificate?.Dispose();
+    }
+}</code></pre>
+            </section>
+
+            <!-- 疑難排解 -->
+            <section id="troubleshooting">
+                <h2>🔧 疑難排解</h2>
+
+                <h3>常見錯誤</h3>
+
+                <div class="warning-box">
+                    <h4>❌ 錯誤：找不到憑證</h4>
+                    <pre><code>CryptographicException: 找不到指紋為 '...' 的憑證</code></pre>
+                    <strong>解決方法：</strong>
+                    <ul>
+                        <li>確認指紋完全正確（包含大小寫）</li>
+                        <li>移除指紋中的空格和冒號</li>
+                        <li>檢查 <code>StoreLocation</code> 是否正確</li>
+                        <li>使用 <code>certmgr.msc</code> 確認憑證存在</li>
+                    </ul>
+                </div>
+
+                <div class="warning-box">
+                    <h4>❌ 錯誤：憑證沒有私鑰</h4>
+                    <pre><code>CryptographicException: 選取的憑證沒有可用的私鑰</code></pre>
+                    <strong>解決方法：</strong>
+                    <ul>
+                        <li>確認匯入的是 PFX 檔案（不是 CER）</li>
+                        <li>匯入時勾選「標示此金鑰為可匯出」</li>
+                        <li>檢查憑證的「屬性」→「詳細資料」→「金鑰使用方式」</li>
+                    </ul>
+                </div>
+
+                <div class="warning-box">
+                    <h4>❌ 錯誤：簽章驗證失敗</h4>
+                    <strong>可能原因：</strong>
+                    <ul>
+                        <li>原始資料被修改</li>
+                        <li>分離式簽章但未提供 <code>detachedData</code></li>
+                        <li>嵌入式簽章但提供了 <code>detachedData</code></li>
+                        <li>憑證已過期或被撤銷（<code>validateChain=true</code> 時）</li>
+                    </ul>
+                </div>
+
+                <h3>除錯技巧</h3>
+                <pre><code>// 啟用詳細記錄
+var logger = LoggerFactory.Create(builder =>
+{
+    builder.AddConsole();
+    builder.SetMinimumLevel(LogLevel.Debug);
+}).CreateLogger&lt;SigningService&gt;();
+
+try
+{
+    logger.LogDebug("開始簽章...");
+    logger.LogDebug("資料長度: {Length}", data.Length);
+
+    var signature = Pkcs7Signer.SignBase64(...);
+
+    logger.LogDebug("簽章完成，長度: {Length}", signature.Length);
+}
+catch (Exception ex)
+{
+    logger.LogError(ex, "簽章失敗");
+    throw;
+}</code></pre>
+
+                <h3>取得技術支援</h3>
+                <div class="info-box">
+                    <strong>📞 需要協助？</strong>
+                    <ul>
+                        <li>📧 Email: support@niecheck.com</li>
+                        <li>📖 文件: https://docs.niecheck.com</li>
+                        <li>💬 GitHub Issues: https://github.com/niecheck/issues</li>
+                    </ul>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>&copy; 2024 NIECheck Project. All rights reserved.</p>
+            <p>使用 .NET 10 | C# 13.0 | BouncyCastle.Cryptography 2.4.0</p>
+            <p>文件版本：1.0.0 | 最後更新：2024-12-22</p>
+        </footer>
+    </div>
+
+    <a href="#" class="back-to-top" title="回到頂部">↑</a>
+
+    <script>// 平滑捲動
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        // 回到頂部按鈕
+        const backToTop = document.querySelector('.back-to-top');
+        window.addEventListener('scroll', () => {
+            backToTop.style.display = window.scrollY > 300 ? 'flex' : 'none';
+        });
+        backToTop.style.display = 'none';</script>
+</body>
+</html>

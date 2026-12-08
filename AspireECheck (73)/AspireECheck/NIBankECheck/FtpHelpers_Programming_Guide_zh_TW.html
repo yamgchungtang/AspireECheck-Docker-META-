@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FtpHelpers 程式設計指南</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Microsoft JhengHei', '微軟正黑體';
+            line-height: 1.8;
+            color: #333;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+        }
+        
+        .header {
+            border-bottom: 4px solid #0066cc;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #0066cc;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+            font-style: italic;
+        }
+        
+        h2 {
+            color: #0066cc;
+            font-size: 2em;
+            margin-top: 40px;
+            margin-bottom: 20px;
+            border-left: 4px solid #0066cc;
+            padding-left: 15px;
+        }
+        
+        h3 {
+            color: #0099ff;
+            font-size: 1.4em;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+        
+        h4 {
+            color: #333;
+            font-size: 1.1em;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .info-box {
+            background: #e8f4f8;
+            border-left: 4px solid #0099ff;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        
+        .warning-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        
+        .success-box {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        
+        .error-box {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        th {
+            background: #0066cc;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        
+        tr:hover {
+            background: #f0f0f0;
+        }
+        
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            color: #d63384;
+        }
+        
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            margin: 15px 0;
+            line-height: 1.5;
+        }
+        
+        .keyword { color: #569cd6; font-weight: bold; }
+        .string { color: #ce9178; }
+        .comment { color: #6a9955; }
+        .type { color: #4ec9b0; }
+        .number { color: #b5cea8; }
+        
+        ul, ol {
+            margin: 15px 0 15px 30px;
+        }
+        
+        li {
+            margin: 8px 0;
+        }
+        
+        .toc {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+        
+        .toc h3 {
+            margin-top: 0;
+        }
+        
+        .toc ul {
+            margin-left: 20px;
+        }
+        
+        .toc a {
+            color: #0066cc;
+            text-decoration: none;
+        }
+        
+        .toc a:hover {
+            text-decoration: underline;
+        }
+        
+        .method-card {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .method-name {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #0066cc;
+            font-size: 1.1em;
+        }
+        
+        .parameter-list {
+            background: #fafafa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        
+        .parameter {
+            margin: 8px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+        }
+        
+        .parameter-name {
+            color: #008080;
+            font-weight: bold;
+        }
+        
+        .parameter-type {
+            color: #0066cc;
+        }
+        
+        .footer {
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 2px solid #ddd;
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .diagram {
+            background: #f0f0f0;
+            border: 1px solid #999;
+            padding: 20px;
+            border-radius: 4px;
+            margin: 20px 0;
+            font-family: monospace;
+            white-space: pre-wrap;
+            line-height: 1.4;
+        }
+        
+        .emoji {
+            font-size: 1.2em;
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1><span class="emoji">📄</span>FtpHelpers 程式設計指南</h1>
+            <p class="subtitle">NIECheckCommon.Common 命名空間 | FTP / HTTP / SFTP 輔助工具類別</p>
+        </div>
+        
+        <!-- Table of Contents -->
+        <div class="toc">
+            <h3><span class="emoji">📋</span>目錄</h3>
+            <ul>
+                <li><a href="#overview">1. 概述</a></li>
+                <li><a href="#architecture">2. 架構設計</a></li>
+                <li><a href="#methods">3. 方法詳解</a></li>
+                <li><a href="#error-codes">4. 錯誤代碼對照表</a></li>
+                <li><a href="#usage-examples">5. 使用範例</a></li>
+                <li><a href="#best-practices">6. 最佳實踐</a></li>
+                <li><a href="#dependencies">7. 相依套件</a></li>
+                <li><a href="#troubleshooting">8. 故障排除</a></li>
+            </ul>
+        </div>
+        
+        <!-- 1. Overview -->
+        <section id="overview">
+            <h2><span class="emoji">🎯</span>1. 概述</h2>
+            
+            <h3>職責</h3>
+            <p><code>IssueControllerFtpHelpers</code> 是一個靜態工具類別，負責處理檔案的遠端傳輸和本地儲存：</p>
+            <ul>
+                <li><strong>遠端上傳：</strong> FTP、FTPS、SFTP、HTTP/HTTPS</li>
+                <li><strong>遠端下載：</strong> FTP、FTPS、SFTP</li>
+                <li><strong>本地儲存：</strong> 寫入檔案到本地檔案系統</li>
+            </ul>
+            
+            <h3>協定支援</h3>
+            <table>
+                <tr>
+                    <th>協定</th>
+                    <th>上傳</th>
+                    <th>下載</th>
+                    <th>說明</th>
+                </tr>
+                <tr>
+                    <td>FTP</td>
+                    <td>✅</td>
+                    <td>✅</td>
+                    <td>標準 FTP（明文傳輸）</td>
+                </tr>
+                <tr>
+                    <td>FTPS</td>
+                    <td>✅</td>
+                    <td>✅</td>
+                    <td>FTP over SSL/TLS（Explicit 模式）</td>
+                </tr>
+                <tr>
+                    <td>HTTP/HTTPS</td>
+                    <td>✅</td>
+                    <td>❌</td>
+                    <td>HTTP PUT 方法上傳</td>
+                </tr>
+                <tr>
+                    <td>SFTP</td>
+                    <td>✅</td>
+                    <td>✅</td>
+                    <td>SSH File Transfer Protocol</td>
+                </tr>
+            </table>
+            
+            <div class="info-box">
+                <strong><span class="emoji">ℹ️</span>設計特點：</strong>
+                <ul style="margin-top: 10px;">
+                    <li>所有方法均為 <code>async/await</code> 非同步方法</li>
+                    <li>支援 <code>CancellationToken</code> 以便中斷長時間操作</li>
+                    <li>使用 <code>ConfigureAwait(false)</code> 避免上下文切換</li>
+                    <li>集成 NLog 日誌記錄</li>
+                    <li>提供詳細的錯誤代碼和例外處理</li>
+                </ul>
+            </div>
+        </section>
+        
+        <!-- 2. Architecture -->
+        <section id="architecture">
+            <h2><span class="emoji">🏗️</span>2. 架構設計</h2>
+            
+            <h3>類別結構</h3>
+            <div class="diagram">
+┌─────────────────────────────────────┐
+│ IssueControllerFtpHelpers           │
+│ （static partial class）             │
+└─────────────────────────────────────┘
+         │
+         ├─ FTP 相關方法
+         │  ├─ UploadStringToFtpAsync()
+         │  └─ ReadStringFromFtpAsync()
+         │
+         ├─ FTPS 相關方法 (FluentFTP)
+         │  ├─ UploadStringWithFluentFtpAsync()
+         │  └─ ReadStringFromFtpAsync()
+         │
+         ├─ HTTP(S) 相關方法
+         │  └─ UploadStringToHttpAsync()
+         │
+         ├─ SFTP 相關方法
+         │  ├─ UploadStringToSftpAsync()
+         │  └─ ReadStringFromSftpAsync()
+         │
+         └─ 本地檔案方法
+            └─ WriteToFileAsync()
+            </div>
+            
+            <h3>實作細節</h3>
+            <ul>
+                <li><strong>Partial Class：</strong> 使用 <code>partial class</code> 分離 SFTP 實作（程式碼組織）</li>
+                <li><strong>靜態方法：</strong> 所有方法都是靜態，無需建立實例</li>
+                <li><strong>Logger 注入：</strong> 每個方法接受 <code>Logger logger</code> 參數（可選傳入 null）</li>
+                <li><strong>泛用回傳型別：</strong> 使用 Tuple 返回成功狀態、資料和錯誤資訊</li>
+            </ul>
+            
+            <div class="info-box">
+                <strong><span class="emoji">💡</span>關鍵設計決策：</strong>
+                <ul style="margin-top: 10px;">
+                    <li>回傳 Tuple 而非拋出例外，便於上層程式判斷</li>
+                    <li>例外被捕獲且記錄至 Logger，不向上傳播</li>
+                    <li>所有時間耗費操作都包裝在 <code>Task.Run()</code> 中以避免阻塞</li>
+                    <li>自動建立遠端目錄和本地目錄</li>
+                </ul>
+            </div>
+        </section>
+        
+        <!-- 3. Methods Detail -->
+        <section id="methods">
+            <h2><span class="emoji">🔧</span>3. 方法詳解</h2>
+            
+            <!-- Method 1: UploadStringToFtpAsync -->
+            <div class="method-card">
+                <div class="method-name">
+                    <span class="emoji">📤</span> UploadStringToFtpAsync()
+                </div>
+                
+                <h4>簽名</h4>
+                <pre><span class="keyword">public static async</span> <span class="type">Task</span>&lt;<span class="keyword">bool</span>&gt; <span class="type">UploadStringToFtpAsync</span>(
+    <span class="keyword">string</span> ftpFullPath,
+    <span class="keyword">string</span> content,
+    <span class="type">Logger</span> logger,
+    <span class="keyword">string</span>? username = <span class="keyword">null</span>,
+    <span class="keyword">string</span>? password = <span class="keyword">null</span>,
+    <span class="keyword">byte</span> eof = <span class="number">0x1A</span>,
+    <span class="keyword">bool</span> useBinary = <span class="keyword">true</span>,
+    <span class="type">CancellationToken</span> ct = <span class="keyword">default</span>
+)</pre>
+                
+                <h4>功能</h4>
+                <p>使用 <code>FtpWebRequest</code>（.NET 內建）上傳字串內容到 FTP 伺服器。</p>
+                
+                <h4>參數說明</h4>
+                <div class="parameter-list">
+                    <div class="parameter">
+                        <span class="parameter-name">ftpFullPath</span>
+                        <span class="parameter-type">(string)</span> - 完整 FTP 路徑，例如：<code>ftp://192.168.1.100/files/test.txt</code>
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">content</span>
+                        <span class="parameter-type">(string)</span> - 要上傳的字串內容
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">logger</span>
+                        <span class="parameter-type">(Logger)</span> - NLog Logger 實例（可傳入 null）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">username</span>
+                        <span class="parameter-type">(string?)</span> - FTP 使用者名稱（預設 null 表示匿名登入）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">password</span>
+                        <span class="parameter-type">(string?)</span> - FTP 密碼
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">eof</span>
+                        <span class="parameter-type">(byte)</span> - 檔案結束標記（預設 0x1A 即 Ctrl+Z）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">useBinary</span>
+                        <span class="parameter-type">(bool)</span> - true=二進位模式，false=ASCII 模式（預設 true）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">ct</span>
+                        <span class="parameter-type">(CancellationToken)</span> - 用於取消操作
+                    </div>
+                </div>
+                
+                <h4>回傳值</h4>
+                <p><code>Task&lt;bool&gt;</code> - 成功回傳 <code>true</code>，失敗回傳 <code>false</code></p>
+                
+                <h4>上傳流程</h4>
+                <ol>
+                    <li>驗證 <code>ftpFullPath</code> 不為空</li>
+                    <li>將字串轉為 UTF-8 位元組陣列，附加 EOF 標記</li>
+                    <li>建立 <code>FtpWebRequest</code>，設定為被動模式（避免防火牆問題）</li>
+                    <li>寫入資料到請求串流</li>
+                    <li>檢查回應狀態碼（ClosingData 或 CommandOK 表示成功）</li>
+                </ol>
+                
+                <h4>例外處理</h4>
+                <ul>
+                    <li><code>ArgumentException</code> - 當 ftpFullPath 為空時拋出</li>
+                    <li><code>OperationCanceledException</code> - 當操作被取消時捕獲，記錄警告</li>
+                    <li><code>WebException</code> - FTP 錯誤，記錄錯誤並回傳 false</li>
+                    <li>其他例外 - 記錄並回傳 false</li>
+                </ul>
+                
+                <div class="warning-box">
+                    <strong><span class="emoji">⚠️</span>注意事項：</strong>
+                    <ul style="margin-top: 10px;">
+                        <li>支援 <code>ftp://</code> 和 <code>ftps://</code> 協定</li>
+                        <li>使用被動模式確保在防火牆環境下可正常工作</li>
+                        <li>KeepAlive=false 確保連線正確關閉</li>
+                        <li>支援 CancellationToken 中斷操作</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Method 2: UploadStringToHttpAsync -->
+            <div class="method-card">
+                <div class="method-name">
+                    <span class="emoji">📤</span> UploadStringToHttpAsync()
+                </div>
+                
+                <h4>簽名</h4>
+                <pre><span class="keyword">public static async</span> <span class="type">Task</span>&lt;<span class="keyword">bool</span>&gt; <span class="type">UploadStringToHttpAsync</span>(
+    <span class="keyword">string</span> url,
+    <span class="keyword">string</span> content,
+    <span class="type">Logger</span> logger,
+    <span class="keyword">string</span>? username = <span class="keyword">null</span>,
+    <span class="keyword">string</span>? password = <span class="keyword">null</span>,
+    <span class="keyword">string</span> eof = <span class="string">"\x1A"</span>,
+    <span class="type">CancellationToken</span> ct = <span class="keyword">default</span>
+)</pre>
+                
+                <h4>功能</h4>
+                <p>使用 HTTP PUT 方法上傳字串內容到 HTTP(S) 伺服器，支援 HTTP Basic 認證。</p>
+                
+                <h4>特點</h4>
+                <ul>
+                    <li><strong>協定：</strong> 支援 <code>http://</code> 和 <code>https://</code></li>
+                    <li><strong>認證：</strong> HTTP Basic Authentication（Base64 編碼）</li>
+                    <li><strong>Content-Type：</strong> text/plain; charset=utf-8</li>
+                    <li><strong>HTTP 方法：</strong> PUT</li>
+                </ul>
+                
+                <h4>驗證和認證</h4>
+                <p>若提供 username，自動生成 Basic 認證 header：</p>
+                <pre>Authorization: Basic &lt;Base64(username:password)&gt;</pre>
+                
+                <div class="info-box">
+                    <strong><span class="emoji">ℹ️</span>實作細節：</strong>
+                    <ul style="margin-top: 10px;">
+                        <li>每次呼叫建立新的 <code>HttpClient</code> 實例</li>
+                        <li>自動附加 EOF 標記到內容末尾</li>
+                        <li>回傳值基於 HTTP 狀態碼（IsSuccessStatusCode）</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Method 3: UploadStringWithFluentFtpAsync -->
+            <div class="method-card">
+                <div class="method-name">
+                    <span class="emoji">📤</span> UploadStringWithFluentFtpAsync()
+                </div>
+                
+                <h4>簽名</h4>
+                <pre><span class="keyword">public static async</span> <span class="type">Task</span>&lt;(<span class="keyword">bool</span> Success, <span class="keyword">string</span> ErrorCode, <span class="keyword">string</span>? ErrorMessage)&gt; 
+    <span class="type">UploadStringWithFluentFtpAsync</span>(
+    <span class="keyword">string</span> ftpFullPath,
+    <span class="keyword">string</span> content,
+    <span class="type">Logger</span> logger,
+    <span class="keyword">string</span>? username = <span class="keyword">null</span>,
+    <span class="keyword">string</span>? password = <span class="keyword">null</span>,
+    <span class="keyword">byte</span> eof = <span class="number">0x1A</span>,
+    <span class="keyword">bool</span> acceptAllCerts = <span class="keyword">false</span>,
+    <span class="type">CancellationToken</span> ct = <span class="keyword">default</span>
+)</pre>
+                
+                <h4>功能</h4>
+                <p>使用第三方 FluentFTP 函式庫上傳，提供更完善的 FTPS 支援和<strong>自動重試機制</strong>。</p>
+                
+                <h4>回傳值</h4>
+                <pre><span class="type">Tuple</span>&lt;<span class="keyword">bool</span> Success, <span class="keyword">string</span> ErrorCode, <span class="keyword">string</span>? ErrorMessage&gt;</pre>
+                <ul>
+                    <li><strong>Success：</strong> 上傳是否成功</li>
+                    <li><strong>ErrorCode：</strong> 錯誤代碼（見 4. 錯誤代碼對照表）</li>
+                    <li><strong>ErrorMessage：</strong> 錯誤訊息詳情</li>
+                </ul>
+                
+                <h4>重試機制 ⭐</h4>
+                <ul>
+                    <li><strong>最多重試 3 次</strong></li>
+                    <li><strong>重試間隔：</strong>
+                        <ul>
+                            <li>第 1 次失敗後等待 500ms</li>
+                            <li>第 2 次失敗後等待 1000ms</li>
+                            <li>第 3 次失敗後等待 1500ms</li>
+                        </ul>
+                    </li>
+                    <li>每次重試自動斷開並重新連接</li>
+                </ul>
+                
+                <h4>FTPS 加密支援</h4>
+                <ul>
+                    <li>當 URL scheme 為 <code>ftps</code> 時自動啟用加密</li>
+                    <li>使用 Explicit 加密模式</li>
+                    <li><code>acceptAllCerts=true</code> 時接受自簽憑證</li>
+                </ul>
+                
+                <h4>自動目錄建立</h4>
+                <p>若遠端路徑的目錄不存在，自動遞迴建立（<code>CreateDirectory(dir, force=true)</code>）</p>
+                
+                <div class="warning-box">
+                    <strong><span class="emoji">⚠️</span>性能考慮：</strong>
+                    <ul style="margin-top: 10px;">
+                        <li>每次重試會重新連接 FTP 伺服器，有網路開銷</li>
+                        <li>不適合超大檔案上傳（推薦使用流式傳輸）</li>
+                        <li>在不穩定網路環境下有較好的容錯能力</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Method 4: ReadStringFromFtpAsync -->
+            <div class="method-card">
+                <div class="method-name">
+                    <span class="emoji">📥</span> ReadStringFromFtpAsync()
+                </div>
+                
+                <h4>簽名</h4>
+                <pre><span class="keyword">public static async</span> <span class="type">Task</span>&lt;(<span class="keyword">bool</span> Success, <span class="keyword">string</span>? Content, <span class="keyword">string</span> ErrorCode, <span class="keyword">string</span>? ErrorMessage)&gt; 
+    <span class="type">ReadStringFromFtpAsync</span>(
+    <span class="keyword">string</span> ftpFullPath,
+    <span class="type">Logger</span> logger,
+    <span class="keyword">string</span>? username = <span class="keyword">null</span>,
+    <span class="keyword">string</span>? password = <span class="keyword">null</span>,
+    <span class="type">CancellationToken</span> ct = <span class="keyword">default</span>
+)</pre>
+                
+                <h4>功能</h4>
+                <p>使用 <code>FtpWebRequest</code> 從 FTP 伺服器下載檔案內容為字串。</p>
+                
+                <h4>參數說明</h4>
+                <div class="parameter-list">
+                    <div class="parameter">
+                        <span class="parameter-name">ftpFullPath</span>
+                        <span class="parameter-type">(string)</span> - 完整 FTP 路徑，例如：<code>ftp://192.168.1.100/files/test.txt</code>
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">logger</span>
+                        <span class="parameter-type">(Logger)</span> - NLog Logger 實例（可傳入 null）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">username</span>
+                        <span class="parameter-type">(string?)</span> - FTP 使用者名稱（預設 null 表示匿名登入）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">password</span>
+                        <span class="parameter-type">(string?)</span> - FTP 密碼
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">ct</span>
+                        <span class="parameter-type">(CancellationToken)</span> - 用於取消操作
+                    </div>
+                </div>
+                
+                <h4>回傳值</h4>
+                <p><code>Task&lt;bool&gt;</code> - 成功回傳 <code>true</code>，失敗回傳 <code>false</code></p>
+                
+                <h4>下載流程</h4>
+                <ol>
+                    <li>驗證 <code>ftpFullPath</code> 不為空</li>
+                    <li>建立 <code>FtpWebRequest</code>，設定為被動模式（避免防火牆問題）</li>
+                    <li>讀取資料並轉為字串</li>
+                    <li>檢查回應狀態碼（ClosingData 或 CommandOK 表示成功）</li>
+                </ol>
+                
+                <h4>例外處理</h4>
+                <ul>
+                    <li><code>ArgumentException</code> - 當 ftpFullPath 為空時拋出</li>
+                    <li><code>OperationCanceledException</code> - 當操作被取消時捕獲，記錄警告</li>
+                    <li><code>WebException</code> - FTP 錯誤，記錄錯誤並回傳 false</li>
+                    <li>其他例外 - 記錄並回傳 false</li>
+                </ul>
+                
+                <div class="warning-box">
+                    <strong><span class="emoji">⚠️</span>注意事項：</strong>
+                    <ul style="margin-top: 10px;">
+                        <li>支援 <code>ftp://</code> 和 <code>ftps://</code> 協定</li>
+                        <li>使用被動模式確保在防火牆環境下可正常工作</li>
+                        <li>KeepAlive=false 確保連線正確關閉</li>
+                        <li>支援 CancellationToken 中斷操作</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Method 5: UploadStringToSftpAsync -->
+            <div class="method-card">
+                <div class="method-name">
+                    <span class="emoji">📤</span> UploadStringToSftpAsync()
+                </div>
+                
+                <h4>簽名</h4>
+                <pre><span class="keyword">public static async</span> <span class="type">Task</span>&lt;(<span class="keyword">bool</span> Success, <span class="keyword">string</span> ErrorCode, <span class="keyword">string</span>? ErrorMessage)&gt; 
+    <span class="type">UploadStringToSftpAsync</span>(
+    <span class="keyword">string</span> host,
+    <span class="keyword">int</span> port,
+    <span class="keyword">string</span> username,
+    <span class="keyword">string</span> password,
+    <span class="keyword">string</span> remotePath,
+    <span class="keyword">string</span> content,
+    <span class="type">Logger</span> logger,
+    <span class="keyword">byte</span> eof = <span class="number">0x1A</span>,
+    <span class="type">CancellationToken</span> ct = <span class="keyword">default</span>
+)</pre>
+                
+                <h4>功能</h4>
+                <p>使用 SSH.NET 函式庫透過 SFTP 上傳字串內容，支援取消操作和<strong>自動重試機制</strong>。</p>
+                
+                <h4>參數說明</h4>
+                <div class="parameter-list">
+                    <div class="parameter">
+                        <span class="parameter-name">host</span>
+                        <span class="parameter-type">(string)</span> - SFTP 伺服器主機名或 IP，例如：<code>192.168.10.107</code>
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">port</span>
+                        <span class="parameter-type">(int)</span> - SSH 埠號（通常 22）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">username</span>
+                        <span class="parameter-type">(string)</span> - SFTP 使用者名稱（必須）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">password</span>
+                        <span class="parameter-type">(string)</span> - SFTP 密碼（必須）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">remotePath</span>
+                        <span class="parameter-type">(string)</span> - 遠端檔案路徑，例如：<code>/upload/test.txt</code>
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">content</span>
+                        <span class="parameter-type">(string)</span> - 要上傳的字串內容
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">logger</span>
+                        <span class="parameter-type">(Logger)</span> - NLog Logger 實例（可傳入 null）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">eof</span>
+                        <span class="parameter-type">(byte)</span> - 檔案結束標記（預設 0x1A 即 Ctrl+Z）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">ct</span>
+                        <span class="parameter-type">(CancellationToken)</span> - 用於取消操作
+                    </div>
+                </div>
+                
+                <h4>回傳值</h4>
+                <pre><span class="type">Tuple</span>&lt;<span class="keyword">bool</span> Success, <span class="keyword">string</span> ErrorCode, <span class="keyword">string</span>? ErrorMessage&gt;</pre>
+                <ul>
+                    <li><strong>Success：</strong> 上傳是否成功</li>
+                    <li><strong>ErrorCode：</strong> 錯誤代碼（見 4. 錯誤代碼對照表）</li>
+                    <li><strong>ErrorMessage：</strong> 錯誤訊息詳情</li>
+                </ul>
+                
+                <h4>重試機制 ⭐</h4>
+                <ul>
+                    <li><strong>最多重試 3 次</strong></li>
+                    <li><strong>重試間隔：</strong>
+                        <ul>
+                            <li>第 1 次失敗後等待 500ms</li>
+                            <li>第 2 次失敗後等待 1000ms</li>
+                            <li>第 3 次失敗後等待 1500ms</li>
+                        </ul>
+                    </li>
+                    <li>每次重試自動斷開並重新連接</li>
+                    <li><strong>不可重試的錯誤</strong>（直接失敗）：
+                        <ul>
+                            <li>認證失敗（S001）- 用戶名或密碼錯誤</li>
+                            <li>操作被取消（S004）- CancellationToken 被取消</li>
+                        </ul>
+                    </li>
+                    <li><strong>可重試的錯誤</strong>：
+                        <ul>
+                            <li>連線失敗（S002）- 網路臨時故障</li>
+                            <li>其他錯誤（S003）- 臨時異常</li>
+                        </ul>
+                    </li>
+                </ul>
+                
+                <h4>特點</h4>
+                <ul>
+                    <li><strong>超時設定：</strong> 連線逾時 30 秒，操作逾時 60 秒</li>
+                    <li><strong>自動建立目錄：</strong> 若遠端目錄不存在自動遞迴建立</li>
+                    <li><strong>檔案覆寫：</strong> 若檔案已存在則覆寫</li>
+                    <li><strong>取消支援：</strong> 支援 CancellationToken 中斷操作</li>
+                    <li><strong>容錯能力：</strong> 在不穩定網路環境下有更好的可靠性</li>
+                </ul>
+                
+                <h4>錯誤代碼（SFTP 專用）</h4>
+                <table>
+                    <tr>
+                        <th>代碼</th>
+                        <th>說明</th>
+                        <th>可重試</th>
+                    </tr>
+                    <tr>
+                        <td>0000</td>
+                        <td>成功</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>S001</td>
+                        <td>認證失敗（用戶名或密碼錯誤）</td>
+                        <td>❌ 否</td>
+                    </tr>
+                    <tr>
+                        <td>S002</td>
+                        <td>連線失敗（無法連接伺服器）</td>
+                        <td>✅ 是</td>
+                    </tr>
+                    <tr>
+                        <td>S003</td>
+                        <td>上傳發生錯誤</td>
+                        <td>✅ 是</td>
+                    </tr>
+                    <tr>
+                        <td>S004</td>
+                        <td>操作被取消</td>
+                        <td>❌ 否</td>
+                    </tr>
+                    <tr>
+                        <td>S999</td>
+                        <td>未知錯誤（重試多次都失敗）</td>
+                        <td>-</td>
+                    </tr>
+                </table>
+                
+                <div class="warning-box">
+                    <strong><span class="emoji">⚠️</span>性能考慮：</strong>
+                    <ul style="margin-top: 10px;">
+                        <li>每次重試會重新連接 SFTP 伺服器，有網路開銷</li>
+                        <li>不適合超大檔案上傳（推薦使用流式傳輸）</li>
+                        <li>在不穩定網路環境下有較好的容錯能力</li>
+                        <li>認證失敗不會重試，以節省資源</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Method 6: ReadStringFromSftpAsync -->
+            <div class="method-card">
+                <div class="method-name">
+                    <span class="emoji">📥</span> ReadStringFromSftpAsync()
+                </div>
+                
+                <h4>簽名</h4>
+                <pre><span class="keyword">public static async</span> <span class="type">Task</span>&lt;(<span class="keyword">bool</span> Success, <span class="keyword">string</span>? Content, <span class="keyword">string</span> ErrorCode, <span class="keyword">string</span>? ErrorMessage)&gt; 
+    <span class="type">ReadStringFromSftpAsync</span>(
+    <span class="keyword">string</span> host,
+    <span class="keyword">int</span> port,
+    <span class="keyword">string</span> username,
+    <span class="keyword">string</span> password,
+    <span class="keyword">string</span> remotePath,
+    <span class="type">Logger</span> logger,
+    <span class="type">Encoding</span>? encoding = <span class="keyword">null</span>,
+    <span class="type">CancellationToken</span> ct = <span class="keyword">default</span>
+)</pre>
+                
+                <h4>功能</h4>
+                <p>使用 SSH.NET 函式庫透過 SFTP 下載遠端檔案內容為字串，支援自定義編碼和取消操作。</p>
+                
+                <h4>參數說明</h4>
+                <div class="parameter-list">
+                    <div class="parameter">
+                        <span class="parameter-name">host</span>
+                        <span class="parameter-type">(string)</span> - SFTP 伺服器主機名或 IP，例如：<code>192.168.10.107</code>
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">port</span>
+                        <span class="parameter-type">(int)</span> - SSH 埠號（通常 22）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">username</span>
+                        <span class="parameter-type">(string)</span> - SFTP 使用者名稱（必須）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">password</span>
+                        <span class="parameter-type">(string)</span> - SFTP 密碼（必須）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">remotePath</span>
+                        <span class="parameter-type">(string)</span> - 遠端檔案路徑，例如：<code>/upload/test.txt</code>
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">logger</span>
+                        <span class="parameter-type">(Logger)</span> - NLog Logger 實例（可傳入 null）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">encoding</span>
+                        <span class="parameter-type">(Encoding?)</span> - 檔案字元編碼（預設 UTF-8，可指定如 Big5）
+                    </div>
+                    <div class="parameter">
+                        <span class="parameter-name">ct</span>
+                        <span class="parameter-type">(CancellationToken)</span> - 用於取消操作
+                    </div>
+                </div>
+                
+                <h4>回傳值</h4>
+                <pre><span class="type">Tuple</span>&lt;<span class="keyword">bool</span> Success, <span class="keyword">string</span>? Content, <span class="keyword">string</span> ErrorCode, <span class="keyword">string</span>? ErrorMessage&gt;</pre>
+                <ul>
+                    <li><strong>Success：</strong> 下載是否成功</li>
+                    <li><strong>Content：</strong> 檔案內容字串（失敗時為 null）</li>
+                    <li><strong>ErrorCode：</strong> 錯誤代碼（成功時為 "0000"）</li>
+                    <li><strong>ErrorMessage：</strong> 錯誤訊息詳情（成功時為 null）</li>
+                </ul>
+                
+                <h4>特點</h4>
+                <ul>
+                    <li><strong>超時設定：</strong> 連線逾時 30 秒，操作逾時 60 秒</li>
+                    <li><strong>編碼支援：</strong> 預設 UTF-8，支援其他編碼自定義</li>
+                    <li><strong>取消支援：</strong> 支援 CancellationToken 中斷操作</li>
+                    <li><strong>空檔案處理：</strong> 空檔案回傳成功，Content 為空字串</li>
+                </ul>
+                
+                <h4>下載流程</h4>
+                <ol>
+                    <li>建立 SFTP 客戶端（SftpClient）</li>
+                    <li>設定連線和操作逾時</li>
+                    <li>驗證 CancellationToken 未被取消</li>
+                    <li>連接到 SFTP 伺服器</li>
+                    <li>開啟遠端檔案讀取串流（OpenRead）</li>
+                    <li>將内容讀入 MemoryStream</li>
+                    <li>使用指定編碼轉為字串</li>
+                    <li>斷開連線並釋放資源</li>
+                </ol>
+                
+                <h4>錯誤代碼（SFTP 專用）</h4>
+                <table>
+                    <tr>
+                        <th>代碼</th>
+                        <th>說明</th>
+                    </tr>
+                    <tr>
+                        <td>0000</td>
+                        <td>成功</td>
+                    </tr>
+                    <tr>
+                        <td>S001</td>
+                        <td>認證失敗（用戶名或密碼錯誤）</td>
+                    </tr>
+                    <tr>
+                        <td>S002</td>
+                        <td>連線失敗（無法連接伺服器）</td>
+                    </tr>
+                    <tr>
+                        <td>S003</td>
+                        <td>下載發生錯誤</td>
+                    </tr>
+                    <tr>
+                        <td>S004</td>
+                        <td>操作被取消</td>
+                    </tr>
+                    <tr>
+                        <td>S005</td>
+                        <td>檔案不存在</td>
+                    </tr>
+                </table>
+                
+                <div class="info-box">
+                    <strong><span class="emoji">ℹ️</span>與 UploadStringToSftpAsync() 配合：</strong>
+                    <ul style="margin-top: 10px;">
+                        <li>兩個方法使用相同的連線參數（host、port、username、password）</li>
+                        <li>編碼應與上傳時使用的編碼一致，以避免亂碼</li>
+                        <li>通常先上傳再下載驗證內容完整性</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 4. Error Codes -->
+        <section id="error-codes">
+            <h2><span class="emoji">❌</span>4. 錯誤代碼對照表</h2>
+            
+            <h3>FTP / FTPS 錯誤代碼</h3>
+            <table>
+                <tr>
+                    <th>代碼</th>
+                    <th>說明</th>
+                    <th>原因</th>
+                    <th>解決方案</th>
+                </tr>
+                <tr>
+                    <td>0000</td>
+                    <td>成功</td>
+                    <td>-</td>
+                    <td>無須處理</td>
+                </tr>
+                <tr>
+                    <td>F001</td>
+                    <td>FTP 路徑格式無效</td>
+                    <td>URL 格式錯誤或為空</td>
+                    <td>檢查 URL 是否符合 <code>ftp://host/path</code> 格式</td>
+                </tr>
+                <tr>
+                    <td>F002</td>
+                    <td>上傳/下載過程發生例外</td>
+                    <td>網路斷線、權限不足等</td>
+                    <td>查看 ErrorMessage 詳情，檢查伺服器日誌</td>
+                </tr>
+                <tr>
+                    <td>F003</td>
+                    <td>上傳狀態不是 Success</td>
+                    <td>FTP 伺服器拒絕操作</td>
+                    <td>檢查目錄權限、檔案名稱合法性</td>
+                </tr>
+                <tr>
+                    <td>F004</td>
+                    <td>操作被取消</td>
+                    <td>CancellationToken 被取消</td>
+                    <td>檢查是否設定了操作逾時</td>
+                </tr>
+                <tr>
+                    <td>F999</td>
+                    <td>未知錯誤</td>
+                    <td>重試多次都失敗</td>
+                    <td>檢查網路連線、伺服器狀態</td>
+                </tr>
+            </table>
+            
+            <h3>SFTP 錯誤代碼</h3>
+            <table>
+                <tr>
+                    <th>代碼</th>
+                    <th>說明</th>
+                    <th>原因</th>
+                    <th>解決方案</th>
+                </tr>
+                <tr>
+                    <td>0000</td>
+                    <td>成功</td>
+                    <td>-</td>
+                    <td>無須處理</td>
+                </tr>
+                <tr>
+                    <td>S001</td>
+                    <td>認證失敗</td>
+                    <td>用戶名或密碼錯誤</td>
+                    <td>檢查認證資訊</td>
+                </tr>
+                <tr>
+                    <td>S002</td>
+                    <td>連線失敗</td>
+                    <td>無法連接伺服器</td>
+                    <td>檢查主機、埠號，確認伺服器運行中</td>
+                </tr>
+                <tr>
+                    <td>S003</td>
+                    <td>上傳/下載發生錯誤</td>
+                    <td>網路異常、磁碟滿等</td>
+                    <td>查看 ErrorMessage，檢查伺服器資源</td>
+                </tr>
+                <tr>
+                    <td>S004</td>
+                    <td>操作被取消</td>
+                    <td>CancellationToken 被取消</td>
+                    <td>檢查操作逾時設定</td>
+                </tr>
+                <tr>
+                    <td>S005</td>
+                    <td>檔案不存在</td>
+                    <td>遠端檔案不存在</td>
+                    <td>檢查遠端路徑是否正確</td>
+                </tr>
+            </table>
+        </section>
+        
+        <!-- 5. Usage Examples -->
+        <section id="usage-examples">
+            <h2><span class="emoji">📚</span>5. 使用範例</h2>
+            
+            <h3>範例 1：上傳字串到 FTP</h3>
+            <pre><span class="keyword">var</span> logger = LogManager.GetCurrentClassLogger();
+
+<span class="keyword">bool</span> success = <span class="keyword">await</span> IssueControllerFtpHelpers.UploadStringToFtpAsync(
+    ftpFullPath: <span class="string">"ftp://192.168.1.100/files/test.txt"</span>,
+    content: <span class="string">"測試內容\nSecond line"</span>,
+    logger: logger,
+    username: <span class="string">"ftpuser"</span>,
+    password: <span class="string">"REDACTED_CONFIGURE_LOCALLY"</span>,
+    useBinary: <span class="keyword">true</span>
+);
+
+<span class="keyword">if</span> (success)
+{
+    logger.Info(<span class="string">"上傳成功"</span>);
+}
+<span class="keyword">else</span>
+{
+    logger.Error(<span class="string">"上傳失敗"</span>);
+}</pre>
+            
+            <h3>範例 2：上傳到 FTPS（含重試）</h3>
+            <pre><span class="keyword">var</span> logger = LogManager.GetCurrentClassLogger();
+
+<span class="keyword">var</span> (success, errorCode, errorMsg) = <span class="keyword">await</span> IssueControllerFtpHelpers.UploadStringWithFluentFtpAsync(
+    ftpFullPath: <span class="string">"ftps://secure-ftp.example.com/upload/data.txt"</span>,
+    content: <span class="string">"機密資料"</span>,
+    logger: logger,
+    username: <span class="string">"ftpuser"</span>,
+    password: <span class="string">"REDACTED_CONFIGURE_LOCALLY"</span>,
+    acceptAllCerts: <span class="keyword">true</span>  <span class="comment">// 接受自簽憑證</span>
+);
+
+<span class="keyword">if</span> (success)
+{
+    logger.Info(<span class="string">"上傳成功"</span>);
+}
+<span class="keyword">else</span>
+{
+    logger.Error(<span class="string">"上傳失敗：{0} - {1}"</span>, errorCode, errorMsg);
+}</pre>
+            
+            <h3>範例 3：從 FTP 下載檔案</h3>
+            <pre><span class="keyword">var</span> logger = LogManager.GetCurrentClassLogger();
+
+<span class="keyword">var</span> (success, content, errorCode, errorMsg) = 
+    <span class="keyword">await</span> IssueControllerFtpHelpers.ReadStringFromFtpAsync(
+        ftpFullPath: <span class="string">"ftp://192.168.1.100/files/data.txt"</span>,
+        logger: logger,
+        username: <span class="string">"ftpuser"</span>,
+        password: <span class="string">"REDACTED_CONFIGURE_LOCALLY"</span>,
+        encoding: <span class="type">Encoding</span>.UTF8
+    );
+
+<span class="keyword">if</span> (success)
+{
+    logger.Info(<span class="string">"下載成功，內容長度：{0}"</span>, content?.Length ?? <span class="number">0</span>);
+    <span class="keyword">await</span> ProcessContent(content);
+}
+<span class="keyword">else</span>
+{
+    logger.Error(<span class="string">"下載失敗：{0}"</span>, errorMsg);
+}</pre>
+            
+            <h3>範例 4：使用 SFTP 上傳檔案</h3>
+            <pre><span class="keyword">var</span> logger = LogManager.GetCurrentClassLogger();
+
+<span class="keyword">var</span> (success, errorCode, errorMsg) = 
+    <span class="keyword">await</span> IssueControllerFtpHelpers.UploadStringToSftpAsync(
+        host: <span class="string">"192.168.10.107"</span>,
+        port: <span class="number">22</span>,
+        username: <span class="string">"sftpuser"</span>,
+        password: <span class="string">"REDACTED_CONFIGURE_LOCALLY"</span>,
+        remotePath: <span class="string">"/upload/test.txt"</span>,
+        content: <span class="string">"SFTP 測試內容"</span>,
+        logger: logger
+    );
+
+<span class="keyword">if</span> (success)
+{
+    logger.Info(<span class="string">"SFTP 上傳成功"</span>);
+}
+<span class="keyword">else</span>
+{
+    logger.Error(<span class="string">"SFTP 上傳失敗：{0} - {1}"</span>, errorCode, errorMsg);
+}</pre>
+            
+            <h3>範例 5：HTTP PUT 上傳（Basic Auth）</h3>
+            <pre><span class="keyword">var</span> logger = LogManager.GetCurrentClassLogger();
+
+<span class="keyword">bool</span> success = <span class="keyword">await</span> IssueControllerFtpHelpers.UploadStringToHttpAsync(
+    url: <span class="string">"https://api.example.com/upload/file.txt"</span>,
+    content: <span class="string">"API 上傳測試"</span>,
+    logger: logger,
+    username: <span class="string">"apiuser"</span>,
+    password: <span class="string">"REDACTED_CONFIGURE_LOCALLY"</span>
+);
+
+<span class="keyword">if</span> (success)
+{
+    logger.Info(<span class="string">"HTTP 上傳成功"</span>);
+}</pre>
+            
+            <h3>範例 6：寫入本地檔案</h3>
+            <pre><span class="keyword">bool</span> success = <span class="keyword">await</span> IssueControllerFtpHelpers.WriteToFileAsync(
+    filePath: <span class="string">@"C:\Output\Data\result.txt"</span>,
+    content: <span class="string">"處理結果內容"</span>
+);
+
+<span class="keyword">if</span> (success)
+{
+    Console.WriteLine(<span class="string">"檔案寫入成功"</span>);
+}
+<span class="keyword">else</span>
+{
+    Console.WriteLine(<span class="string">"檔案寫入失敗"</span>);
+}</pre>
+            
+            <h3>範例 7：支援 CancellationToken 中斷</h3>
+            <pre><span class="keyword">var</span> cts = <span class="keyword">new</span> <span class="type">CancellationTokenSource</span>();
+cts.CancelAfter(TimeSpan.FromSeconds(<span class="number">30</span>));  <span class="comment">// 30 秒逾時</span>
+
+<span class="keyword">try</span>
+{
+    <span class="keyword">var</span> (success, errorCode, errorMsg) = 
+        <span class="keyword">await</span> IssueControllerFtpHelpers.UploadStringWithFluentFtpAsync(
+            ftpFullPath: <span class="string">"ftps://server/file.txt"</span>,
+            content: <span class="string">"測試"</span>,
+            logger: logger,
+            username: <span class="string">"user"</span>,
+            password: <span class="string">"pass"</span>,
+            ct: cts.Token
+        );
+
+    <span class="keyword">if</span> (errorCode == <span class="string">"F004"</span>)
+    {
+        logger.Warn(<span class="string">"上傳因逾時而被中斷"</span>);
+    }
+}
+<span class="keyword">finally</span>
+{
+    cts.Dispose();
+}</pre>
+        </section>
+        
+        <!-- 6. Best Practices -->
+        <section id="best-practices">
+            <h2><span class="emoji">✨</span>6. 最佳實踐</h2>
+            
+            <h3>安全性</h3>
+            <div class="success-box">
+                <strong><span class="emoji">🔒</span>認證資訊管理：</strong>
+                <ul style="margin-top: 10px;">
+                    <li>不要在程式碼中硬編碼密碼，使用環境變數或配置檔案</li>
+                    <li>使用 .NET 的 Configuration Provider 讀取敏感資訊</li>
+                    <li>遠端傳輸優先使用 FTPS 或 SFTP（加密）而非 FTP（明文）</li>
+                    <li>啟用 SFTP 時驗證伺服器憑證（除非自簽且可信任）</li>
+                </ul>
+            </div>
+            
+            <div class="success-box">
+                <strong><span class="emoji">🔐</span>FTPS 自簽憑證：</strong>
+                <ul style="margin-top: 10px;">
+                    <li>開發環境：可設定 <code>acceptAllCerts=true</code></li>
+                    <li>生產環境：建議安裝正式憑證或驗證伺服器指紋</li>
+                    <li>不要在生產環境盲目接受所有憑證</li>
+                </ul>
+            </div>
+            
+            <h3>效能優化</h3>
+            <div class="success-box">
+                <strong><span class="emoji">⚡</span>傳輸效率：</strong>
+                <ul style="margin-top: 10px;">
+                    <li><strong>小型文件：</strong> 使用字串傳輸方法（UploadStringToFtpAsync）</li>
+                    <li><strong>中型文件：</strong> 使用 FluentFTP（帶重試）</li>
+                    <li><strong>大型文件：</strong> 考慮流式傳輸或分塊上傳</li>
+                    <li>被動模式（UsePassive=true）通常在防火牆後更穩定</li>
+                </ul>
+            </div>
+            
+            <div class="success-box">
+                <strong><span class="emoji">⏱️</span>逾時管理：</strong>
+                <ul style="margin-top: 10px;">
+                    <li>為長時間操作設定 CancellationToken 和逾時</li>
+                    <li>使用 <code>CancellationTokenSource.CancelAfter()</code> 設定逾時</li>
+                    <li>不要設定過短的逾時（考慮網路延遲）</li>
+                </ul>
+            </div>
+            
+            <h3>日誌記錄</h3>
+            <div class="success-box">
+                <strong><span class="emoji">📝</span>日誌最佳實踐：</strong>
+                <ul style="margin-top: 10px;">
+                    <li>始終傳入 NLog Logger 實例便於追蹤</li>
+                    <li>檢查回傳的 ErrorCode 和 ErrorMessage 追蹤問題</li>
+                    <li>記錄檔案大小、傳輸時間便於效能分析</li>
+                    <li>在重試次數較多時產生告警日誌</li>
+                </ul>
+            </div>
+            
+            <h3>錯誤處理</h3>
+            <div class="success-box">
+                <strong><span class="emoji">⚙️</span>結構化錯誤處理：</strong>
+                <ul style="margin-top: 10px;">
+                    <li>檢查 Success 和 ErrorCode 判斷操作結果</li>
+                    <li>針對不同錯誤代碼採取不同的補救措施</li>
+                    <li>避免盲目重試，應設定最大重試次數</li>
+                    <li>區分可重試（網路臨時故障）和不可重試（權限不足）的錯誤</li>
+                </ul>
+            </div>
+            
+            <h3>SFTP vs FTP/FTPS</h3>
+            <table>
+                <tr>
+                    <th>方面</th>
+                    <th>SFTP</th>
+                    <th>FTPS</th>
+                    <th>FTP</th>
+                </tr>
+                <tr>
+                    <td>安全性</td>
+                    <td>⭐⭐⭐⭐⭐</td>
+                    <td>⭐⭐⭐⭐</td>
+                    <td>⭐</td>
+                </tr>
+                <tr>
+                    <td>防火牆穿透</td>
+                    <td>⭐⭐⭐</td>
+                    <td>⭐⭐</td>
+                    <td>⭐</td>
+                </tr>
+                <tr>
+                    <td>可靠性</td>
+                    <td>⭐⭐⭐⭐⭐</td>
+                    <td>⭐⭐⭐⭐</td>
+                    <td>⭐⭐⭐</td>
+                </tr>
+                <tr>
+                    <td>推薦場景</td>
+                    <td>生產環境首選</td>
+                    <td>需要 FTP 兼容</td>
+                    <td>僅用於內部網路</td>
+                </tr>
+            </table>
+        </section>
+        
+        <!-- 7. Dependencies -->
+        <section id="dependencies">
+            <h2><span class="emoji">📦</span>7. 相依套件</h2>
+            
+            <h3>NuGet 套件</h3>
+            <table>
+                <tr>
+                    <th>套件名稱</th>
+                    <th>用途</th>
+                    <th>版本範圍</th>
+                </tr>
+                <tr>
+                    <td><code>FluentFTP</code></td>
+                    <td>FTP/FTPS 上傳下載，支援重試和加密</td>
+                    <td>45.0.0+</td>
+                </tr>
+                <tr>
+                    <td><code>SSH.NET</code> (Renci.SshNet)</td>
+                    <td>SFTP 上傳下載，SSH 連線</td>
+                    <td>2020.0.0+</td>
+                </tr>
+                <tr>
+                    <td><code>NLog</code></td>
+                    <td>日誌記錄</td>
+                    <td>5.0.0+</td>
+                </tr>
+            </table>
+            
+            <h3>安裝指令</h3>
+            <pre><span class="comment"># 使用 dotnet CLI</span>
+dotnet add package FluentFTP
+dotnet add package SSH.NET
+dotnet add package NLog</pre>
+            
+            <div class="info-box">
+                <strong><span class="emoji">ℹ️</span>使用 .NET 內建 API：</strong>
+                <ul style="margin-top: 10px;">
+                    <li>System.Net - FtpWebRequest（用於簡單 FTP）</li>
+                    <li>System.Net.Http - HttpClient（用於 HTTP PUT）</li>
+                    <li>System.IO - 檔案操作</li>
+                    <li>System.Text - 字元編碼</li>
+                </ul>
+            </div>
+        </section>
+        
+        <!-- 8. Troubleshooting -->
+        <section id="troubleshooting">
+            <h2><span class="emoji">🔍</span>8. 故障排除</h2>
+            
+            <h3>常見問題</h3>
+            
+            <div class="method-card">
+                <h4>問題 1：FTP 連線超時</h4>
+                <p><strong>症狀：</strong> 操作卡住或超時</p>
+                <p><strong>原因：</strong> 網路延遲、防火牆阻擋、被動模式設定</p>
+                <p><strong>解決方案：</strong></p>
+                <ul>
+                    <li>檢查網路連線和 DNS 解析</li>
+                    <li>確認 FTP 伺服器正在運行</li>
+                    <li>使用被動模式（UsePassive=true）避免防火牆問題</li>
+                    <li>增加 CancellationToken 逾時時間</li>
+                    <li>檢查伺服器防火牆規則</li>
+                </ul>
+            </div>
+            
+            <div class="method-card">
+                <h4>問題 2：FTPS 憑證驗證失敗</h4>
+                <p><strong>症狀：</strong> <code>RemoteCertificateNotValid</code> 例外</p>
+                <p><strong>原因：</strong> 伺服器使用自簽憑證或憑證已過期</p>
+                <p><strong>解決方案：</strong></p>
+                <ul>
+                    <li>設定 <code>acceptAllCerts=true</code>（僅用於開發）</li>
+                    <li>在生產環境安裝正式 SSL 憑證</li>
+                    <li>驗證伺服器憑證的有效期</li>
+                </ul>
+            </div>
+            
+            <div class="method-card">
+                <h4>問題 3：SFTP 認證失敗</h4>
+                <p><strong>症狀：</strong> 錯誤代碼 S001</p>
+                <p><strong>原因：</strong> 用戶名或密碼錯誤</p>
+                <p><strong>解決方案：</strong></p>
+                <ul>
+                    <li>確認用戶名和密碼正確</li>
+                    <li>檢查 SFTP 伺服器是否啟用該帳戶</li>
+                    <li>確認伺服器允許密碼認證（可能需要金鑰認證）</li>
+                </ul>
+            </div>
+            
+            <div class="method-card">
+                <h4>問題 4：上傳成功但檔案為空</h4>
+                <p><strong>症狀：</strong> 操作回傳成功，但檔案內容為空</p>
+                <p><strong>原因：</strong> 傳入 content 為 null 或空字串</p>
+                <p><strong>解決方案：</strong></p>
+                <ul>
+                    <li>檢查傳入的 content 參數</li>
+                    <li>在上傳前驗證內容非空：<code>string.IsNullOrWhiteSpace(content)</code></li>
+                </ul>
+            </div>
+            
+            <div class="method-card">
+                <h4>問題 5：下載的檔案內容亂碼</h4>
+                <p><strong>症狀：</strong> 下載的字串包含亂碼字符</p>
+                <p><strong>原因：</strong> 編碼不匹配</p>
+                <p><strong>解決方案：</strong></p>
+                <ul>
+                    <li>檢查伺服器上的檔案編碼</li>
+                    <li>使用正確的編碼參數，例如：<code>Encoding.GetEncoding("Big5")</code></li>
+                    <li>確認伺服器和本地編碼一致</li>
+                </ul>
+            </div>
+            
+            <div class="method-card">
+                <h4>問題 6：目錄建立失敗（權限不足）</h4>
+                <p><strong>症狀：</strong> SFTP 上傳時目錄建立失敗警告</p>
+                <p><strong>原因：</strong> SFTP 使用者無建立目錄的權限</p>
+                <p><strong>解決方案：</strong></p>
+                <ul>
+                    <li>預先建立目錄並設定正確的權限</li>
+                    <li>或使用具有管理員權限的帳戶</li>
+                    <li>檢查遠端目錄的 chmod 設定</li>
+                </ul>
+            </div>
+            
+            <h3>調試技巧</h3>
+            <div class="success-box">
+                <strong><span class="emoji">🛠️</span>調試建議：</strong>
+                <ul style="margin-top: 10px;">
+                    <li>啟用 NLog 詳細日誌級別（Debug/Trace）</li>
+                    <li>使用 Fiddler 或 Wireshark 抓取網路封包分析</li>
+                    <li>測試時使用公開 FTP 伺服器（例如：ftp.debian.org）驗證程式碼</li>
+                    <li>檢查伺服器日誌瞭解更多錯誤詳情</li>
+                    <li>使用命令行工具（ftp、sftp）手動測試連線</li>
+                </ul>
+            </div>
+        </section>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p>FtpHelpers 程式設計指南 | 文件版本 1.0 | 最後更新：2025 年 2 月</p>
+            <p>本指南適用於 NIECheckCommon.Common.IssueControllerFtpHelpers 類別</p>
+        </div>
+    </div>
+</body>
+</html>

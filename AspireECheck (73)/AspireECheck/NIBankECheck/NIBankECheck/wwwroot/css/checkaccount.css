@@ -1,0 +1,26 @@
+/* 支票帳戶管理自訂樣式 */
+
+.custom-grid {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+}
+
+.custom-grid .k-grid-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-weight: 600;
+}
+
+.custom-grid .k-grid-header .k-header {
+    color: white;
+}
+
+.badge {
+    font-weight: 600;
+    padding: 0.4em 0.6em;
+}
+
+.btn-group-sm .k-button {
+    font-size: 0.875rem;
+    padding: 0.25rem 0.5rem;
+}

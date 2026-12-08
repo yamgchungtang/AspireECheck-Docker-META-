@@ -1,0 +1,361 @@
+@page "/pay-me"
+
+@using ApiTestClientBlazor.Services
+@inject NIBankECheckQueryService BankECheckService
+@inject CustodialSigningService SigningService
+@inject IJSRuntime JS
+
+@* "Pay Me" - per the user's own direction: a form collecting UserSignedSignaturePayload fields
+   (checkBaseInfo + payeeInfo - the same payload shape ClientSign.razor's own "第一步" builds and
+   signs), serialized to JSON and rendered as a downloadable QR code image, for someone else to
+   scan with "Pay You" (pay-you.razor) and, after filling in whatever this side left blank, sign
+   and send the actual check. No signing/SendCheck happens on this page at all - it only produces
+   the request image (QrCodeHelper.GeneratePng, via QRCoder).
+
+   Field scope: the person using THIS page is the payee (執票人/收款人) asking to be paid, not the
+   drawer (發票人/付款人) - so only payeeInfo is pre-fillable from their own bound accounts (the
+   same binding list InGoingQuery.razor/PayeeAction.razor already use for their own payee-side
+   selector, keyed on payeeBkCod ?? payingBkCod - see those pages' own OnInitializedAsync comment
+   for why). checkBaseInfo's payingBkCod/drwrAcctNo belong to whoever ends up paying - deliberately
+   left blank/unselected here, for "Pay You" to fill in on their own side. All fields are left
+   optional (per "Fields may be empty" in the original request) - e.g. amt/checkNo/checkD can be
+   left blank for the payer to decide, for a reusable "pay me" code. *@
+
+<h2>Pay Me</h2>
+<p style="color:#666;">
+    產生一個付款請求 QR Code：填入下方欲收款的執票人(收款人)資訊與（可選的）支票基本資訊，產生並下載 QR
+    Code 圖片後交給付款方。對方可在「Pay You」頁面以相機掃描本 QR Code，取得這裡填寫的資料（JSON 格式之
+    UserSignedSignaturePayload），補齊缺少的欄位（例如付款行代號／發票人帳號／金額等）後完成簽發支票。
+    <br />所有欄位皆可留空 - 由收款方（您）決定要預先鎖定多少資訊。
+</p>
+
+<h4>執票人(收款人)資訊</h4>
+<table style="border-collapse:separate; width:720px;">
+    <tr>
+        <td style="width:220px; text-align:right; padding:4px;">從已綁定支票帳戶選擇（可選）：</td>
+        <td style="padding:4px;">
+            <TelerikDropDownList Data="@BindingOptions" TextField="Label" ValueField="Key"
+                                  Value="@SelectedBindingKey" ValueChanged="@((string? v) => OnBindingPicked(v))"
+                                  Width="360px" DefaultText="（或自行輸入下方的提示行代號／執票人帳號）" />
+            @if (BindingOptions.Count == 0)
+            {
+                <div style="color:#999; font-size:12px;">
+                    目前尚未綁定任何支票帳戶，可至「憑證代管簽章設定」頁面新增後再回來選擇，或直接手動輸入。
+                </div>
+            }
+        </td>
+    </tr>
+    <tr>
+        <td style="width:220px; text-align:right; padding:4px;">提示行代號（payeeBkCod，9 碼）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@PayeeBkCod" Width="200px" MaxLength="9" Placeholder="可留空" /></td>
+    </tr>
+    <tr>
+        <td style="width:220px; text-align:right; padding:4px;">執票人帳號（payeeAcctInfo）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@PayeeAcctInfo" Width="200px" MaxLength="16" Placeholder="可留空（送出時自動補0至16碼）" /></td>
+    </tr>
+    <tr>
+        <td style="width:220px; text-align:right; padding:4px;">執票人身分識別代碼（payeeNo）：</td>
+        <td style="padding:4px;">
+            <TelerikDropDownList Data="@PayeeNoOptions" TextField="Name" ValueField="Code" @bind-Value="@PayeeNo" Width="200px" />
+        </td>
+    </tr>
+    <tr>
+        <td style="width:220px; text-align:right; padding:4px;">執票人身份資訊（payeeIdNo）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@PayeeIdNo" Width="320px" Placeholder="可留空" /></td>
+    </tr>
+</table>
+
+<h4 style="margin-top:16px;">支票基本資訊（可選，由付款方（Pay You）補齊未填部分）</h4>
+<table style="border-collapse:separate; width:720px;">
+    <tr>
+        <td style="width:220px; text-align:right; padding:4px;">支票號碼（checkNo，9 碼，如 AB1234567）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@CheckNo" Width="200px" MaxLength="9" Placeholder="可留空" /></td>
+    </tr>
+    <tr>
+        <td style="width:220px; text-align:right; padding:4px;">發票日（checkD）：</td>
+        <td style="padding:4px;"><TelerikDatePicker @bind-Value="@CheckD" Width="200px" /></td>
+    </tr>
+    <tr>
+        <td style="width:220px; text-align:right; padding:4px;">幣別（currCod）：</td>
+        <td style="padding:4px;"><b>TWD</b>（固定幣別，不可更改）</td>
+    </tr>
+    <tr>
+        <td style="width:220px; text-align:right; padding:4px;">金額（amt）：</td>
+        <td style="padding:4px;"><TelerikNumericTextBox @bind-Value="@Amt" Width="200px" Placeholder="可留空，由付款方填寫" /></td>
+    </tr>
+    <tr>
+        <td style="width:220px; text-align:right; padding:4px;">支票種類（checkType）：</td>
+        <td style="padding:4px;">
+            <TelerikDropDownList Data="@CheckTypeOptions" TextField="Name" ValueField="Code" @bind-Value="@CheckType" Width="200px" />
+        </td>
+    </tr>
+    <tr>
+        <td style="width:220px; text-align:right; padding:4px;">付款行代號（payingBkCod）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@PayingBkCod" Width="200px" MaxLength="9" Placeholder="留空，由付款方填寫" /></td>
+    </tr>
+    <tr>
+        <td style="width:220px; text-align:right; padding:4px;">發票人帳號（drwrAcctNo）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@DrwrAcctNo" Width="200px" MaxLength="9" Placeholder="留空，由付款方填寫" /></td>
+    </tr>
+</table>
+
+<div style="margin-top:14px;">
+    <TelerikButton ThemeColor="primary" OnClick="@GenerateQrAsync">產生 QR Code</TelerikButton>
+    @if (!string.IsNullOrEmpty(QrPngBase64))
+    {
+        <TelerikButton OnClick="@DownloadQrAsync">下載 QR Code 圖片</TelerikButton>
+        @if (DeviceType == "Windows" && CanSaveToDesktop)
+        {
+            <TelerikButton OnClick="@SaveToDesktopAsync">另存到桌面</TelerikButton>
+        }
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(DeviceType))
+{
+    <p style="color:#999; font-size:12px; margin-top:4px;">
+        偵測到裝置類型：@DeviceType
+        @if (DeviceType == "Windows" && !CanSaveToDesktop)
+        {
+            <text>（此瀏覽器不支援直接另存到桌面，請改用上方「下載 QR Code 圖片」按鈕，或改用 Edge／Chrome 瀏覽器。）</text>
+        }
+    </p>
+}
+
+@if (!string.IsNullOrEmpty(StatusMessage))
+{
+    <p style="color:@(IsError ? "#c00" : "#080")">@StatusMessage</p>
+}
+
+@if (!string.IsNullOrEmpty(QrPngBase64))
+{
+    <div style="margin-top:12px;">
+        <img src="@($"data:image/png;base64,{QrPngBase64}")" alt="Pay Me QR Code" style="width:260px; height:260px; border:1px solid #ccc;" />
+    </div>
+    <details style="margin-top:8px;">
+        <summary style="cursor:pointer; color:#666;">QR Code 內容（JSON，除錯用）</summary>
+        <TelerikTextArea Value="@GeneratedJson" ReadOnly="true" Width="600px" Rows="6" />
+        <div style="margin-top:6px;">
+            <TelerikButton Size="sm" OnClick="@CopyJsonAsync">複製</TelerikButton>
+            @if (!string.IsNullOrEmpty(CopyStatusMessage))
+            {
+                <span style="margin-left:8px; color:#666; font-size:12px;">@CopyStatusMessage</span>
+            }
+        </div>
+    </details>
+}
+
+@code {
+    // ---- 已綁定支票帳戶選擇器：填入 payeeBkCod/payeeAcctInfo - 與 InGoingQuery.razor/
+    // PayeeAction.razor 的「提示(執票人)側」選擇器邏輯一致（含「僅供提示用途」綁定），而非
+    // OutGoingQuery.razor/DrawerAction.razor/ClientSign.razor 的「付款(發票人)側」邏輯 - 本頁使用者是
+    // 執票人(收款人)，不是發票人(付款人)。 ----
+    private class BindingOption
+    {
+        public string Key { get; set; } = "";
+        public string Label { get; set; } = "";
+        public CheckAccountBinding Binding { get; set; } = null!;
+    }
+
+    private List<BindingOption> BindingOptions { get; set; } = new();
+    private string? SelectedBindingKey { get; set; }
+
+    // Moved from OnInitializedAsync into the firstRender branch below: ProtectedSessionStorage's JS
+    // interop (used by SigningService.* calls to attach the auth token) can race the circuit's own
+    // readiness when called from OnInitializedAsync, throwing a TaskCanceledException that leaves the
+    // auth header unset and surfaces as a spurious 401 TOKEN_INVALID. OnAfterRenderAsync(firstRender)
+    // only runs after the first render over an established circuit, so it's safe there - same reasoning
+    // as the device-detection JS calls below, which already lived in this method.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var (bindings, _) = await SigningService.GetCheckAccountBindingsAsync();
+            if (bindings != null)
+            {
+                BindingOptions = bindings.Select(b => new BindingOption
+                {
+                    Key = $"{b.payeeBkCod}|{b.payingBkCod}|{b.drwrAcctNo}",
+                    Label = (b.isDefault ? "★ " : "") + (b.payeeBkCod ?? b.payingBkCod) + " / " + b.drwrAcctNo +
+                            (string.IsNullOrEmpty(b.drwr) ? "" : $"（{b.drwr}）") +
+                            (string.IsNullOrEmpty(b.payingBkCod) ? "（僅供提示用途）" : ""),
+                    Binding = b,
+                }).ToList();
+
+                // 預設帶入清單中的第一筆（而非挑選 isDefault 綁定）- 依使用者指示。
+                var preselect = BindingOptions.FirstOrDefault();
+                if (preselect != null)
+                {
+                    ApplyBinding(preselect);
+                }
+            }
+
+            try
+            {
+                DeviceType = await JS.InvokeAsync<string>("detectDeviceType");
+                CanSaveToDesktop = await JS.InvokeAsync<bool>("canSaveFileToDesktop");
+            }
+            catch
+            {
+                DeviceType = null;
+                CanSaveToDesktop = false;
+            }
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void OnBindingPicked(string? key)
+    {
+        var option = BindingOptions.FirstOrDefault(o => o.Key == key);
+        if (option != null)
+        {
+            ApplyBinding(option);
+        }
+        StateHasChanged();
+    }
+
+    private void ApplyBinding(BindingOption option)
+    {
+        SelectedBindingKey = option.Key;
+        PayeeBkCod = option.Binding.payeeBkCod ?? option.Binding.payingBkCod!;
+        PayeeAcctInfo = option.Binding.drwrAcctNo.TrimStart('0');
+        if (string.IsNullOrEmpty(PayeeAcctInfo)) PayeeAcctInfo = option.Binding.drwrAcctNo;
+    }
+
+    private class CodeNameOption
+    {
+        public string Code { get; set; } = "";
+        public string Name { get; set; } = "";
+    }
+
+    private static readonly List<CodeNameOption> CheckTypeOptions = new()
+    {
+        new() { Code = "61", Name = "61 電子支票" },
+        new() { Code = "62", Name = "62 電子本行支票" },
+    };
+
+    private static readonly List<CodeNameOption> PayeeNoOptions = new()
+    {
+        new() { Code = "01", Name = "01 企業戶統編" },
+        new() { Code = "02", Name = "02 手機" },
+        new() { Code = "03", Name = "03 戶名" },
+        new() { Code = "04", Name = "04 統編末4碼" },
+    };
+
+    // ---- 支票基本資訊（可選） ----
+    private string? CheckNo { get; set; }
+    private DateTime? CheckD { get; set; }
+    private long? Amt { get; set; }
+    private string CheckType { get; set; } = "61";
+    private string? PayingBkCod { get; set; }
+    private string? DrwrAcctNo { get; set; }
+
+    // ---- 執票人(收款人)資訊（可選） ----
+    private string? PayeeBkCod { get; set; }
+    private string? PayeeAcctInfo { get; set; }
+    private string PayeeNo { get; set; } = "01";
+    private string? PayeeIdNo { get; set; }
+
+    private bool IsError { get; set; }
+    private string StatusMessage { get; set; } = "";
+    private string? GeneratedJson { get; set; }
+    private string? QrPngBase64 { get; set; }
+    private string? CopyStatusMessage { get; set; }
+    private string? DeviceType { get; set; }
+    private bool CanSaveToDesktop { get; set; }
+
+    private async Task GenerateQrAsync()
+    {
+        IsError = false;
+        StatusMessage = "";
+        QrPngBase64 = null;
+        GeneratedJson = null;
+        StateHasChanged();
+
+        try
+        {
+            var payload = new ECheck.Models.API01.UserSignedSignaturePayload
+            {
+                checkBaseInfo = new ECheck.Models.API01.CheckBaseInfo
+                {
+                    checkNo = (CheckNo ?? "").Trim().ToUpperInvariant(),
+                    checkD = CheckD?.ToString("yyyyMMdd") ?? "",
+                    currCod = "TWD",
+                    amt = Amt ?? 0,
+                    checkType = CheckType,
+                    payingBkCod = (PayingBkCod ?? "").Trim(),
+                    drwrAcctNo = (DrwrAcctNo ?? "").Trim(),
+                },
+                payeeInfo = new ECheck.Models.API01.PayeeInfo
+                {
+                    payeeBkCod = (PayeeBkCod ?? "").Trim(),
+                    payeeAcctInfo = (PayeeAcctInfo ?? "").Trim(),
+                    payeeNo = PayeeNo,
+                    payeeIdNo = (PayeeIdNo ?? "").Trim(),
+                },
+            };
+
+            // Formatting.None (compact, no whitespace) - this JSON is what goes straight into the
+            // QR code, so keeping it as short as possible keeps the QR code itself simpler/denser.
+            GeneratedJson = JsonConvert.SerializeObject(payload, Formatting.None);
+
+            var pngBytes = QrCodeHelper.GeneratePng(GeneratedJson);
+            QrPngBase64 = Convert.ToBase64String(pngBytes);
+            StatusMessage = "已產生 QR Code，可點選下方按鈕下載圖片，或直接以「Pay You」頁面掃描本畫面上的圖片。";
+        }
+        catch (Exception ex)
+        {
+            IsError = true;
+            StatusMessage = $"產生 QR Code 失敗：{ex.Message}";
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task DownloadQrAsync()
+    {
+        if (string.IsNullOrEmpty(QrPngBase64)) return;
+        await JS.InvokeVoidAsync("downloadBase64File", QrPngBase64, "payme-qrcode.png", "image/png");
+    }
+
+    private async Task SaveToDesktopAsync()
+    {
+        if (string.IsNullOrEmpty(QrPngBase64)) return;
+        try
+        {
+            var saved = await JS.InvokeAsync<bool>("savePngToDesktop", QrPngBase64, "payme-qrcode.png");
+            if (saved)
+            {
+                IsError = false;
+                StatusMessage = "已另存到桌面。";
+            }
+            else
+            {
+                // 使用者在另存對話框按下取消 - 不視為錯誤。
+                StatusMessage = "已取消另存。";
+            }
+        }
+        catch (Exception ex)
+        {
+            IsError = true;
+            StatusMessage = $"另存到桌面失敗：{ex.Message}";
+        }
+        StateHasChanged();
+    }
+
+    private async Task CopyJsonAsync()
+    {
+        if (string.IsNullOrEmpty(GeneratedJson)) return;
+        bool ok;
+        try
+        {
+            ok = await JS.InvokeAsync<bool>("copyTextToClipboard", GeneratedJson);
+        }
+        catch
+        {
+            ok = false;
+        }
+        CopyStatusMessage = ok ? "已複製到剪貼簿。" : "複製失敗，請手動選取文字複製。";
+        StateHasChanged();
+    }
+}

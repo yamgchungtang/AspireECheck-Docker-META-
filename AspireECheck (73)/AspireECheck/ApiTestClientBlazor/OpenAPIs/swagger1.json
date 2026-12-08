@@ -1,0 +1,6111 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "BorderCollie Admin API",
+    "description": "BorderCollie行政管理系統，包括身份驗證，權限管理，審核軌跡 202308010",
+    "version": "Rev 1.0"
+  },
+  "paths": {
+    "/api/Account/GetUsersOnRole": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "具有某種角色的使用者",
+        "requestBody": {
+          "description": "UserSearchData, 只有角色名稱(userSearchData.role)是必須的.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserSearchData"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserSearchData"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserSearchData"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserGridData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/QueryUsers": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "查詢以獲取用戶數據詳細信息",
+        "description": "userQueryData.UserName : startsWith\r\nuserQueryData.bUserNameExact and userQueryData.UserName : EndsWith\r\nuserQueryData.uname : StartsWith\r\nuserQueryData.bBranchExact and userQueryData.branch : EndsWith\r\nuserQueryData.branch : StartsWith\r\nuserQueryData.ubuild :StartsWith;\r\nuserQueryData.udateBegin : Greater or equal userQueryData.udateBegin)\r\nuserQueryData.udateEnd : Less or Equal userQueryData.udateEnd",
+        "requestBody": {
+          "description": "查詢條件, 空(\"\")成員表示忽略",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQueryData"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQueryData"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQueryData"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserGridData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/QueryUsersForUpdate": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "查詢用戶數據以進行更新 (Auth roles: uu)",
+        "description": "userQueryData.UserName : startsWith\r\nuserQueryData.bUserNameExact and userQueryData.UserName : EndsWith\r\nuserQueryData.uname : StartsWith\r\nuserQueryData.bBranchExact and userQueryData.branch : EndsWith\r\nuserQueryData.branch : StartsWith\r\nuserQueryData.ubuild :StartsWith;\r\nuserQueryData.udateBegin : Greater or equal userQueryData.udateBegin)\r\nuserQueryData.udateEnd : Less or Equal userQueryData.udateEnd",
+        "requestBody": {
+          "description": "查詢條件, 空(\"\")成員表示忽略",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQueryData"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQueryData"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQueryData"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Custom_IdentityUser"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/UpdateUser": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "更新帳號 (Auth roles: uu)",
+        "description": "回傳訊息: 0,更新帳號成功, 1 更新帳號出錯",
+        "requestBody": {
+          "description": "Custom_IdentityUser to replace",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Custom_IdentityUser"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Custom_IdentityUser"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Custom_IdentityUser"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/UpdateUser2": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "parameters": [
+          {
+            "name": "RoleStr",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ClaimStr",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Custom_IdentityUser"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Custom_IdentityUser"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Custom_IdentityUser"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/UpdateUserPending": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "待核可更新帳號 (Auth roles: uu)",
+        "requestBody": {
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Custom_IdentityUser"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Custom_IdentityUser"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Custom_IdentityUser"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/DiscardUpdateUserPending": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "駁回待核可 (Auth roles: uu)",
+        "parameters": [
+          {
+            "name": "strPendingResult",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/ApproveUpdateUserPending": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "確認待核可 (Auth roles: uu)",
+        "parameters": [
+          {
+            "name": "strPendingResult",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/GetUpdatePendingUser": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "獲取所有待核可的更新用戶數據的請求 (Auth roles: uu)",
+        "requestBody": {
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DateTimeRange"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DateTimeRange"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DateTimeRange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StringList_Result_Model"
+                },
+                "example": {"$id":"1","strList":{"$id":"2","$values":["a string","b string","c string"]},"errorCode":"1","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/GetAllUsers": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "得到所有的使用者",
+        "description": "回傳訊息: 0,登入成功, 9 系統出錯",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserGridData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/AddUser": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "新增使用者 (Auth roles: uu)",
+        "description": "回傳訊息:  0 建立帳號成功, 1 建立帳號失敗(NIBranch), 2 建立帳號失敗(userData.type userData.value),3 建立帳號失敗(userData.claims), 4 建立帳號失敗(userData.roles), 5 建立帳號失敗, 6 帳號已存在, 9 系統出錯，請通知管理員",
+        "requestBody": {
+          "description": "userData.roles: list of roles tobe added, separator \" \", \",\", \";\" ; userData.claims list of claims to be added. separator ';'. The key-value of a claim is separated by ' ', or','; A claim (\"branch\", userData.branch) is added.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/AddUser2": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/ActionPending": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Action待核可 (Auth roles: uu)",
+        "description": "ActionPending(經辦) -- GetActionPending(主管) -- ApproveActionPending or DiscardActionPendingGetActionPending(主管)",
+        "parameters": [
+          {
+            "name": "nMode",
+            "in": "query",
+            "description": "0:AddUser 1.AddUserClaim 2. AddRoleClaim 3:DeleteUser 4: EditUserPass 5. RemoveUserClaim 6: RemoveRoleClaim 7. RemoveUserRole",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/ApproveActionPending": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "確認待核可Action (Auth roles: uu)",
+        "parameters": [
+          {
+            "name": "nMode",
+            "in": "query",
+            "description": "0:AddUser 1.AddUserClaim 2. AddRoleClaim 3:DeleteUser 4: EditUserPass 5. RemoveUserClaim 6: RemoveRoleClaim 7. RemoveUserRole",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/GetActionPending": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "獲取所有待核可的Action待用戶數據的請求 (Auth roles: uu)",
+        "parameters": [
+          {
+            "name": "nMode",
+            "in": "query",
+            "description": "0:AddUser 1.AddUserClaim 2. AddRoleClaim 3:DeleteUser 4: EditUserPass 5. RemoveUserClaim 6: RemoveRoleClaim 7. RemoveUserRole",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DateTimeRange"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DateTimeRange"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DateTimeRange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StringList_Result_Model"
+                },
+                "example": {"$id":"1","strList":{"$id":"2","$values":["a string","b string","c string"]},"errorCode":"1","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/DiscardActionPending": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "駁回新增待核可 (Auth roles: uu)",
+        "parameters": [
+          {
+            "name": "nMode",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/GetUserData": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "取得使用者角色聲明等等的詳細資料 (Auth roles: uu)",
+        "description": "回傳訊息:  0 找到此使用者成功, 1 找使用者錯誤 2 找不到此使用者",
+        "requestBody": {
+          "description": "InputUserDt, only userData.UserName is required.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDataDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/DeleteUser": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "刪除一個使用者",
+        "description": "回傳訊息:  0 刪除使用者成功, 1 刪除使用者失敗, 9 系統出錯",
+        "requestBody": {
+          "description": "InputUserDt,only userData.UserName is required",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/EditUserPass": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "變更使用者密碼",
+        "description": "回傳訊息: 0 變更密碼成功 1 變更密碼失敗, 2 帳號不存在, 3 密碼重複, 4 新增Claim BCLastPassHash失敗, 9 系統出錯",
+        "requestBody": {
+          "description": "InputUserDt,only userData.UserName, userData.upass, 新密碼, are required",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/GetRoles": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "取得所有的角色",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComboboxData"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/GetUserRoles": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "取得使用者的角色",
+        "requestBody": {
+          "description": "InputUserDt, only userData.UserName is required.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/GetDetailedUserRoles": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "取得使用者的角色描述 (Auth roles: uu)",
+        "requestBody": {
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComboboxData"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/AddRole": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "增加一個新的角色, separators = { ';', ',', ' ' } (Auth roles: uu)",
+        "description": "回傳訊息: 0 成功, 1 新增角色失敗 2 新增角色失敗,權限不足, 9 系統出錯",
+        "requestBody": {
+          "description": "InputUserDt, only userData.roles is required.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/AddUserRole": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "為使用者增加角色 (Auth roles: uu)",
+        "description": "回傳訊息:  0 新增角色成功, 1 新增角色失敗 2 角色不存在, 新增失敗, 3 帳號不存在",
+        "requestBody": {
+          "description": "InputUserDt, only userData.uid is required. userData.roles: list of roles to add",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/AddUserRole2": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/DeleteRole": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "刪除一個角色",
+        "description": "回傳訊息: 0 成功, 1 刪除角色失敗 2 刪除角色失敗,權限不足, 9 系統出錯",
+        "requestBody": {
+          "description": "InputUserDt, only userData.roles is required.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/RemoveUserRole": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "取消使用者的某一角色",
+        "description": "回傳訊息:  0 移除角色成功, 1 角色最少要一個, 2 移除角色失敗, 3 帳號不存在 4 刪除角色失敗,權限不足 9 系統出錯",
+        "requestBody": {
+          "description": "InputUserDt,only userData.UserName is required. userData.roles is the roles to be removed",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/GetClaimTypes": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "獲得可用聲明的類型 (Auth roles: uu)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComboboxData"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/GetRoleClaims": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "取得某個角色的聲明, 獲取 userData.roles 列表中的所有角色聲明. separators = { ';', ',', ' ' }",
+        "description": "",
+        "requestBody": {
+          "description": "InputUserDt, only userData.roles is required. It is the list of roles whose claims to b retrived.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComboboxData"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/GetUserClaims": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "取得某個使用者的聲明",
+        "description": "if(userData.type != null 而且 userData.type != \"\") 僅返回給定類型的聲明.",
+        "requestBody": {
+          "description": "InputUserDt, only userData.UserName is required.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComboboxData"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/AddRoleClaim": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "增加某個角色的聲明",
+        "description": "回傳訊息: 0 成功, 1新增聲明失敗, 2 新增聲明失敗, 沒有輸入聲明 3 建立聲明失敗, userData claims格式可能錯誤",
+        "requestBody": {
+          "description": "InputUserDt, only userData.roles is required. It is a list , with separqtors ';', ',', ' ', of roles whose claims to be added. (userData.type, userData.value ) 形成要添加的新聲明 or userData.claims形成要添加的新聲明列表. Claims separator ';', type-value separator ':' ','",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/AddUserClaim": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "增加某個使用者的聲明 (Auth roles: uu)",
+        "description": "回傳訊息: 0 成功, 1 新增聲明失敗 2 新增聲明失敗, 沒有輸入聲明, 3 新增聲明失敗 user claims格式可能錯誤, 4 使用者不存在",
+        "requestBody": {
+          "description": "InputUserDt, only userData.UserName is required. (userData.type, userData.value ) 形成要添加的新聲明 or userData.claims形成要添加的新聲明列表. Claims separator ';', type-value separator ':' ','",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/AddUserClaim2": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/RemoveRoleClaim": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "刪除某個角色的聲明",
+        "description": "回傳訊息: 0 移除聲明成功, 1 移除聲明失敗,  3 移除失敗, userData claims格式可能錯誤",
+        "requestBody": {
+          "description": "InputUserDt, only userData.roles is required. It is a list , with separqtors ';', ',', ' ', of roles whose claims to be added. (userData.type, userData.value ) 形成要添加的新聲明 or userData.claims形成要添加的新聲明列表. Claims separator ';', type-value separator ':' ','",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/RemoveUserClaim": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "刪除某個使用者的聲明",
+        "description": "回傳訊息: 0 移除聲明成功, 1 移除聲明失敗, 2 角色不存在, userData.roles可能格式錯誤, 3 移除失敗, userData claims格式可能錯誤",
+        "requestBody": {
+          "description": "InputUserDt, only userData.UserName is required. (userData.type userData.value) is the claims to be removed. userData.claims is the list of claims to be removed.  Claims separator ';', type-value separator ':' ','",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputUserDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Account/EnableLockoutAccounts": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "鎖定帳戶, 不能再被登入 (Auth roles: uu)",
+        "description": "userQueryData.UserName : startsWith\r\nuserQueryData.bUserNameExact and userQueryData.UserName : EndsWith\r\nuserQueryData.uname : StartsWith\r\nuserQueryData.bBranchExact and userQueryData.branch : EndsWith\r\nuserQueryData.branch : StartsWith\r\nuserQueryData.ubuild :StartsWith;\r\nuserQueryData.udateBegin : Greater or equal userQueryData.udateBegin)\r\nuserQueryData.udateEnd : Less or Equal userQueryData.udateEnd\r\n回傳訊息: 0 鎖定帳戶成功, 1 鎖定帳戶失敗, 2 鎖定帳戶失敗, 可能時間格式失敗, 9 系統出錯",
+        "parameters": [
+          {
+            "name": "EndDatetime",
+            "in": "query",
+            "description": "鎖定帳戶結束日期時間, 字符串, 空(\"\")表示忽略, 示例 \"20230312123000 +08:00\"",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "結束日期時間格式, 示例 \"yyyyMMddHHmmss zzz\", 默認\"yyyyMMddHHmmss zzz\"",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "查詢條件, 空(\"\")成員表示忽略",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQueryData"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQueryData"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQueryData"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/DisableLockoutAccounts": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "停止鎖定帳戶 (Auth roles: uu)",
+        "description": "userQueryData.UserName : startsWith\r\nuserQueryData.bUserNameExact and userQueryData.UserName : EndsWith\r\nuserQueryData.uname : StartsWith\r\nuserQueryData.bBranchExact and userQueryData.branch : EndsWith\r\nuserQueryData.branch : StartsWith\r\nuserQueryData.ubuild :StartsWith;\r\nuserQueryData.udateBegin : Greater or equal userQueryData.udateBegin)\r\nuserQueryData.udateEnd : Less or Equal userQueryData.udateEnd\r\n回傳訊息: 0 停止鎖定帳戶成功, 1 停止鎖定帳戶失敗 2 停止鎖定帳戶失敗找不到帳戶, 9 系統出錯",
+        "requestBody": {
+          "description": "查詢條件, 空(\"\")成員表示忽略",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQueryData"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQueryData"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQueryData"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/HasClaim": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "檢查當下登入者有無某個聲明, 不包括角色聲明 (Auth roles: uu)",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "description": "聲明類別",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "value",
+            "in": "query",
+            "description": "聲明值",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/AllClaimTypes": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "建議聲明類別 (Auth roles: uu)",
+        "description": "建議聲明類別",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/IsInAnyRole": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "檢查用戶是否有任何要核對的角色(role)。 (Auth roles: uu)",
+        "parameters": [
+          {
+            "name": "userName",
+            "in": "query",
+            "description": "用戶名稱ID, 如果是空白就是登入者",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "要核對的角色列",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/IsInAllRole": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "檢查用戶是否有全部要核對的角色(role)。 (Auth roles: uu)",
+        "parameters": [
+          {
+            "name": "userName",
+            "in": "query",
+            "description": "用戶名稱ID, 如果是空白就是登入者",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "要核對的角色列",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/HasClaimAny": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "檢查目前登入者是否有任何要核對的聲明的聲明(claim)。 (Auth roles: uu)",
+        "description": "包括登入者聲明, 登入者角色聲明, 是否有任何要核對的聲明的聲明",
+        "requestBody": {
+          "description": "要核對的聲明列",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OneClaim"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OneClaim"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OneClaim"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/HasClaimAll": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "檢查目前登入者是否有全部要核對的聲明(claim)。 (Auth roles: uu)",
+        "description": "包括登入者聲明, 登入者角色聲明, 是否有全部要核對的聲明的聲明",
+        "requestBody": {
+          "description": "要核對的聲明列",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OneClaim"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OneClaim"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OneClaim"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/UserHasClaim": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "檢查用戶是否有給定的聲明 (Auth roles: uu)",
+        "description": "包括登入者聲明, 登入者角色聲明, 是否有給定的聲明",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "description": "用戶名稱ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "聲明的類型",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "value",
+            "in": "query",
+            "description": "聲明的定值",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/GetUserClaim": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "get all claim value of a claim type. Separated by ':\" (Auth roles: uu)",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/UserHasClaimAny": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "檢查用戶是否有要核對的聲明 (Auth roles: uu)",
+        "description": "包括登入者聲明, 登入者角色聲明, 是否有要核對的聲明",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "description": "用戶名稱ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "要核對的聲明列",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OneClaim"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OneClaim"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OneClaim"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/UserHasClaimAll": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "檢查目前登入者是否有全部要核對的聲明(claim)。 (Auth roles: uu)",
+        "description": "包括登入者聲明, 登入者角色聲明, 是否有要核對的聲明",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "description": "用戶名稱ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "要核對的聲明列",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OneClaim"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OneClaim"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OneClaim"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/ImportPfxToStore": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "將 .pfx 憑證匯入（安裝）到伺服器的憑證存放區，並回傳其指紋 (Thumbprint)。 (Auth roles: uu)",
+        "parameters": [
+          {
+            "name": "password",
+            "in": "query",
+            "description": ".pfx 的保護密碼",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "storeName",
+            "in": "query",
+            "description": "目標憑證存放區，預設為 My（個人）",
+            "schema": {
+              "$ref": "#/components/schemas/StoreName"
+            }
+          },
+          {
+            "name": "storeLocation",
+            "in": "query",
+            "description": "目標存放區位置，預設為 CurrentUser",
+            "schema": {
+              "$ref": "#/components/schemas/StoreLocation"
+            }
+          },
+          {
+            "name": "exportable",
+            "in": "query",
+            "description": "是否允許私鑰之後被匯出，預設為 true",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "requestBody": {
+          "description": ".pfx 憑證檔案的位元組內容",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string",
+                "format": "byte"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "string",
+                "format": "byte"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "string",
+                "format": "byte"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/SignString": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "使用 M:NIAdminV1.Controllers.AccountController.ImportPfxToStore(System.Byte[],System.String,System.Security.Cryptography.X509Certificates.StoreName,System.Security.Cryptography.X509Certificates.StoreLocation,System.Boolean) 匯入並存於目前使用者名下（AspNetUserTokens, LoginProvider=\"NIAdminV1\", Name=\"ECheck\"）\r\n的憑證指紋，對傳入字串進行 PKCS#7 簽章，並回傳 Base64 編碼的簽章結果。 (Auth roles: uu)",
+        "requestBody": {
+          "description": "欲簽章的原始字串",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Account/SignStringMul": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "在既有的 PKCS#7 Base64 簽章字串上，以目前使用者名下（AspNetUserTokens, LoginProvider=\"NIAdminV1\", Name=\"ECheck\"）\r\n的憑證追加一個簽章（多重簽署 / Co-signing），並回傳重新編碼後的 Base64 PKCS#7 字串。 (Auth roles: uu)",
+        "requestBody": {
+          "description": "Pkcs7Base64: 既有的 PKCS#7 Base64 字串；ToBeSign: 原始被簽章的字串內容（detached 簽章需與原簽章時相同）",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignMulRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignMulRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignMulRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/BCPReport/QueryControllerTrace": {
+      "post": {
+        "tags": [
+          "BCPReport"
+        ],
+        "summary": "Queries controller trace records based on the provided filter criteria.",
+        "requestBody": {
+          "description": "The query filter containing optional criteria for filtering controller traces.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControllerTraceQuery"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControllerTraceQuery"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControllerTraceQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ControllerTrace"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/BCPReport/BCPQueryLogin": {
+      "post": {
+        "tags": [
+          "BCPReport"
+        ],
+        "summary": "報表查詢 - 使用者登 出/入 明細表",
+        "description": "輸入欄位: 識別號, 分行別, 登 出/入 類別, 登 出/入 日期(西元)(起/迄)\r\n輸出欄位: ID, 序號, 識別號, 姓名, 分行別, 登 出/入 類別, 登 出/入 日期/時間, 登 出/入 IP Address",
+        "parameters": [
+          {
+            "name": "Flag",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BCPQueryInput3"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BCPQueryInput3"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/BCPQueryInput3"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BCPLogReport3"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Login/CsrfToken": {
+      "get": {
+        "tags": [
+          "Login"
+        ],
+        "summary": "瀏覽器先取得本 API 的 CSRF Token，再送入 X-CSRF-TOKEN。",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/Login/Login": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "summary": "Bearer 用戶端登入；只回傳 JWT，不寫登入 Cookie。",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputLoginDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputLoginDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputLoginDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult_Model"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Login/LoginCookie": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "summary": "與一般登入共用限制；成功才寫 Cookie，期限與 JWT 相同。",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputLoginDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputLoginDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputLoginDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult_Model"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Login/SpecialLogin": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserConfirmData"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserConfirmData"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserConfirmData"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult_Model"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Login/SsoLogin": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SsoLoginRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SsoLoginRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SsoLoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult_Model"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Login/SsoLoginEx": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "summary": "與 SsoLogin 相同的帳號檢查，另外依使用者是否具 JWTRefresh 角色發出可更新的 Token。",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SsoLoginRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SsoLoginRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SsoLoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResult_Model"
+                },
+                "example": {"$id":"1","refreshToken":"REDACTED_CONFIGURE_LOCALLY","expiration":"2026-11-07T03:39:15.1201475+00:00","expirationString":"20261107033915120","token":"REDACTED_CONFIGURE_LOCALLY","errorCode":"0","message":"成功"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Login/Logout": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/SpecialLogout": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "summary": "特殊登出只登出，不再刪除使用者。 (Auth)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/LoginEx": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputLoginDt"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputLoginDt"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputLoginDt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResult_Model"
+                },
+                "example": {"$id":"1","refreshToken":"REDACTED_CONFIGURE_LOCALLY","expiration":"2026-11-07T03:39:15.1209817+00:00","expirationString":"20261107033915120","token":"REDACTED_CONFIGURE_LOCALLY","errorCode":"0","message":"成功"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Login/RefreshToken": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenModel"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenModel"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenModel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResult_Model"
+                },
+                "example": {"$id":"1","refreshToken":"REDACTED_CONFIGURE_LOCALLY","expiration":"2026-11-07T03:39:15.1212675+00:00","expirationString":"20261107033915121","token":"REDACTED_CONFIGURE_LOCALLY","errorCode":"0","message":"成功"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Login/LoginCheck": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult_Model"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/Revoke": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/RevokeAll": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth roles: uu)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/ClearAllUserSession": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth roles: uu)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/ClearAUserSession": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "parameters": [
+          {
+            "name": "userName",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/LastOKLogin": {
+      "get": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/LastLogin": {
+      "get": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/LastLoginSameIP": {
+      "get": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/LastLogout": {
+      "get": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/LastOKAction": {
+      "get": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/LastOKActionInDays": {
+      "get": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "parameters": [
+          {
+            "name": "nDays",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30
+            }
+          },
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/LastOKActionSameIPInDays": {
+      "get": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "parameters": [
+          {
+            "name": "nDays",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30
+            }
+          },
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/LastOKActionSameIPandPortInDays": {
+      "get": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "parameters": [
+          {
+            "name": "nDays",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30
+            }
+          },
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/Login/IdleActionSameIPInDays": {
+      "get": {
+        "tags": [
+          "Login"
+        ],
+        "summary": " (Auth)",
+        "parameters": [
+          {
+            "name": "nDays",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30
+            }
+          },
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "Req_RemoteIP",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "number",
+                  "format": "double"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/NIDictionaries/HDEL": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "刪除給volumn中的field項目",
+        "description": "If the key-field exists, then delete DB first, then Redis",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "鍵 (volumn)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "field",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/HDELKey": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "刪除給volumn中的所有字典項目",
+        "parameters": [
+          {
+            "name": "vol",
+            "in": "query",
+            "description": "volumn name",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/HDELKeyStartWith": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "刪除所有volumn with  prefix vol中的所有字典項目",
+        "parameters": [
+          {
+            "name": "vol",
+            "in": "query",
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/HGETAllVolumns": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "列出所有volumns",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/HSET": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "添加 更新 存在db和緩存在redis中",
+        "description": "(鍵,欄位)存在,然後更新value, 否則添加(key, field,value)",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "鍵 (volumn)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "field",
+            "in": "query",
+            "description": "欄位 (key)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "value",
+            "in": "query",
+            "description": "值 (Value)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/HSETNX": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "添加 存在db和緩存在redis中",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "鍵 (volumn)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "field",
+            "in": "query",
+            "description": "欄位 (key)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "value",
+            "in": "query",
+            "description": "值 (Value)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/HGET": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "從鍵、欄位獲取值",
+        "description": "Redis (key field value) map to NIDictionary (volumn key value)",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "鍵 (volumn)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "field",
+            "in": "query",
+            "description": "欄位 (key)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/HGETKeys": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "從Hashset鍵(Volumn)獲取所有欄位(key) 存在db和緩存在redis中",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "Redis Hashset key鍵",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/SADD": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "向集合添加一個或多個成員",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "集合的名稱",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/SCARD": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "獲取集合的成員數",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "集合的名稱",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/SMEMBERS": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "返回集合中的所有成員",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "集合的名稱",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/SISMEMBER": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "判斷成員元素是否是集合的成員",
+        "description": "如果成員元素是集合的成員，返回 true 。如果成員元素不是集合的成員，或 key 不存在，返回 false。",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "集合的名稱",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "value",
+            "in": "query",
+            "description": "成員元素",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/SREM": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "移除集合中的一個或多個成員元素，不存在的成員元素會被忽略",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "集合的名稱",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "value",
+            "in": "query",
+            "description": "成员元素",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/SPOP": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "移除集合中的指定 key 的一個或多個隨機元素，移除後會返回移除的元素",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "集合的名稱",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nCount",
+            "in": "query",
+            "description": "移除的集合元素的個數",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StringList_Result_Model"
+                },
+                "example": {"$id":"1","strList":{"$id":"2","$values":["a string","b string","c string"]},"errorCode":"1","message":"錯誤訊息"}
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StringList_Result_Model"
+                },
+                "example": {"$id":"1","strList":{"$id":"2","$values":["a string","b string","c string"]},"errorCode":"1","message":"錯誤訊息"}
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StringList_Result_Model"
+                },
+                "example": {"$id":"1","strList":{"$id":"2","$values":["a string","b string","c string"]},"errorCode":"1","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/SCombine": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "定集合之间的 0：並集，1：交集，2：差集",
+        "parameters": [
+          {
+            "name": "nMode",
+            "in": "query",
+            "description": "0：並集，1：交集，2：差集ˉ",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "key1",
+            "in": "query",
+            "description": "集合的名稱 1",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key2",
+            "in": "query",
+            "description": "集合的名稱 2",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StringList_Result_Model"
+                },
+                "example": {"$id":"1","strList":{"$id":"2","$values":["a string","b string","c string"]},"errorCode":"1","message":"錯誤訊息"}
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StringList_Result_Model"
+                },
+                "example": {"$id":"1","strList":{"$id":"2","$values":["a string","b string","c string"]},"errorCode":"1","message":"錯誤訊息"}
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StringList_Result_Model"
+                },
+                "example": {"$id":"1","strList":{"$id":"2","$values":["a string","b string","c string"]},"errorCode":"1","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/SetMove": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "將指定成員元素從 來源集合移動到 目的集合",
+        "parameters": [
+          {
+            "name": "key1",
+            "in": "query",
+            "description": "來源集合",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key2",
+            "in": "query",
+            "description": "目的集合",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "value",
+            "in": "query",
+            "description": "指定成员元素",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/HLoad": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "將整個字典從 DB 加載到 Redis 緩存在redis中",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/LoadAppSettings": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "將整個Congiguration file (appsettings.json)加載到 Redis 緩存在redis中",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/GetAppSettings": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "取得 db 中設定的 json 字串。 可以寫入appsettings.json。",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/GetAppSettingsDif": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "取得 db 和 appsettings 中設定之間差異的 json 字串",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/NIDictionaries/WriteAppSettings": {
+      "get": {
+        "tags": [
+          "NIDictionaries"
+        ],
+        "summary": "將db中的設定寫入appsettings.json並備份舊的",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/POC/GetActionData": {
+      "get": {
+        "tags": [
+          "POC"
+        ],
+        "summary": "獲取動作初始數據",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ActionName",
+            "in": "query",
+            "description": "通常這是網頁的 id 或標籤",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "uniqueItems": true,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StringStringTuple"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/POC/GetUserData": {
+      "get": {
+        "tags": [
+          "POC"
+        ],
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ActionName",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "uniqueItems": true,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StringStringTuple"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/POC/PostActionData": {
+      "post": {
+        "tags": [
+          "POC"
+        ],
+        "summary": "接收動作數據並保存在緩存中",
+        "description": "緩存=\"BCPocCache\", key=ActionName + \"_\" + UserID",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ActionName",
+            "in": "query",
+            "description": "通常這是網頁的 id 或標籤",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "uniqueItems": true,
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StringStringTuple"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "uniqueItems": true,
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StringStringTuple"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "uniqueItems": true,
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StringStringTuple"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/POC/ActionComplete": {
+      "get": {
+        "tags": [
+          "POC"
+        ],
+        "summary": "transfer from BCPocCacheAction to BCPocCacheUser",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ActionName",
+            "in": "query",
+            "description": "通常這是網頁的 id 或標籤",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/POC/ActionSuspend": {
+      "get": {
+        "tags": [
+          "POC"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ActionName",
+            "in": "query",
+            "description": "通常這是網頁的 id 或標籤",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/POC/ActionResume": {
+      "get": {
+        "tags": [
+          "POC"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ActionName",
+            "in": "query",
+            "description": "通常這是網頁的 id 或標籤",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Model"
+                },
+                "example": {"$id":"1","errorCode":"2","message":"錯誤訊息"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/POC/GetMenu": {
+      "get": {
+        "tags": [
+          "POC"
+        ],
+        "parameters": [
+          {
+            "name": "menuID",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MenuItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/POC/GetMenu11": {
+      "get": {
+        "tags": [
+          "POC"
+        ],
+        "parameters": [
+          {
+            "name": "menuID",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MenuItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/POC/GetMenu10": {
+      "get": {
+        "tags": [
+          "POC"
+        ],
+        "parameters": [
+          {
+            "name": "menuID",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MenuItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/POC/GetMenuItemDetail": {
+      "get": {
+        "tags": [
+          "POC"
+        ],
+        "parameters": [
+          {
+            "name": "menuID",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StringStringTuple"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BCPLogReport3": {
+        "required": [
+          "id",
+          "seqNum"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "seqNum": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "p_ID": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "p_Name": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "bankBranchCode": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "logType": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "logTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "logIP": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "logResult": {
+            "maxLength": 10,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "logRemark": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "報表查詢輸出 - 使用者登 出/入 明細表\r\n輸出欄位: ID, 序號, 識別號, 姓名, 分行別, 登 出/入 類別, 登 出/入 日期/時間, 登 出/入 IP Address"
+      },
+      "BCPQueryInput3": {
+        "type": "object",
+        "properties": {
+          "p_ID": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "bankBranchCode": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "logType": {
+            "maxLength": 10,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "logDateStart": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "logDateEnd": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "報表查詢輸入 - 使用者登 出/入 明細表\r\n輸入欄位: 識別號, 分行別,  登 出/入 類別, 登 出/入 日期(西元)(起/迄)"
+      },
+      "ComboboxData": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "selected": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ControllerTrace": {
+        "type": "object",
+        "properties": {
+          "controllerTraceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "controllerName": {
+            "maxLength": 75,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "actionName": {
+            "maxLength": 75,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "routeName": {
+            "maxLength": 75,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "p_Name": {
+            "maxLength": 75,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "p_IsAuthenticated": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "index1": {
+            "type": "string",
+            "nullable": true
+          },
+          "index2": {
+            "type": "string",
+            "nullable": true
+          },
+          "req_ParamList": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/URLParam"
+            },
+            "nullable": true
+          },
+          "req_Path": {
+            "maxLength": 75,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "req_Query": {
+            "maxLength": 75,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "req_Protocal": {
+            "maxLength": 25,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "req_Timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "req_LocalIP": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "req_LocalPort": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "req_RemoteIP": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "req_RemotePort": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "req_Method": {
+            "maxLength": 25,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "req_Scheme": {
+            "maxLength": 25,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "req_ContentType": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "res_Code": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "res_Note": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ControllerTraceQuery": {
+        "type": "object",
+        "properties": {
+          "controllerTraceId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "controllerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "actionName": {
+            "type": "string",
+            "nullable": true
+          },
+          "routeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "p_Name": {
+            "type": "string",
+            "nullable": true
+          },
+          "p_IsAuthenticated": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "index1": {
+            "type": "string",
+            "nullable": true
+          },
+          "index2": {
+            "type": "string",
+            "nullable": true
+          },
+          "req_Path": {
+            "type": "string",
+            "nullable": true
+          },
+          "req_Query": {
+            "type": "string",
+            "nullable": true
+          },
+          "req_Protocal": {
+            "type": "string",
+            "nullable": true
+          },
+          "req_TimestampBegin": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "req_TimestampEnd": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "req_LocalIP": {
+            "type": "string",
+            "nullable": true
+          },
+          "req_LocalPort": {
+            "type": "string",
+            "nullable": true
+          },
+          "req_RemoteIP": {
+            "type": "string",
+            "nullable": true
+          },
+          "req_RemotePort": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "req_Method": {
+            "maxLength": 25,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "req_Scheme": {
+            "type": "string",
+            "nullable": true
+          },
+          "req_ContentType": {
+            "type": "string",
+            "nullable": true
+          },
+          "res_Code": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "res_Note": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "req_ParamList": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Custom_IdentityUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "userName": {
+            "type": "string",
+            "nullable": true
+          },
+          "normalizedUserName": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "normalizedEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "emailConfirmed": {
+            "type": "boolean"
+          },
+          "passwordHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "securityStamp": {
+            "type": "string",
+            "nullable": true
+          },
+          "concurrencyStamp": {
+            "type": "string",
+            "nullable": true
+          },
+          "phoneNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "phoneNumberConfirmed": {
+            "type": "boolean"
+          },
+          "twoFactorEnabled": {
+            "type": "boolean"
+          },
+          "lockoutEnd": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lockoutEnabled": {
+            "type": "boolean"
+          },
+          "accessFailedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uid": {
+            "maxLength": 15,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "upass": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "uallowed": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "ucontrol": {
+            "maxLength": 254,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "urel": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "umacro": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "udate": {
+            "maxLength": 15,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "ustatus": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "description": "",
+            "nullable": true
+          },
+          "utime": {
+            "maxLength": 15,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "sealcode": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "msealcode": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "businesscode": {
+            "maxLength": 1024,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "mbusinesscode": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "companycode": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "uname": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "ugroup": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "clientip": {
+            "maxLength": 16,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "ubuild": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "initials": {
+            "maxLength": 1,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "niLoginErrorTimes": {
+            "maxLength": 3,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "niChkLoginDate": {
+            "maxLength": 8,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "niChkSuspendStatus": {
+            "maxLength": 1,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "niChgPassDate": {
+            "maxLength": 8,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "niChgPassList": {
+            "maxLength": 1024,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "niApproveStatus": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "niApproveData": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "res1": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "res2": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "res3": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "res4": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "res5": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "lastWorkDate": {
+            "maxLength": 15,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "refreshToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "refreshTokenExpiryTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DateTimeRange": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "InputLoginDt": {
+        "required": [
+          "password",
+          "userName"
+        ],
+        "type": "object",
+        "properties": {
+          "uid": {
+            "maxLength": 2048,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "userName": {
+            "maxLength": 25,
+            "minLength": 0,
+            "type": "string"
+          },
+          "password": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "InputUserDt": {
+        "type": "object",
+        "properties": {
+          "uid": {
+            "type": "string",
+            "nullable": true
+          },
+          "upass": {
+            "type": "string",
+            "nullable": true
+          },
+          "uname": {
+            "type": "string",
+            "nullable": true
+          },
+          "userName": {
+            "type": "string",
+            "nullable": true
+          },
+          "roles": {
+            "type": "string",
+            "description": "a sequence of role names separated by \" \", \",\", \";\"",
+            "nullable": true
+          },
+          "claims": {
+            "type": "string",
+            "description": "claims list of claims to be added. separator ';'. The key-value of a claim is separated by ' ', or','; A claim (\"branch\", userData.branch) is added.",
+            "nullable": true
+          },
+          "branch": {
+            "type": "string",
+            "description": "The branch id of the user",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "description": "The key value of the initial claim",
+            "nullable": true
+          },
+          "value": {
+            "type": "string",
+            "description": "The value of the initial claim",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "LoginResult_Model": {
+        "type": "object",
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "description": "0: 成功  其他: 失敗",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "description": "錯誤訊息",
+            "nullable": true
+          },
+          "token": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MenuItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "選單項目的 ID",
+            "format": "int32"
+          },
+          "text": {
+            "type": "string",
+            "description": "選單顯示的文字",
+            "nullable": true
+          },
+          "hasChildren": {
+            "type": "boolean",
+            "description": "是否有子選單"
+          },
+          "icon": {
+            "type": "string",
+            "description": "選單圖示",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "description": "導向的 URL",
+            "nullable": true
+          },
+          "disabled": {
+            "type": "boolean",
+            "description": "是否禁用此選單項目"
+          },
+          "expanded": {
+            "type": "boolean",
+            "description": "是否展開此選單"
+          },
+          "separator": {
+            "type": "boolean",
+            "description": "是否顯示分隔線"
+          },
+          "cssClass": {
+            "type": "string",
+            "description": "自訂 CSS 樣式",
+            "nullable": true
+          },
+          "href": {
+            "type": "string",
+            "nullable": true
+          },
+          "htmlAttributes": {
+            "type": "object",
+            "additionalProperties": { },
+            "description": "其他 HTML 屬性",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuItem"
+            },
+            "description": "子選單項目",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "定義選單項目的結構"
+      },
+      "OneClaim": {
+        "required": [
+          "type",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "value": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RefreshResult_Model": {
+        "type": "object",
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "description": "0: 成功  其他: 失敗",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "description": "錯誤訊息",
+            "nullable": true
+          },
+          "token": {
+            "type": "string",
+            "nullable": true
+          },
+          "refreshToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiration": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expirationString": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Result_Model": {
+        "type": "object",
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "description": "0: 成功  其他: 失敗",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "description": "錯誤訊息",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SignMulRequest": {
+        "required": [
+          "pkcs7Base64",
+          "toBeSign"
+        ],
+        "type": "object",
+        "properties": {
+          "pkcs7Base64": {
+            "minLength": 1,
+            "type": "string",
+            "description": "既有的 PKCS#7 Base64 字串"
+          },
+          "toBeSign": {
+            "minLength": 1,
+            "type": "string",
+            "description": "原始被簽章的字串內容（detached 簽章需與原簽章時完全相同）"
+          }
+        },
+        "additionalProperties": false,
+        "description": "M:NIAdminV1.Controllers.AccountController.SignStringMul(NIAdminV1.Controllers.AccountController.SignMulRequest) 的輸入模型：對既有的 PKCS#7 Base64 字串追加一個簽章。"
+      },
+      "SsoLoginRequest": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "StoreLocation": {
+        "enum": [
+          1,
+          2
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "StoreName": {
+        "enum": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "StringList_Result_Model": {
+        "type": "object",
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "description": "0: 成功  其他: 失敗",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "description": "錯誤訊息",
+            "nullable": true
+          },
+          "strList": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "StringStringTuple": {
+        "type": "object",
+        "properties": {
+          "item1": {
+            "type": "string",
+            "nullable": true
+          },
+          "item2": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TokenModel": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "refreshToken": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "URLParam": {
+        "type": "object",
+        "properties": {
+          "urlParamId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tag": {
+            "type": "string",
+            "nullable": true
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserConfirmData": {
+        "type": "object",
+        "properties": {
+          "strErrorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "strError_Message": {
+            "type": "string",
+            "nullable": true
+          },
+          "userID": {
+            "type": "string",
+            "nullable": true
+          },
+          "userName": {
+            "type": "string",
+            "nullable": true
+          },
+          "branchID": {
+            "type": "string",
+            "nullable": true
+          },
+          "group": {
+            "type": "string",
+            "nullable": true
+          },
+          "ip": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserDataDetail": {
+        "type": "object",
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "description": "0: 成功  其他: 失敗",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "description": "錯誤訊息",
+            "nullable": true
+          },
+          "uid": {
+            "type": "string",
+            "nullable": true
+          },
+          "userName": {
+            "type": "string",
+            "nullable": true
+          },
+          "roles": {
+            "type": "string",
+            "nullable": true
+          },
+          "claims": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserGridData": {
+        "type": "object",
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InputUserDt"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserQueryData": {
+        "type": "object",
+        "properties": {
+          "uid": {
+            "type": "string",
+            "nullable": true
+          },
+          "uname": {
+            "type": "string",
+            "nullable": true
+          },
+          "userName": {
+            "type": "string",
+            "nullable": true
+          },
+          "bUserNameExact": {
+            "type": "boolean"
+          },
+          "roles": {
+            "type": "string",
+            "description": "a sequence of role names separated by \" \", \",\", \";\"",
+            "nullable": true
+          },
+          "bRoleAny": {
+            "type": "boolean"
+          },
+          "claims": {
+            "type": "string",
+            "description": "claims list of claims to be added. separator ';'. The key-value of a claim is separated by ' ', or','; A claim (\"branch\", userData.branch) is added.",
+            "nullable": true
+          },
+          "bClaimAny": {
+            "type": "boolean"
+          },
+          "branch": {
+            "type": "string",
+            "description": "The branch id of the user",
+            "nullable": true
+          },
+          "bBranchExact": {
+            "type": "boolean"
+          },
+          "udateBegin": {
+            "type": "string",
+            "nullable": true
+          },
+          "udateEnd": {
+            "type": "string",
+            "nullable": true
+          },
+          "ubuild": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserSearchData": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "apiKey",
+        "description": "JWT Authorization",
+        "name": "Authorization",
+        "in": "header"
+      }
+    }
+  },
+  "security": [
+    {
+      "Bearer": [ ]
+    }
+  ]
+}

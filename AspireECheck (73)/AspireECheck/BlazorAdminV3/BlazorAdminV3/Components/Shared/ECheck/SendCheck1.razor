@@ -1,0 +1,250 @@
+﻿@* @using BlazorAdminV3.Services *@
+@using NIECheckCommon.Models
+@rendermode InteractiveServer
+@using System.Net;
+@using System.Net.Http;
+@using System.ComponentModel.DataAnnotations
+
+@using System.Net.Http.Headers
+@using AutoMapper
+@using BlazorAdminV3.Common
+@using BlazorAdminV3.Services
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using NIECheckCommon.Common
+@using NIECheckCommon.Models
+@using Newtonsoft.Json
+@using Telerik.Blazor
+@inject IHttpClientFactory httpClientFactory
+@* @inject BlazorAppContext blazorAppContext *@
+@inject IHttpContextAccessor httpContextAccessor
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject NavigationManager NavigationManager
+@using System.ComponentModel;
+@using System.Text.Json.Serialization;
+@using BlazorAdminV3.Components.Shared
+@using TelerikBlazorApp1
+@using static BlazorAdminV3.Components.Shared.ECheck.SendCheck
+@using static BlazorAdminV3.Components.Shared.ECheck.SendCheck1
+@inject IConfiguration Configuration
+@inject IMapper Mapper
+@inherits HomeButtonBase
+@inject CheckQueryOutGoingService QueryService
+
+
+<TelerikForm Model="@Payload">
+    <FormValidation>
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+    </FormValidation>
+
+    <FormItems>
+        <FormItem LabelText="查詢帳號" Field="@nameof(Payload.payeeAcctInfo)">
+            <Template>
+                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">查詢帳號</label>
+                <TelerikTextBox @bind-Value="Payload.payeeAcctInfo" Placeholder="請輸入帳號" Width="100%" />
+            </Template>
+        </FormItem>
+        <FormItem LabelText="查詢銀行代碼" Field="@nameof(Payload.payeeBkCod)">
+            <Template>
+                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">查詢銀行代碼</label>
+
+                <TelerikTextBox @bind-Value="Payload.payeeBkCod" Placeholder="請輸入銀行代碼" Width="100%" Enabled="false" />
+            </Template>
+        </FormItem>
+        <FormItem LabelText="執票人身份識別代碼" Field="@nameof(Payload.payeeNo)">
+            <Template>
+                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">執票人身份識別代碼</label>
+
+                <TelerikTextBox @bind-Value="Payload.payeeNo" Placeholder="請輸入身份識別代碼 01 or 02 ..." Width="100%" Enabled="false" />
+            </Template>
+        </FormItem>
+        <FormItem LabelText="執票人身份資訊" Field="@nameof(Payload.payeeIdNo)">
+            <Template>
+                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">執票人身份資訊</label>
+
+                <TelerikTextBox @bind-Value="Payload.payeeIdNo" Placeholder="請輸入身份資訊" Width="100%" Enabled="false" />
+            </Template>
+        </FormItem>
+        <!-- 可依 UnsignedDataPayload7_1 結構增加更多欄位 -->
+    </FormItems>
+
+    <FormButtons>
+        <TelerikButton Icon="@SvgIcon.Search" ButtonType="@ButtonType.Button" ThemeColor="primary" OnClick="@QueryButton" Enabled="@isEditable">查詢</TelerikButton>
+        <TelerikButton Icon="@SvgIcon.ApplyFormat" ButtonType="@ButtonType.Button" ThemeColor="primary" OnClick="@PreviousButton" Enabled="@isEditable">上一步</TelerikButton>    
+    </FormButtons>
+</TelerikForm>
+
+@if (Response != null)
+{
+    <p>查詢結果 ok </p>
+}
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="alert alert-danger mt-3">@ErrorMessage</div>
+}
+@code {
+
+    [Parameter]
+    public EventCallback<bool> OnValidSubmitComplete { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OnPreviousButtonClick { get; set; }
+
+    // [Parameter]
+    public NIECheckCommon.Models.UnsignedDataPayload7_1 Payload { get; set; } = new();
+
+    private bool _disposed;
+
+    private SignedDataResponseMsg7_1? Response = null;
+    private bool IsLoading = false;
+    private string? ErrorMessage = null;
+
+    private bool isEditable = true;
+
+    public void Dispose()
+    {
+        _disposed = true;
+    }
+
+    // private Telerik.Blazor.LoaderSize LoaderSize = Telerik.Blazor.LoaderSize.Small;
+    protected override void OnParametersSet()
+    {
+        if (OnValidSubmitComplete.Equals(null))
+        {
+            ErrorMessage = "父元件未傳遞必要參數1";
+        }
+        if (OnValidSubmitComplete.Equals(null))
+        {
+            ErrorMessage = "父元件未傳遞必要參數2";
+        }
+    }
+    private async Task QueryButton/* HandleSubmit */()
+    {
+        IsLoading = true;
+        ErrorMessage = null;
+        Response = null;
+
+        try
+        {
+            var apiBaseUrl = Configuration["NIBankECheck"] ?? "https://localhost:7320";
+            using (var _httpClient = httpClientFactory.CreateClient())
+            {
+                _httpClient.Timeout = TimeSpan.FromSeconds(230);
+                _httpClient.BaseAddress = new Uri(apiBaseUrl);
+                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token ?? "");
+                try
+                {
+                    var formFillingDTO = Payload;
+
+                    var response = await QueryService.SendEnquery(formFillingDTO);
+                    Response = response;
+                  
+                    if (response.rCode == "0000")
+                    {
+                        var holderName = response.holderName;
+                        await ProtectedSessionStore.SetAsync("SendCheckData_holderName", holderName);
+                    }
+                    else
+                    {
+                        ErrorMessage = $"查詢失敗: holderName empty  {response.rCode}  {response.rCodeDesc}";
+                    }
+
+                }
+                catch(Exception e)
+                {
+
+                }
+
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"系統錯誤: {ex.Message}";
+        }
+        finally
+        {
+            if (Response != null && !string.IsNullOrEmpty(Response.holderName))
+            {
+                if (OnValidSubmitComplete.HasDelegate)
+                {
+                    try
+                    {
+                        await OnValidSubmitComplete.InvokeAsync(true);
+                    }
+                    catch
+                    {
+                        // 忽略 callback 中的例外以避免破壞子元件邏輯
+                    }
+                }
+            }
+            else
+            {
+                {
+                         ErrorMessage = "查無資料";
+                }
+            }
+        }
+            // 通知父元件（true = 成功, false = 失敗）
+           
+        IsLoading = false;
+        
+        StateHasChanged();
+    }
+
+    private BlazorAppContext blazorAppContext = new();
+    public SendCheck2.__UserSignedPayload_1 InData { get; set; } = new();
+    public __UserSignedPayload __userSignedPayload { get; set; } = new();
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+
+            var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+            if (result.Success == false)
+            {
+                blazorAppContext = new BlazorAppContext();
+                await ProtectedSessionStore.SetAsync("BlazorAppContext", JsonConvert.SerializeObject(blazorAppContext));
+            }
+            else
+            {
+                blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+
+                var jsonSte = await ProtectedSessionStore.GetAsync<string>("SendCheckData");
+                __userSignedPayload = JsonConvert.DeserializeObject<__UserSignedPayload>(jsonSte.Value);
+
+                Payload = JsonCloner.DeepClone<__UserSignedPayload, NIECheckCommon.Models.UnsignedDataPayload7_1>(__userSignedPayload);
+                IsLoading = false;
+            }
+            // 如需基於取得的 session 更新 UI，呼叫 StateHasChanged
+            StateHasChanged();
+        }
+        catch (InvalidOperationException)
+        {
+            // 如果仍發生 JS interop 在不允許時被呼叫，可忽略或記錄
+            // 例如：prerendered 模式沒有開啟互動或錯誤環境
+        }
+        catch (Exception ex)
+        {
+            // 非必要時簡短處理或記 log
+            // Console.Error.WriteLine(ex);
+        }
+    }
+    private async Task PreviousButton()
+    {
+        if (OnPreviousButtonClick.HasDelegate)
+        {
+            try
+            {
+                await OnPreviousButtonClick.InvokeAsync(true);
+            }
+            catch
+            {
+                // 忽略 callback 中的例外以避免破壞子元件邏輯
+            }
+        }
+        StateHasChanged();
+
+    }
+}

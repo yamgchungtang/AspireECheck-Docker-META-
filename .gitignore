@@ -1,0 +1,32 @@
+# Build and IDE output
+**/bin/
+**/obj/
+**/.vs/
+**/node_modules/
+**/packages/
+**/TestResults/
+*.user
+*.suo
+*.log
+# Local secrets, certificates, databases and backups
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+*.bak*
+*.mdf
+*.ldf
+*.db
+*.sqlite*
+# Archives and compiled output
+*.zip
+*.7z
+*.rar
+*.dll
+*.exe
+*.pdb
+*.so
+*.dylib

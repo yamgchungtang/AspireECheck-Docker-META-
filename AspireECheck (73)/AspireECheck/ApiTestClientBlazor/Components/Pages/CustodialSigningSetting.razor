@@ -1,0 +1,1048 @@
+@page "/custodial-signing-setting"
+
+@using ApiTestClientBlazor.Services
+@using System.Security.Cryptography.X509Certificates
+@inject CustodialSigningService SigningService
+@inject NIBankECheckQueryService BankECheckService
+@inject PasskeyService PasskeyService
+@inject IJSRuntime JS
+
+<h2>
+    憑證代管簽章設定
+    <span style="font-size:12px; font-weight:normal; color:#2a6b3a; border:1px solid #2a6b3a; border-radius:4px; padding:2px 8px; margin-left:8px; vertical-align:middle;">aligned with eIDAS remote-signature principles</span>
+</h2>
+<p style="color:#666;">
+    將 .pfx 憑證檔案匯入 NIAdminV1 伺服器端的憑證存放區（Custodial Signing / 代管簽章），
+    匯入後其指紋會記錄於目前登入使用者名下，供日後呼叫 <code>SignString</code> / <code>SignStringMul</code>
+    由 NIAdminV1 代為簽章使用。對應 NIAdminV1 的 <code>api/Account/ImportPfxToStore</code>。
+</p>
+
+<p style="color:#444; font-size:13px; background:#eef6ff; padding:8px 10px; border-radius:4px; border:1px solid #cfe3fa;">
+    <b>以下所有憑證／支票帳戶綁定操作，預設套用於目前登入的使用者本身。</b>
+    如需代其他使用者設定，可在下方填入對方的帳號（UserName）；若該帳號確實是已註冊的使用者，之後的「匯入並
+    代管簽章憑證」「以父憑證自動產生並代管子憑證」「支票帳戶綁定（新增／刪除／設為預設）」都會改套用到該
+    帳號上，下方的「目前代管(綁定)憑證指紋」與「支票帳戶綁定」清單也會改顯示該帳號的資料。若留空，或填入
+    的帳號不是真實已註冊的使用者，則一律自動改回套用到目前登入的使用者本身，不會因此中斷或失敗。
+</p>
+<table style="border-collapse:separate; width:640px; margin-bottom:12px;">
+    <tr>
+        <td style="width:160px; text-align:right; padding:4px;">UserName（代操作對象）：</td>
+        <td style="padding:4px;">
+            <TelerikTextBox @bind-Value="@TargetUserName" OnChange="@OnTargetUserNameChangedAsync" Width="260px"
+                            Placeholder="留空＝目前登入的使用者本身" />
+            @if (!string.IsNullOrEmpty(TargetUserNameWarning))
+            {
+                <div style="color:#c00; font-size:12px; margin-top:4px;">@TargetUserNameWarning</div>
+            }
+        </td>
+    </tr>
+</table>
+
+<p style="color:#444; font-size:13px; background:#f5f5f5; padding:6px 10px; border-radius:4px;">
+    <b>目前代管(綁定)憑證指紋：</b> @(string.IsNullOrEmpty(Thumbprint) ? "（尚未匯入）" : Thumbprint)
+    &nbsp;|&nbsp;
+    <b>目前父憑證指紋：</b> @(string.IsNullOrEmpty(CurrentParentCertThumbprint) ? "（尚未設定，請見下方「父憑證設定」）" : CurrentParentCertThumbprint)
+</p>
+
+<table style="border-collapse:separate; width:640px;">
+    <tr>
+        <td style="width:160px; text-align:right; padding:4px;">.pfx 檔案：</td>
+        <td style="padding:4px;">
+            <InputFile OnChange="@OnPfxFileSelected" />
+            @if (!string.IsNullOrEmpty(PfxFileLabel))
+            {
+                <div style="color:#999; font-size:12px;">@PfxFileLabel</div>
+            }
+        </td>
+    </tr>
+    <tr>
+        <td style="width:160px; text-align:right; padding:4px;">密碼：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@Password" Password="true" Width="300px" /></td>
+    </tr>
+    <tr>
+        <td></td>
+        <td style="padding:4px;">
+            <TelerikButton Icon="@SvgIcon.Save" ThemeColor="primary" OnClick="@ImportAsync">匯入並代管簽章憑證</TelerikButton>
+            <TelerikButton Icon="@SvgIcon.Plus" OnClick="@AutoCreateChildCertAsync"
+                           Enabled="@(!string.IsNullOrEmpty(CurrentParentCertThumbprint))"
+                           Title="以下方「父憑證設定」目前設定的父憑證自動簽發一張子憑證，不需自備 .pfx 檔案">
+                以父憑證自動產生並代管子憑證
+            </TelerikButton>
+        </td>
+    </tr>
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <tr>
+            <td></td>
+            <td style="padding:4px; color:@(IsError ? "#c00" : "#2a7a2a");">@StatusMessage</td>
+        </tr>
+    }
+    @if (!string.IsNullOrEmpty(Thumbprint))
+    {
+        <tr>
+            <td style="width:160px; text-align:right; padding:4px;">目前代管憑證指紋：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@Thumbprint" Enabled="false" Width="400px" /></td>
+        </tr>
+        <tr>
+            <td style="width:160px; text-align:right; padding:4px;">主體名稱：</td>
+            <td style="padding:4px; color:#666;">@(CurrentCustodialCertSubject ?? "（未記錄）")</td>
+        </tr>
+    }
+</table>
+
+<hr style="margin:20px 0;" />
+
+<h4>父憑證設定（供簽發子憑證使用）</h4>
+<p style="color:#666; font-size:12px;">
+    將另一張 .pfx 憑證匯入伺服器端憑證存放區，並將其指紋記錄為系統目前使用的「父憑證」(Parent / CA
+    Certificate)，存放於 NIAdminV1 的 NIDictionary（volumn="CustodialSigningParentCert"）－這是系統層級、
+    所有使用者共用的單一設定，與上方「代管簽章憑證」存在個人（AspNetUserTokens）名下不同。之後簽發子憑證
+    （<code>NIECheckCommon.Common.PfxExporter.CreateChildCertificateInStore</code>）時，即以此處記錄的
+    指紋作為簽發者。對應 NIAdminV1 的 <code>api/Account/ImportPfxToStore</code>（匯入存放區）與
+    <code>api/NIDictionaries/HSET</code>（記錄為目前父憑證）。
+</p>
+
+<table style="border-collapse:separate; width:640px;">
+    <tr>
+        <td style="width:160px; text-align:right; padding:4px;">.pfx 檔案：</td>
+        <td style="padding:4px;">
+            <InputFile OnChange="@OnParentCertPfxFileSelected" />
+            @if (!string.IsNullOrEmpty(ParentCertPfxFileLabel))
+            {
+                <div style="color:#999; font-size:12px;">@ParentCertPfxFileLabel</div>
+            }
+        </td>
+    </tr>
+    <tr>
+        <td style="width:160px; text-align:right; padding:4px;">密碼：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@ParentCertPassword" Password="true" Width="300px" /></td>
+    </tr>
+    <tr>
+        <td></td>
+        <td style="padding:4px;">
+            <TelerikButton Icon="@SvgIcon.Save" ThemeColor="primary" OnClick="@ImportParentCertAsync">匯入並設為目前的父憑證</TelerikButton>
+        </td>
+    </tr>
+    @if (!string.IsNullOrEmpty(ParentCertStatusMessage))
+    {
+        <tr>
+            <td></td>
+            <td style="padding:4px; color:@(IsParentCertError ? "#c00" : "#2a7a2a");">@ParentCertStatusMessage</td>
+        </tr>
+    }
+    @if (!string.IsNullOrEmpty(CurrentParentCertThumbprint))
+    {
+        <tr>
+            <td style="width:160px; text-align:right; padding:4px;">目前的父憑證指紋：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@CurrentParentCertThumbprint" Enabled="false" Width="400px" /></td>
+        </tr>
+        <tr>
+            <td style="width:160px; text-align:right; padding:4px;">主體名稱：</td>
+            <td style="padding:4px; color:#666;">@(CurrentParentCertSubject ?? "（未記錄）")</td>
+        </tr>
+    }
+</table>
+
+<hr style="margin:20px 0;" />
+
+<h4>支票帳戶綁定（可綁定多個）</h4>
+<p style="color:#666; font-size:12px;">
+    每個使用者可以綁定多個支票帳戶（以提示銀行代碼 payingBkCod + 發票人帳號 drwrAcctNo 為鍵）。標示「預設」
+    的帳戶會做為其他頁面/流程預設使用的帳戶。
+</p>
+
+@if (Bindings.Count > 0)
+{
+    <table style="border-collapse:collapse; width:760px; margin-bottom:12px;">
+        <thead>
+            <tr style="background:#f5f5f5;">
+                <th style="text-align:left; padding:4px 8px; border-bottom:1px solid #ddd;">付款行代號（payingBkCod）</th>
+                <th style="text-align:left; padding:4px 8px; border-bottom:1px solid #ddd;">提示行代號（payeeBkCod）</th>
+                <th style="text-align:left; padding:4px 8px; border-bottom:1px solid #ddd;">帳號（drwrAcctNo）</th>
+                <th style="text-align:left; padding:4px 8px; border-bottom:1px solid #ddd;">戶名（drwr）</th>
+                <th style="text-align:left; padding:4px 8px; border-bottom:1px solid #ddd;">登記地碼（drwrPlace）</th>
+                <th style="text-align:center; padding:4px 8px; border-bottom:1px solid #ddd;">預設</th>
+                <th style="padding:4px 8px; border-bottom:1px solid #ddd;"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var binding in Bindings)
+            {
+                <tr>
+                    <td style="padding:4px 8px;">@(string.IsNullOrEmpty(binding.payingBkCod) ? "（無，僅供提示用途）" : binding.payingBkCod)</td>
+                    <td style="padding:4px 8px;">@(string.IsNullOrEmpty(binding.payeeBkCod) ? "（無，不可作為提示用途）" : binding.payeeBkCod)</td>
+                    <td style="padding:4px 8px;">@binding.drwrAcctNo</td>
+                    <td style="padding:4px 8px;">@binding.drwr</td>
+                    <td style="padding:4px 8px;">@binding.drwrPlace</td>
+                    <td style="padding:4px 8px; text-align:center;">
+                        @if (binding.isDefault)
+                        {
+                            <span style="color:#2a7a2a; font-weight:bold;">✓</span>
+                        }
+                        else
+                        {
+                            <TelerikButton Size="sm" OnClick="@(() => SetDefaultBindingAsync(binding))">設為預設</TelerikButton>
+                        }
+                    </td>
+                    <td style="padding:4px 8px;">
+                        <TelerikButton Size="sm" ThemeColor="error" OnClick="@(() => DeleteBindingAsync(binding))">刪除</TelerikButton>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p style="color:#999;">目前尚未綁定任何支票帳戶。</p>
+}
+
+<h5>新增支票帳戶綁定</h5>
+<table style="border-collapse:separate; width:640px;">
+    <tr>
+        <td style="width:160px; text-align:right; padding:4px;">提示銀行代碼（payingBkCod，共 9 碼）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@NewPayingBkCod" Width="200px" MaxLength="9" /></td>
+    </tr>
+    <tr>
+        <td style="width:160px; text-align:right; padding:4px;">發票人帳號（drwrAcctNo）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@NewDrwrAcctNo" Width="200px" MaxLength="9" /></td>
+    </tr>
+    <tr>
+        <td></td>
+        <td style="padding:4px; color:#999; font-size:12px;">
+            以下兩項僅在 CheckAccountInfoDBs 尚無對應資料、需要自動新建立時才會用到；若該帳號已存在，會被忽略。
+        </td>
+    </tr>
+    <tr>
+        <td style="width:160px; text-align:right; padding:4px;">發票人戶名（drwr）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@NewDrwr" Width="300px" MaxLength="160" /></td>
+    </tr>
+    <tr>
+        <td style="width:160px; text-align:right; padding:4px;">發票人登記地碼（drwrPlace）：</td>
+        <td style="padding:4px;">
+            <TelerikDropDownList Data="@CityCodeOptions" TextField="Name" ValueField="Code"
+                                  @bind-Value="@NewDrwrPlace" Width="220px" DefaultText="請選擇縣市" />
+        </td>
+    </tr>
+    <tr>
+        <td style="width:160px; text-align:right; padding:4px;">設為預設：</td>
+        <td style="padding:4px;"><TelerikCheckBox @bind-Value="@NewSetAsDefault" /></td>
+    </tr>
+    <tr>
+        <td></td>
+        <td style="padding:4px;">
+            <TelerikButton Icon="@SvgIcon.Plus" ThemeColor="primary" OnClick="@AddBindingAsync">新增綁定</TelerikButton>
+        </td>
+    </tr>
+    @if (!string.IsNullOrEmpty(SettingsStatusMessage))
+    {
+        <tr>
+            <td></td>
+            <td style="padding:4px; color:@(IsSettingsError ? "#c00" : "#2a7a2a");">@SettingsStatusMessage</td>
+        </tr>
+    }
+</table>
+
+<hr style="margin:20px 0;" />
+
+<h4>新增僅供提示(執票人)用途的支票帳戶資料</h4>
+<p style="color:#666; font-size:12px;">
+    這筆資料只會寫入 NIBankECheck 本地的 CheckAccountInfoDBs，不會建立上方「支票帳戶綁定」（不綁定於目前
+    登入使用者，也不會出現在「用戶端簽章」/「提示銀行查詢」頁面的帳戶選擇器中）。payingBkCod 會設為
+    null（代表此帳號不可作為付款(發票人)帳戶使用），payeeBkCod 則直接採用下方輸入的 7 碼銀行代碼。
+</p>
+<table style="border-collapse:separate; width:640px;">
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">提示行代號（payeeBkCod，7 碼）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@PayeeOnlyPayeeBkCod" Width="200px" MaxLength="7" /></td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">帳號（drwrAcctNo）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@PayeeOnlyAcctNo" Width="200px" MaxLength="9" /></td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">戶名（drwr）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@PayeeOnlyDrwr" Width="300px" MaxLength="160" /></td>
+    </tr>
+    <tr>
+        <td style="width:200px; text-align:right; padding:4px;">登記地碼（drwrPlace）：</td>
+        <td style="padding:4px;">
+            <TelerikDropDownList Data="@CityCodeOptions" TextField="Name" ValueField="Code"
+                                  @bind-Value="@PayeeOnlyDrwrPlace" Width="220px" DefaultText="請選擇縣市" />
+        </td>
+    </tr>
+    <tr>
+        <td></td>
+        <td style="padding:4px;">
+            <TelerikButton Icon="@SvgIcon.Plus" OnClick="@AddPayeeOnlyCheckAccountInfoAsync">新增（僅供提示用途）</TelerikButton>
+        </td>
+    </tr>
+    @if (!string.IsNullOrEmpty(PayeeOnlyStatusMessage))
+    {
+        <tr>
+            <td></td>
+            <td style="padding:4px; color:@(IsPayeeOnlyError ? "#c00" : "#2a7a2a");">@PayeeOnlyStatusMessage</td>
+        </tr>
+    }
+    @if (!string.IsNullOrEmpty(PayeeOnlyQrPngBase64))
+    {
+        <tr>
+            <td style="text-align:right; padding:4px; vertical-align:top;">Pay Me QR Code：</td>
+            <td style="padding:4px;">
+                <p style="color:#666; font-size:12px; margin:0 0 6px 0;">
+                    已依此次新增的提示行代號／帳號自動產生「Pay Me」付款請求 QR Code（金額、支票號碼等欄位留空，
+                    供付款方掃描後填寫；識別代碼預設為 01 企業戶統編、身份資訊留空，如需更改請改至「Pay Me」頁面
+                    自行調整後重新產生）。
+                </p>
+                <img src="@($"data:image/png;base64,{PayeeOnlyQrPngBase64}")" alt="Pay Me QR Code" style="width:180px; height:180px; border:1px solid #ccc;" />
+                <div style="margin-top:6px;">
+                    <TelerikButton Size="sm" OnClick="@DownloadPayeeOnlyQrAsync">下載 QR Code 圖片</TelerikButton>
+                </div>
+            </td>
+        </tr>
+    }
+</table>
+
+<hr style="margin:20px 0;" />
+
+<h4>Passkey（裝置通行密鑰／Face ID、Touch ID、Windows Hello、Android 指紋辨識）</h4>
+<p style="color:#666; font-size:12px;">
+    註冊後，日後進行代管簽章等高風險操作前，可先以本機的 Face ID / Touch ID / Windows Hello 進行一次
+    「步驟驗證」(step-up authentication)，驗證通過後再由 NIAdminV1 代為完成實際簽章。對應 NIAdminV1 的
+    <code>api/Passkey/RegisterOptions</code> / <code>api/Passkey/RegisterComplete</code>。
+</p>
+<p style="color:#b05a00; font-size:12px;">
+    以下 Passkey 一律對應「目前登入的使用者本身」，不受上方「UserName（代操作對象）」欄位影響 - 實際簽章
+    （SignString/SignStringMul）也永遠只認登入者自己的 Passkey，與代操作對象無關。
+</p>
+<p style="color:#666; font-size:12px;">
+    可提供 FIDO 服務，由裝置生物特徵驗證 FIDO 金鑰後，以 FIDO 金鑰啟動電子憑證，具備更好的安全與便利性。
+</p>
+<p style="color:#666; font-size:12px;">
+    Android 手機亦支援：Android 9 以上、使用 Chrome（約 108 版以上）等 Chromium 核心瀏覽器時，可用裝置本身的
+    指紋辨識或臉部解鎖註冊、驗證 Passkey，並預設同步至 Google 密碼管理工具。
+</p>
+
+<table style="border-collapse:separate; width:640px;">
+    <tr>
+        <td style="width:160px; text-align:right; padding:4px;">目前狀態：</td>
+        <td style="padding:4px;">@(HasPasskey ? "已註冊 Passkey" : "尚未註冊 Passkey")</td>
+    </tr>
+</table>
+
+@if (Passkeys.Count > 0)
+{
+    <table style="border-collapse:separate; width:640px; margin-top:8px;">
+        <tr style="color:#666; font-size:12px;">
+            <td style="padding:4px;">裝置名稱</td>
+            <td style="padding:4px;">註冊時間</td>
+            <td style="padding:4px;"></td>
+        </tr>
+        @foreach (var pk in Passkeys)
+        {
+            <tr>
+                <td style="padding:4px;">@(string.IsNullOrEmpty(pk.DeviceName) ? "（未命名裝置）" : pk.DeviceName)</td>
+                <td style="padding:4px;">@pk.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                <td style="padding:4px;">
+                    <TelerikButton Icon="@SvgIcon.Trash" ThemeColor="error" Size="@ThemeConstants.Button.Size.Small" OnClick="@(() => CancelPasskeyAsync(pk.Id))">取消</TelerikButton>
+                </td>
+            </tr>
+        }
+    </table>
+}
+
+<table style="border-collapse:separate; width:640px; margin-top:8px;">
+    <tr>
+        <td style="width:160px; text-align:right; padding:4px;">裝置名稱（選填）：</td>
+        <td style="padding:4px;"><TelerikTextBox @bind-Value="@PasskeyDeviceName" Width="300px" Placeholder="例如：我的 iPhone" /></td>
+    </tr>
+    <tr>
+        <td></td>
+        <td style="padding:4px;">
+            <TelerikButton Icon="@SvgIcon.Plus" ThemeColor="primary" OnClick="@RegisterPasskeyAsync">註冊 Passkey</TelerikButton>
+        </td>
+    </tr>
+    @if (!string.IsNullOrEmpty(PasskeyStatusMessage))
+    {
+        <tr>
+            <td></td>
+            <td style="padding:4px; color:@(IsPasskeyError ? "#c00" : "#2a7a2a");">@PasskeyStatusMessage</td>
+        </tr>
+    }
+</table>
+
+@code {
+    private byte[]? PfxBytes { get; set; }
+    private string? PfxFileLabel { get; set; }
+    private string Password { get; set; } = "";
+    private string StatusMessage { get; set; } = "";
+    private bool IsError { get; set; } = false;
+    private string? Thumbprint { get; set; }
+    private string? CurrentCustodialCertSubject { get; set; }
+
+    private string TargetUserName { get; set; } = "";
+
+    /// <summary>目前輸入的目標使用者帳號，trim 後的非空字串；留空則為 null，代表「套用到目前登入的使用者
+    /// 本身」。是否為真實已註冊的使用者由伺服器端 AccountController.ResolveActingUserAsync 判斷，這裡不
+    /// 重複驗證 - 填入不存在的帳號時，伺服器端會自動改套用到目前登入的使用者本身，不會因此失敗。</summary>
+    private string? TargetUsernameOrNull => string.IsNullOrWhiteSpace(TargetUserName) ? null : TargetUserName.Trim();
+
+    private string? TargetUserNameWarning { get; set; }
+
+    // ---- 父憑證設定（供簽發子憑證使用；系統層級，存於 NIAdminV1 的 NIDictionary，非個人設定） ----
+    private byte[]? ParentCertPfxBytes { get; set; }
+    private string? ParentCertPfxFileLabel { get; set; }
+    private string ParentCertPassword { get; set; } = "";
+    private string ParentCertStatusMessage { get; set; } = "";
+    private bool IsParentCertError { get; set; } = false;
+    private string? CurrentParentCertThumbprint { get; set; }
+    private string? CurrentParentCertSubject { get; set; }
+
+    private List<CheckAccountBinding> Bindings { get; set; } = new();
+
+    private string NewPayingBkCod { get; set; } = "";
+    private string NewDrwrAcctNo { get; set; } = "";
+    private string NewDrwr { get; set; } = "";
+    private string? NewDrwrPlace { get; set; }
+    private bool NewSetAsDefault { get; set; } = false;
+
+    private string SettingsStatusMessage { get; set; } = "";
+    private bool IsSettingsError { get; set; } = false;
+
+    // ---- 新增僅供提示(執票人)用途的支票帳戶資料（CheckAccountInfoDBs 專用，不建立支票帳戶綁定） ----
+    private string PayeeOnlyPayeeBkCod { get; set; } = "";
+    private string PayeeOnlyAcctNo { get; set; } = "";
+    private string PayeeOnlyDrwr { get; set; } = "";
+    private string? PayeeOnlyDrwrPlace { get; set; }
+    private string PayeeOnlyStatusMessage { get; set; } = "";
+    private bool IsPayeeOnlyError { get; set; } = false;
+    private string? PayeeOnlyQrPngBase64 { get; set; }
+
+    // ---- Passkey / WebAuthn (FIDO2) registration ----
+    private bool HasPasskey { get; set; } = false;
+    private List<PasskeyInfo> Passkeys { get; set; } = new();
+    private string PasskeyDeviceName { get; set; } = "";
+    private string PasskeyStatusMessage { get; set; } = "";
+    private bool IsPasskeyError { get; set; } = false;
+
+    private async Task AddPayeeOnlyCheckAccountInfoAsync()
+    {
+        IsPayeeOnlyError = false;
+        PayeeOnlyStatusMessage = "";
+        PayeeOnlyQrPngBase64 = null;
+
+        var payeeBkCod = PayeeOnlyPayeeBkCod.Trim();
+        if (payeeBkCod.Length != 7 || !payeeBkCod.All(char.IsDigit))
+        {
+            IsPayeeOnlyError = true;
+            PayeeOnlyStatusMessage = "提示行代號（payeeBkCod）須為 7 碼數字。";
+            StateHasChanged();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(PayeeOnlyAcctNo) || string.IsNullOrWhiteSpace(PayeeOnlyDrwr) || string.IsNullOrEmpty(PayeeOnlyDrwrPlace))
+        {
+            IsPayeeOnlyError = true;
+            PayeeOnlyStatusMessage = "帳號、戶名與登記地碼皆為必填。";
+            StateHasChanged();
+            return;
+        }
+
+        // 先存入 AspNetUserTokens（payingBkCod: null，payeeBkCod 為此帳戶的 7 碼代號），讓這個僅供提示
+        // (執票人)用途的帳戶之後也能被「用戶端簽章」/「提示銀行查詢」頁面的帳戶選擇器挑選到；若使用者目前
+        // 完全沒有任何已綁定的帳戶，這一筆也會依既有規則被設為預設。
+        var (binding, bindingError) = await SigningService.SaveCheckAccountBindingAsync(
+            payingBkCod: null,
+            drwrAcctNo: PayeeOnlyAcctNo.Trim(),
+            drwr: PayeeOnlyDrwr.Trim(),
+            drwrPlace: PayeeOnlyDrwrPlace,
+            payeeBkCod: payeeBkCod,
+            targetUsername: TargetUsernameOrNull);
+
+        if (bindingError != null || binding == null)
+        {
+            IsPayeeOnlyError = true;
+            PayeeOnlyStatusMessage = $"新增支票帳戶綁定失敗：{bindingError}";
+            StateHasChanged();
+            return;
+        }
+
+        // 依使用者指示：在此（登記/綁定此提示用途支票帳戶的當下）就自動產生對應的「Pay Me」QR Code，
+        // 不須額外跳去 Pay Me 頁面重新輸入一次同樣的提示行代號／帳號。只有「僅供提示用途」這個表單一定會
+        // 有 payeeBkCod（已於上方驗證為必填的 7 碼數字）；上方「新增支票帳戶綁定」(AddBindingAsync) 一般
+        // 綁定的 payeeBkCod 永遠是 null，不適用於產生收款用的 Pay Me QR Code，故不在該處比照辦理。
+        // qrErrorNote 不直接寫入 PayeeOnlyStatusMessage - 下方 ensureResult/ensureError 的三段
+        // if/else-if/else 緊接著會整段覆寫該訊息，在這裡寫入會立刻被蓋掉；改為先暫存，待那段邏輯決定好
+        //最終訊息後，再附加於其後（見下方 IsPayeeOnlyError = false; 之後的區塊）。
+        string? qrErrorNote = null;
+        try
+        {
+            var qrPayload = new ECheck.Models.API01.UserSignedSignaturePayload
+            {
+                checkBaseInfo = new ECheck.Models.API01.CheckBaseInfo
+                {
+                    checkNo = "",
+                    checkD = "",
+                    currCod = "TWD",
+                    amt = 0,
+                    checkType = "61",
+                    payingBkCod = "",
+                    drwrAcctNo = "",
+                },
+                payeeInfo = new ECheck.Models.API01.PayeeInfo
+                {
+                    payeeBkCod = payeeBkCod,
+                    payeeAcctInfo = PayeeOnlyAcctNo.Trim(),
+                    payeeNo = "01",
+                    payeeIdNo = "",
+                },
+            };
+            var qrJson = JsonConvert.SerializeObject(qrPayload, Formatting.None);
+            PayeeOnlyQrPngBase64 = Convert.ToBase64String(QrCodeHelper.GeneratePng(qrJson));
+        }
+        catch (Exception ex)
+        {
+            PayeeOnlyQrPngBase64 = null;
+            qrErrorNote = $"自動產生 Pay Me QR Code 失敗：{ex.Message}";
+        }
+
+        var (ensureResult, _, ensureError) = await BankECheckService.EnsureCheckAccountInfoDBAsync(
+            payingBkCod: null,
+            drwrAcctNo: PayeeOnlyAcctNo.Trim(),
+            drwr: PayeeOnlyDrwr.Trim(),
+            drwrPlace: PayeeOnlyDrwrPlace,
+            payeeBkCod: payeeBkCod);
+
+        IsPayeeOnlyError = false;
+        if (ensureError != null)
+        {
+            PayeeOnlyStatusMessage = $"已新增支票帳戶綁定。（檢查/補登 CheckAccountInfoDBs 失敗：{ensureError}）";
+        }
+        else if (ensureResult?.Created == true)
+        {
+            PayeeOnlyStatusMessage = "已新增僅供提示(執票人)用途的支票帳戶綁定，並已於 CheckAccountInfoDBs 自動建立對應的資料。";
+        }
+        else
+        {
+            PayeeOnlyStatusMessage = "已新增僅供提示(執票人)用途的支票帳戶綁定，CheckAccountInfoDBs 中已有對應的資料。";
+        }
+        if (qrErrorNote != null)
+        {
+            PayeeOnlyStatusMessage += $"（{qrErrorNote}）";
+        }
+
+        PayeeOnlyPayeeBkCod = "";
+        PayeeOnlyAcctNo = "";
+        PayeeOnlyDrwr = "";
+        PayeeOnlyDrwrPlace = null;
+
+        await LoadBindingsAsync();
+    }
+
+    private async Task DownloadPayeeOnlyQrAsync()
+    {
+        if (string.IsNullOrEmpty(PayeeOnlyQrPngBase64)) return;
+        await JS.InvokeVoidAsync("downloadBase64File", PayeeOnlyQrPngBase64, "payme-qrcode.png", "image/png");
+    }
+
+    private class CityCodeOption
+    {
+        public string Code { get; set; } = "";
+        public string Name { get; set; } = "";
+    }
+
+    /// <summary>發票人登記地碼（drwrPlace）/付款銀行所在地（payingPlace）共用的 5 碼縣市代碼表，
+    /// 對應 NIECheckCommon.Models.ExchangeModels.CheckAccountInfo0 的文件註解。</summary>
+    private static readonly List<CityCodeOption> CityCodeOptions = new()
+    {
+        new() { Code = "10002", Name = "10002 宜蘭縣" },
+        new() { Code = "10004", Name = "10004 新竹縣" },
+        new() { Code = "10005", Name = "10005 苗栗縣" },
+        new() { Code = "10007", Name = "10007 彰化縣" },
+        new() { Code = "10008", Name = "10008 南投縣" },
+        new() { Code = "10009", Name = "10009 雲林縣" },
+        new() { Code = "10010", Name = "10010 嘉義縣" },
+        new() { Code = "10013", Name = "10013 屏東縣" },
+        new() { Code = "10014", Name = "10014 臺東縣" },
+        new() { Code = "10015", Name = "10015 花蓮縣" },
+        new() { Code = "10016", Name = "10016 澎湖縣" },
+        new() { Code = "10017", Name = "10017 基隆市" },
+        new() { Code = "10018", Name = "10018 新竹市" },
+        new() { Code = "10020", Name = "10020 嘉義市" },
+        new() { Code = "09007", Name = "09007 連江縣" },
+        new() { Code = "09020", Name = "09020 金門縣" },
+        new() { Code = "63000", Name = "63000 臺北市" },
+        new() { Code = "64000", Name = "64000 高雄市" },
+        new() { Code = "65000", Name = "65000 新北市" },
+        new() { Code = "66000", Name = "66000 臺中市" },
+        new() { Code = "67000", Name = "67000 臺南市" },
+        new() { Code = "68000", Name = "68000 桃園市" },
+    };
+
+    private bool _initialLoadDone;
+
+    // Moved from OnInitializedAsync: ProtectedSessionStorage's JS interop (used by SigningService.* calls
+    // to attach the auth token) can race the circuit's own readiness when called from OnInitializedAsync,
+    // throwing a TaskCanceledException that leaves the auth header unset and surfaces as a spurious 401
+    // TOKEN_INVALID. OnAfterRenderAsync(firstRender) only runs after the first render over an established
+    // circuit, so JS interop is safe there.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _initialLoadDone) return;
+        _initialLoadDone = true;
+
+        await LoadBindingsAsync();
+        await LoadParentCertInfoAsync();
+        await LoadCurrentCustodialCertThumbprintAsync();
+        await LoadPasskeyStatusAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>UserName 欄位變更時，重新載入憑證指紋／主體名稱／支票帳戶綁定清單，讓畫面整體反映「目前
+    /// 是在代哪個使用者操作」，而不是只有送出時才套用到新的目標 - 否則使用者會看著自己的綁定清單卻以為是
+    /// 在幫別人操作。父憑證（系統層級，非個人）與 Passkey（僅限本人）不受此欄位影響，故不重新載入。</summary>
+    private async Task OnTargetUserNameChangedAsync()
+    {
+        var trimmed = TargetUserName?.Trim() ?? "";
+        if (trimmed.Length > 0)
+        {
+            var (exists, currentUserName, checkError) = await SigningService.CheckUsernameAsync(trimmed);
+            if (checkError == null && !exists)
+            {
+                TargetUserNameWarning = string.IsNullOrEmpty(currentUserName)
+                    ? $"找不到使用者 '{trimmed}'，已改回套用至目前登入的使用者本身。"
+                    : $"找不到使用者 '{trimmed}'，已改回套用至目前登入的使用者本身（{currentUserName}）。";
+                TargetUserName = currentUserName ?? "";
+            }
+            else
+            {
+                TargetUserNameWarning = null;
+            }
+        }
+        else
+        {
+            TargetUserNameWarning = null;
+        }
+
+        await LoadCurrentCustodialCertThumbprintAsync();
+        await LoadBindingsAsync();
+        StateHasChanged();
+    }
+
+    private async Task LoadPasskeyStatusAsync()
+    {
+        var (hasPasskey, error) = await PasskeyService.HasPasskeyAsync();
+        HasPasskey = error == null && hasPasskey;
+
+        var (passkeys, listError) = await PasskeyService.ListPasskeysAsync();
+        if (listError != null)
+        {
+            // Surface this instead of silently showing an empty list - a 404/500 here almost
+            // always means NIAdminV1 (the server project) hasn't been rebuilt/restarted since
+            // ListPasskeys was added to PasskeyController, even though HasPasskeyAsync above
+            // (an older, already-deployed endpoint) still succeeds.
+            Passkeys = new List<PasskeyInfo>();
+            IsPasskeyError = true;
+            PasskeyStatusMessage = $"無法取得已註冊的 Passkey 清單：{listError}";
+        }
+        else
+        {
+            Passkeys = passkeys ?? new List<PasskeyInfo>();
+        }
+
+        StateHasChanged();
+    }
+
+    // Deletes one registered passkey (ownership re-checked server-side). Named CancelPasskeyAsync
+    // rather than RemovePasskeyAsync to avoid colliding with PasskeyService's method of that name.
+    private async Task CancelPasskeyAsync(Guid id)
+    {
+        IsPasskeyError = false;
+        PasskeyStatusMessage = "";
+        StateHasChanged();
+
+        var (success, error) = await PasskeyService.RemovePasskeyAsync(id);
+        if (!success)
+        {
+            IsPasskeyError = true;
+            PasskeyStatusMessage = $"取消 Passkey 失敗：{error}";
+            StateHasChanged();
+            return;
+        }
+
+        PasskeyStatusMessage = "已取消該 Passkey。";
+        await LoadPasskeyStatusAsync();
+    }
+
+    // Registration ceremony: ask NIAdminV1 for a CredentialCreateOptions challenge, hand it to
+    // the browser's navigator.credentials.create() via wwwroot/js/webauthn.js, then send the
+    // resulting attestation back to NIAdminV1 to be verified and stored.
+    private async Task RegisterPasskeyAsync()
+    {
+        IsPasskeyError = false;
+        PasskeyStatusMessage = "";
+        StateHasChanged();
+
+        var (options, ceremonyToken, optionsError) = await PasskeyService.GetRegisterOptionsAsync();
+        if (optionsError != null || options == null || ceremonyToken == null)
+        {
+            IsPasskeyError = true;
+            PasskeyStatusMessage = $"無法建立 Passkey 註冊挑戰：{optionsError}";
+            StateHasChanged();
+            return;
+        }
+
+        System.Text.Json.JsonElement attestationResponse;
+        try
+        {
+            attestationResponse = await JS.InvokeAsync<System.Text.Json.JsonElement>("webauthnRegister", options.Value);
+        }
+        catch (Exception ex)
+        {
+            IsPasskeyError = true;
+            PasskeyStatusMessage = $"瀏覽器端 Passkey 註冊失敗或已取消：{ex.Message}";
+            StateHasChanged();
+            return;
+        }
+
+        var (success, completeError) = await PasskeyService.RegisterCompleteAsync(
+            attestationResponse, ceremonyToken, string.IsNullOrWhiteSpace(PasskeyDeviceName) ? null : PasskeyDeviceName.Trim());
+        if (!success)
+        {
+            IsPasskeyError = true;
+            PasskeyStatusMessage = $"Passkey 註冊失敗：{completeError}";
+            StateHasChanged();
+            return;
+        }
+
+        HasPasskey = true;
+        PasskeyStatusMessage = "Passkey 註冊成功。";
+        StateHasChanged();
+    }
+
+    private async Task LoadCurrentCustodialCertThumbprintAsync()
+    {
+        // 目前代管(綁定)憑證指紋存於 AspNetUserTokens（LoginProvider="NIAdminV1", Name="ECheck"），
+        // 與 ImportPfxToStore/CreateChildCertificateFromParentAndBind 寫入的是同一個值；這裡用既有的
+        // 通用 GetUserSetting("ECheck") 讀回來，讓畫面一打開就能看到，而不是只有剛匯入完那一刻才顯示。
+        var (value, error) = await SigningService.GetUserSettingAsync("ECheck", TargetUsernameOrNull);
+        Thumbprint = error == null && !string.IsNullOrEmpty(value) ? value : null;
+
+        // 主體名稱同樣存於 AspNetUserTokens（Name="ECheckSubject"），僅供畫面顯示用途 - 手動匯入
+        // (ImportAsync) 由前端讀取 .pfx 本身的 Subject 寫入，自動產生 (CreateChildCertificateFromParentAndBind)
+        // 則由伺服器端在簽發子憑證時寫入（見 AccountController 該端點內的 childSubjectName）。
+        var (subjectValue, subjectError) = await SigningService.GetUserSettingAsync("ECheckSubject", TargetUsernameOrNull);
+        CurrentCustodialCertSubject = subjectError == null && !string.IsNullOrEmpty(subjectValue) ? subjectValue : null;
+
+        StateHasChanged();
+    }
+
+    private async Task LoadParentCertInfoAsync()
+    {
+        var (thumbprint, subject, error) = await SigningService.GetParentCertInfoAsync();
+        // error != null 時單純代表讀取失敗（例如 NIAdminV1 尚未重啟以套用 NIDictionary 端點），
+        // 而 thumbprint/subject 皆為 null（且 error 為 null）代表單純還沒有人設定過父憑證 -
+        // 兩種情況畫面上都只是不顯示「目前的父憑證」區塊，不特別跳錯誤訊息打擾使用者載入頁面。
+        CurrentParentCertThumbprint = error == null ? thumbprint : null;
+        CurrentParentCertSubject = error == null ? subject : null;
+        StateHasChanged();
+    }
+
+    private async Task LoadBindingsAsync()
+    {
+        var (bindings, error) = await SigningService.GetCheckAccountBindingsAsync(TargetUsernameOrNull);
+        if (error == null && bindings != null)
+        {
+            Bindings = bindings;
+        }
+        else if (error != null)
+        {
+            IsSettingsError = true;
+            SettingsStatusMessage = $"讀取支票帳戶綁定失敗：{error}";
+        }
+        StateHasChanged();
+    }
+
+    private async Task AddBindingAsync()
+    {
+        IsSettingsError = false;
+        SettingsStatusMessage = "";
+
+        if (string.IsNullOrWhiteSpace(NewPayingBkCod) || string.IsNullOrWhiteSpace(NewDrwrAcctNo))
+        {
+            IsSettingsError = true;
+            SettingsStatusMessage = "提示銀行代碼與發票人帳號皆為必填。";
+            StateHasChanged();
+            return;
+        }
+
+        var (binding, error) = await SigningService.SaveCheckAccountBindingAsync(
+            NewPayingBkCod, NewDrwrAcctNo, NewDrwr, NewDrwrPlace, NewSetAsDefault, targetUsername: TargetUsernameOrNull);
+
+        if (error != null || binding == null)
+        {
+            IsSettingsError = true;
+            SettingsStatusMessage = $"新增支票帳戶綁定失敗：{error}";
+            StateHasChanged();
+            return;
+        }
+
+        // 綁定存妥後，順便確保 NIBankECheck 的 CheckAccountInfoDBs 中有對應的支票帳戶資料；缺少時會依
+        // BankInfoDBs 對應的銀行資料，搭配剛填入的 drwr/drwrPlace 自動補登一筆（參見
+        // NIBankECheckQueryService.EnsureCheckAccountInfoDBAsync）。這一步失敗不影響「綁定已新增」的結果，
+        // 只附加提示訊息。
+        var (ensureResult, _, ensureError) = await BankECheckService.EnsureCheckAccountInfoDBAsync(
+            NewPayingBkCod, NewDrwrAcctNo, NewDrwr, NewDrwrPlace);
+
+        IsSettingsError = false;
+        if (ensureError != null)
+        {
+            SettingsStatusMessage = $"已新增支票帳戶綁定。（檢查/補登 CheckAccountInfoDBs 失敗：{ensureError}）";
+        }
+        else if (ensureResult?.Created == true)
+        {
+            SettingsStatusMessage = "已新增支票帳戶綁定，並已於 CheckAccountInfoDBs 自動建立對應的支票帳戶資料。";
+        }
+        else
+        {
+            SettingsStatusMessage = "已新增支票帳戶綁定，CheckAccountInfoDBs 中已有對應的支票帳戶資料。";
+        }
+
+        NewPayingBkCod = "";
+        NewDrwrAcctNo = "";
+        NewDrwr = "";
+        NewDrwrPlace = null;
+        NewSetAsDefault = false;
+
+        await LoadBindingsAsync();
+    }
+
+    private async Task DeleteBindingAsync(CheckAccountBinding binding)
+    {
+        IsSettingsError = false;
+        SettingsStatusMessage = "";
+
+        var (success, error) = await SigningService.DeleteCheckAccountBindingAsync(binding.payingBkCod, binding.drwrAcctNo, binding.payeeBkCod, TargetUsernameOrNull);
+        if (!success)
+        {
+            IsSettingsError = true;
+            SettingsStatusMessage = $"刪除支票帳戶綁定失敗：{error}";
+            StateHasChanged();
+            return;
+        }
+
+        SettingsStatusMessage = "已刪除支票帳戶綁定。";
+        await LoadBindingsAsync();
+    }
+
+    private async Task SetDefaultBindingAsync(CheckAccountBinding binding)
+    {
+        IsSettingsError = false;
+        SettingsStatusMessage = "";
+
+        var (success, error) = await SigningService.SetDefaultCheckAccountBindingAsync(binding.payingBkCod, binding.drwrAcctNo, binding.payeeBkCod, TargetUsernameOrNull);
+        if (!success)
+        {
+            IsSettingsError = true;
+            SettingsStatusMessage = $"設定預設支票帳戶失敗：{error}";
+            StateHasChanged();
+            return;
+        }
+
+        SettingsStatusMessage = "已設為預設支票帳戶。";
+        await LoadBindingsAsync();
+    }
+
+    private async Task OnPfxFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        try
+        {
+            using var stream = file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            PfxBytes = ms.ToArray();
+            PfxFileLabel = $"已選擇檔案：{file.Name}（{PfxBytes.Length:N0} bytes）";
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            PfxBytes = null;
+            PfxFileLabel = $"讀取檔案失敗：{ex.Message}";
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task ImportAsync()
+    {
+        IsError = false;
+        StatusMessage = "";
+
+        if (PfxBytes is null)
+        {
+            IsError = true;
+            StatusMessage = "請先選擇 .pfx 憑證檔案。";
+            StateHasChanged();
+            return;
+        }
+
+        if (string.IsNullOrEmpty(Password))
+        {
+            IsError = true;
+            StatusMessage = "請輸入密碼。";
+            StateHasChanged();
+            return;
+        }
+
+        var (thumbprint, error) = await SigningService.ImportPfxToStoreAsync(PfxBytes, Password, TargetUsernameOrNull);
+
+        if (error != null)
+        {
+            IsError = true;
+            StatusMessage = $"匯入失敗：{error}";
+            Thumbprint = null;
+        }
+        else
+        {
+            IsError = false;
+            StatusMessage = "匯入成功，憑證已代管並可供簽章使用。";
+            Thumbprint = thumbprint;
+
+            // 僅為了在畫面上顯示主體名稱方便識別，用 EphemeralKeySet 讀取、不寫入任何存放區；
+            // 讀取或儲存失敗都不影響憑證本身是否已匯入成功，僅「主體名稱」那一行不會顯示。
+            try
+            {
+                using var cert = new X509Certificate2(PfxBytes, Password, X509KeyStorageFlags.EphemeralKeySet);
+                CurrentCustodialCertSubject = cert.Subject;
+                await SigningService.SaveUserSettingAsync("ECheckSubject", cert.Subject, TargetUsernameOrNull);
+            }
+            catch
+            {
+                CurrentCustodialCertSubject = null;
+            }
+
+            Password = "";
+        }
+
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// "以父憑證自動產生並代管子憑證" 按鈕：不需要使用者自備 .pfx 檔案，直接用下方「父憑證設定」
+    /// 目前記錄的父憑證指紋，呼叫 NIAdminV1 自動簽發一張子憑證、匯入其憑證存放區，並把新指紋記錄到
+    /// 目前登入使用者名下 - 結果與手動匯入一樣會更新上方「目前代管(綁定)憑證指紋」。
+    /// </summary>
+    private async Task AutoCreateChildCertAsync()
+    {
+        IsError = false;
+        StatusMessage = "";
+        StateHasChanged();
+
+        var (thumbprint, error) = await SigningService.CreateChildCertificateFromParentAndBindAsync(TargetUsernameOrNull);
+
+        if (error != null || thumbprint == null)
+        {
+            IsError = true;
+            StatusMessage = $"自動產生子憑證失敗：{error}";
+        }
+        else
+        {
+            IsError = false;
+            StatusMessage = "已以目前的父憑證自動產生子憑證，並設為代管簽章憑證。";
+            Thumbprint = thumbprint;
+
+            // 主體名稱由伺服器端於簽發子憑證時一併寫入 AspNetUserTokens（Name="ECheckSubject"），
+            // 這裡直接讀回來顯示，不必自己重新組出與伺服器端相同的字串格式。
+            var (subjectValue, subjectError) = await SigningService.GetUserSettingAsync("ECheckSubject", TargetUsernameOrNull);
+            CurrentCustodialCertSubject = subjectError == null && !string.IsNullOrEmpty(subjectValue) ? subjectValue : null;
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task OnParentCertPfxFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        try
+        {
+            using var stream = file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            ParentCertPfxBytes = ms.ToArray();
+            ParentCertPfxFileLabel = $"已選擇檔案：{file.Name}（{ParentCertPfxBytes.Length:N0} bytes）";
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            ParentCertPfxBytes = null;
+            ParentCertPfxFileLabel = $"讀取檔案失敗：{ex.Message}";
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task ImportParentCertAsync()
+    {
+        IsParentCertError = false;
+        ParentCertStatusMessage = "";
+
+        if (ParentCertPfxBytes is null)
+        {
+            IsParentCertError = true;
+            ParentCertStatusMessage = "請先選擇 .pfx 憑證檔案。";
+            StateHasChanged();
+            return;
+        }
+
+        if (string.IsNullOrEmpty(ParentCertPassword))
+        {
+            IsParentCertError = true;
+            ParentCertStatusMessage = "請輸入密碼。";
+            StateHasChanged();
+            return;
+        }
+
+        // 第一步：匯入伺服器端憑證存放區 - 與上方「代管簽章憑證」共用同一個 ImportPfxToStore 端點／
+        // 存放區，只是這裡匯入的目的是做為「父憑證」簽發子憑證用，而非個人代管簽章用。
+        var (thumbprint, importError) = await SigningService.ImportPfxToStoreAsync(ParentCertPfxBytes, ParentCertPassword);
+
+        if (importError != null || thumbprint == null)
+        {
+            IsParentCertError = true;
+            ParentCertStatusMessage = $"匯入失敗：{importError}";
+            StateHasChanged();
+            return;
+        }
+
+        // 僅為了在畫面上顯示主體名稱方便識別，用 EphemeralKeySet 讀取、不寫入任何存放區；
+        // 讀取失敗不影響指紋本身是否已成功匯入與記錄（同 Pkcs7Signer.PfxExporter.GetCertIdentifiers 的作法）。
+        string? subject = null;
+        try
+        {
+            using var cert = new X509Certificate2(ParentCertPfxBytes, ParentCertPassword, X509KeyStorageFlags.EphemeralKeySet);
+            subject = cert.Subject;
+        }
+        catch
+        {
+        }
+
+        // 第二步：把指紋（與可讀的主體名稱）記錄到 NIAdminV1 的 NIDictionary，做為系統目前使用的父憑證。
+        var (setSuccess, setError) = await SigningService.SetParentCertThumbprintAsync(thumbprint, subject);
+
+        if (!setSuccess)
+        {
+            IsParentCertError = true;
+            ParentCertStatusMessage = $"憑證已匯入（指紋 {thumbprint}），但記錄為目前父憑證失敗：{setError}";
+            StateHasChanged();
+            return;
+        }
+
+        IsParentCertError = false;
+        ParentCertStatusMessage = "匯入成功，並已設為目前的父憑證。";
+        CurrentParentCertThumbprint = thumbprint;
+        CurrentParentCertSubject = subject;
+        ParentCertPassword = "";
+        ParentCertPfxBytes = null;
+        ParentCertPfxFileLabel = null;
+
+        StateHasChanged();
+    }
+}

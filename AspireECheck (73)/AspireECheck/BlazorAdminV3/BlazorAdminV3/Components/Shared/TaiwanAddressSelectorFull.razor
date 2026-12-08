@@ -1,0 +1,132 @@
+// TaiwanAddressSelector.razor (Component UI)
+@using System.ComponentModel.DataAnnotations
+@using BlazorAdminV3.Models
+
+<div class="tw-address-form">
+    <TelerikComboBox Data="@Cities"
+                     TextField="Name" ValueField="Name"
+                     @bind-Value="City"
+                     Placeholder="選擇縣市" />
+
+    <TelerikComboBox Data="@Districts"
+                     TextField="Name" ValueField="Name"
+                     @bind-Value="District"
+                     Placeholder="選擇區"
+                     Enabled="@(!string.IsNullOrEmpty(City))" />
+
+    <TelerikComboBox Data="@Roads"
+                     @bind-Value="Road"
+                     Placeholder="選擇路名"
+                     Enabled="@(!string.IsNullOrEmpty(District))" />
+
+    <TelerikTextBox @bind-Value="StreetNumber" Placeholder="門牌號碼（如20號）" />
+    <TelerikTextBox @bind-Value="Floor" Placeholder="樓層（如4樓或B1樓）" />
+    <TelerikTextBox @bind-Value="Unit" Placeholder="室別（如4-1室）" />
+</div>
+
+@if (!string.IsNullOrWhiteSpace(FullAddress))
+{
+    <p class="mt-3">完整地址：@FullAddress</p>
+}
+
+@code {
+    [Parameter] public string? City { get; set; }
+    [Parameter] public EventCallback<string?> CityChanged { get; set; }
+
+    [Parameter] public string? District { get; set; }
+    [Parameter] public EventCallback<string?> DistrictChanged { get; set; }
+
+    [Parameter] public string? Road { get; set; }
+    [Parameter] public EventCallback<string?> RoadChanged { get; set; }
+
+    [Parameter] public string? StreetNumber { get; set; }
+    [Parameter] public EventCallback<string?> StreetNumberChanged { get; set; }
+
+    [Parameter] public string? Floor { get; set; }
+    [Parameter] public EventCallback<string?> FloorChanged { get; set; }
+
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public EventCallback<string?> UnitChanged { get; set; }
+
+    [Parameter] public string? FullAddress { get; set; }
+    [Parameter] public EventCallback<string?> FullAddressChanged { get; set; }
+
+    private List<TaiwanCity> Cities = new();
+
+    private List<TaiwanDistrict> Districts => Cities
+        .FirstOrDefault(c => c.Name == City)?.Districts ?? new();
+
+    private List<string> Roads => Districts
+        .FirstOrDefault(d => d.Name == District)?.Roads ?? new();
+
+    protected override void OnParametersSet()
+    {
+        UpdateFullAddress();
+    }
+
+    protected override void OnInitialized()
+    {
+        Cities = new()
+        {
+            new TaiwanCity
+            {
+                Name = "台北市",
+                Districts = new()
+                {
+                    new TaiwanDistrict
+                    {
+                        Name = "中山區",
+                        Roads = new() { "民生東路", "松江路" }
+                    },
+                    new TaiwanDistrict
+                    {
+                        Name = "大安區",
+                        Roads = new() { "復興南路", "信義路" }
+                    }
+                }
+            },
+            new TaiwanCity
+            {
+                Name = "台中市",
+                Districts = new()
+                {
+                    new TaiwanDistrict
+                    {
+                        Name = "西屯區",
+                        Roads = new() { "台灣大道", "河南路" }
+                    }
+                }
+            }
+        };
+    }
+
+    private void UpdateFullAddress()
+    {
+        var parts = new List<string?> { City, District, Road, StreetNumber, Floor, Unit };
+        var address = string.Join(" ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
+        FullAddress = address;
+        FullAddressChanged.InvokeAsync(FullAddress);
+    }
+}
+
+// TaiwanCity.cs
+@* 
+    [縣市][鄉鎮市區][街路][段][巷][弄][號][樓]
+namespace TaiwanAddress.Components.Models
+{
+    public class TaiwanCity
+    {
+        public string Name { get; set; } = string.Empty;
+        public List<TaiwanDistrict> Districts { get; set; } = new();
+    }
+
+    public class TaiwanDistrict
+    {
+        public string Name { get; set; } = string.Empty;
+        public List<string> Roads { get; set; } = new();
+    }
+} 
+<TaiwanAddressSelector @bind-FullAddress="MyAddress" />
+<p>完整地址：@MyAddress</p>
+
+*@

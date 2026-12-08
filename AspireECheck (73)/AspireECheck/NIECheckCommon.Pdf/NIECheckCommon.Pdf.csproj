@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+  </PropertyGroup>
+
+  <!--
+    Shared PDF/ERD generation services, split out of NIECheck's and NIBankECheck's own Services\ folders
+    (which had six files - ErdGeneratorServiceCombined/Single/SingleEnhanced/TableView, ErdPdfCanvas,
+    SwaggerPdfGenerator - that were byte-identical apart from namespace and a couple of hardcoded project-name
+    strings). Deliberately NOT folded into NIECheckCommon itself: NIECheckCommon is referenced by 9 projects
+    including a real Blazor WASM client (BlazorNICheck.Client), and conditionally excludes the ASP.NET Core
+    FrameworkReference for browser-wasm/wasi-wasm specifically to keep that client buildable. Every file here
+    depends on twPDF (twSharp/twService), which pulls in SkiaSharp, PDFtoImage's native PDFium binaries, and
+    ClearScript V8 - none of that runs in a browser-wasm sandbox, and none of the other 7 NIECheckCommon
+    consumers need PDF/ERD generation. This project is referenced only by projects that actually need it
+    (currently NIECheck, NIBankECheck), not by NIECheckCommon.
+
+    The non-generic ErdGeneratorService.cs deliberately stayed behind in each project's own Services\ folder:
+    it hardcodes project-specific title strings (and, if genericized later, would need each project's own
+    Identity_DbContext type threaded through) - a real per-project difference, not just a namespace rename.
+    Controllers (ErdController, DocumentationController) also stay per-project for the same DbContext-identity
+    reason, plus they're ASP.NET Core MVC controllers, which the WASM-safety rule above would block anyway.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\twPDF\twPDFV20241029.csproj">
+      <Aliases>global,twPDF</Aliases>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.9" />
+    <!-- IProperty/IEntityType.GetComment() (used by the ERD generators) is a Microsoft.EntityFrameworkCore.
+         Relational extension method, not part of the core package above. NIECheck/NIBankECheck get this
+         transitively via their Microsoft.EntityFrameworkCore.SqlServer reference; referencing Relational
+         directly here (rather than the much heavier SqlServer provider) is enough since this project never
+         opens an actual database connection, only reads EF model metadata. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.9" />
+    <!-- The generic Erd services take ILogger<T>/IConfiguration via DI. Deliberately NOT using
+         <FrameworkReference Include="Microsoft.AspNetCore.App" /> for this: that pulls in the .NET SDK's
+         automatic package-pruning behavior, which silently drops/downlevels PackageReferences it assumes are
+         "covered" by the shared framework - including Microsoft.EntityFrameworkCore above, even though EF
+         Core isn't actually part of Microsoft.AspNetCore.App. That caused Identity_DbContext (compiled
+         against the real EF Core package in NIECheck/NIBankECheck) to stop being recognized as a DbContext
+         for these classes' `where TDbContext : DbContext` constraint. These two small, standalone
+         Microsoft.Extensions.*.Abstractions packages give ILogger<T>/IConfiguration without triggering that
+         pruning mechanism at all. -->
+    <!-- Pinned to 10.0.9, not a lower default: Microsoft.EntityFrameworkCore 10.0.9 above transitively
+         requires Microsoft.Extensions.Logging.Abstractions >= 10.0.9, and pinning below that is a hard
+         NuGet restore failure (NU1605 package downgrade), not just a warning - it broke restore entirely. -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.9" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.9" />
+    <!-- MethodFlowDiagramGenerator.cs uses Roslyn (syntax parsing + SemanticModel.AnalyzeDataFlow) to find
+         a given class/method's source and compute both its control-flow shape and its formal variable
+         data-flow (reads/writes/flows-in/flows-out), then draws both onto one PDF via twPDF/ErdPdfCanvas. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.6.0" />
+  </ItemGroup>
+
+</Project>

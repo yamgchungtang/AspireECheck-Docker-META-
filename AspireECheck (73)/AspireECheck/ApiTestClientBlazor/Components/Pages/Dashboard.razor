@@ -1,0 +1,230 @@
+@page "/dashboard"
+@implements IDisposable
+
+@using ApiTestClientBlazor.Models
+@using ApiTestClientBlazor.Services
+@inject DashboardService DashboardSvc
+
+@* 儀表板：ControllerTrace API 流量（近 24 小時，Option A - 沿用 ControllerTraceFeelQuery.razor 既有的
+   QueryCheckLocalThenFeel 端點，在前端做彙總，沒有改後端）＋ 服務健康狀態（NIAdminV1／NIBankECheck 這兩個
+   本專案實際有設定底層 base URL 的後端，純粹用一次 GET 探測「能不能連到」，不是真正的 /health 端點 - 兩邊
+   目前都還沒呼叫 AddServiceDefaults()/MapDefaultEndpoints()，見 DashboardService.cs 開頭的說明）。*@
+
+<h2>儀表板</h2>
+<p style="color:#666;">
+    ControllerTrace API 流量統計取樣自近 24 小時、最多 2500 筆相符紀錄（分頁上限，見下方「可能未完整」提示）；
+    服務健康狀態為每次重新整理時對 NIAdminV1／NIBankECheck 的一次性連線探測，非正式健康檢查。
+</p>
+
+<div style="display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+    <TelerikButton OnClick="@RefreshAsync" Enabled="@(!_loading)">@(_loading ? "重新整理中…" : "重新整理")</TelerikButton>
+    <span style="color:#888;">資料範圍：@_rangeFrom.ToString("MM/dd HH:mm") ～ @_rangeTo.ToString("MM/dd HH:mm")</span>
+    @if (_stats?.IsPossiblyTruncated == true)
+    {
+        <span style="color:#c77700;">⚠ 已達取樣上限，統計可能未涵蓋這段期間的全部紀錄</span>
+    }
+    @if (!string.IsNullOrEmpty(_errorMessage))
+    {
+        <span style="color:#c00;">@_errorMessage</span>
+    }
+</div>
+
+<div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+    <div style="flex:1; min-width:160px; border:1px solid #ddd; border-radius:6px; padding:12px; background:#fafafa;">
+        <div style="color:#888; font-size:0.85em;">樣本請求數</div>
+        <div style="font-size:1.8em; font-weight:600;">@(_stats?.SampleCount.ToString() ?? "-")</div>
+    </div>
+    <div style="flex:1; min-width:160px; border:1px solid #ddd; border-radius:6px; padding:12px; background:#fafafa;">
+        <div style="color:#888; font-size:0.85em;">錯誤率（4xx／5xx）</div>
+        <div style="font-size:1.8em; font-weight:600;">@(_stats is null ? "-" : $"{ErrorRatePercent}%")</div>
+    </div>
+    <div style="flex:1; min-width:160px; border:1px solid #ddd; border-radius:6px; padding:12px; background:#fafafa;">
+        <div style="color:#888; font-size:0.85em;">不同 Controller 數</div>
+        <div style="font-size:1.8em; font-weight:600;">@(_stats?.ByController.Count.ToString() ?? "-")</div>
+    </div>
+    <div style="flex:1; min-width:160px; border:1px solid #ddd; border-radius:6px; padding:12px; background:#fafafa;">
+        <div style="color:#888; font-size:0.85em;">最後更新時間</div>
+        <div style="font-size:1.1em; font-weight:600;">@(_lastRefreshed?.ToString("HH:mm:ss") ?? "-")</div>
+    </div>
+</div>
+
+<div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:16px;">
+    <div style="flex:2; min-width:420px; border:1px solid #ddd; border-radius:6px; padding:8px;">
+        <TelerikChart>
+            <ChartTitle Text="近 24 小時請求量（依小時）" />
+            <ChartLegend Visible="false" />
+            <ChartSeriesItems>
+                <ChartSeries Type="ChartSeriesType.Column"
+                             Data="@HourlyChartData"
+                             Field="@nameof(HourlyPoint.Count)"
+                             CategoryField="@nameof(HourlyPoint.Label)"
+                             Name="請求數" />
+            </ChartSeriesItems>
+        </TelerikChart>
+    </div>
+    <div style="flex:1; min-width:280px; border:1px solid #ddd; border-radius:6px; padding:8px;">
+        <TelerikChart>
+            <ChartTitle Text="回應代碼分布" />
+            <ChartLegend Position="@ChartLegendPosition.Bottom" />
+            <ChartSeriesItems>
+                <ChartSeries Type="ChartSeriesType.Donut"
+                             Data="@ResponseCodeChartData"
+                             Field="@nameof(NamedCount.Count)"
+                             CategoryField="@nameof(NamedCount.Name)"
+                             Name="回應代碼" />
+            </ChartSeriesItems>
+        </TelerikChart>
+    </div>
+</div>
+
+<div style="border:1px solid #ddd; border-radius:6px; padding:8px; margin-bottom:16px;">
+    <TelerikChart>
+        <ChartTitle Text="Controller 請求量排行（前 8 名）" />
+        <ChartLegend Visible="false" />
+        <ChartSeriesItems>
+            <ChartSeries Type="ChartSeriesType.Bar"
+                         Data="@ControllerChartData"
+                         Field="@nameof(NamedCount.Count)"
+                         CategoryField="@nameof(NamedCount.Name)"
+                         Name="請求數" />
+        </ChartSeriesItems>
+    </TelerikChart>
+</div>
+
+<h3>服務健康狀態</h3>
+<p style="color:#888; font-size:0.85em; margin:0 0 8px 0;">
+    僅對本專案 appsettings.json 設定的兩個後端 base URL 做連線探測；只要收到任何 HTTP 回應（即使是
+    401/404）就視為「可連線」，只有連線失敗／逾時才視為「無法連線」。
+</p>
+<div style="display:flex; gap:12px; flex-wrap:wrap;">
+    @foreach (var svc in _health)
+    {
+        <div style="min-width:220px; border:1px solid #ddd; border-radius:6px; padding:12px; background:@(svc.IsUp ? "#eafaf0" : "#fdecea");">
+            <div style="font-weight:600;">
+                <span style="color:@(svc.IsUp ? "#2a7a2a" : "#c00");">●</span> @svc.Name
+            </div>
+            <div style="color:#888; font-size:0.85em;">@svc.BaseUrl</div>
+            <div style="margin-top:4px;">@svc.StatusDescription</div>
+            <div style="color:#888; font-size:0.8em;">檢查時間：@svc.CheckedAt.ToString("HH:mm:ss")</div>
+        </div>
+    }
+</div>
+
+@code {
+    private ControllerTraceStats? _stats;
+    private List<ServiceHealthStatus> _health = new();
+    private bool _loading;
+    private string? _errorMessage;
+    private DateTimeOffset? _lastRefreshed;
+    private DateTimeOffset _rangeFrom;
+    private DateTimeOffset _rangeTo;
+    private System.Threading.Timer? _refreshTimer;
+    private bool _disposed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+
+        // 每 60 秒自動重新整理一次 - Timer 的 callback 跑在 ThreadPool 執行緒上，不是 Blazor 的同步
+        // 內容，所以一定要透過 InvokeAsync 才能安全呼叫 StateHasChanged／存取元件狀態。
+        _refreshTimer = new System.Threading.Timer(async _ =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            try
+            {
+                await InvokeAsync(async () =>
+                {
+                    await RefreshAsync();
+                });
+            }
+            catch (ObjectDisposedException)
+            {
+                // 元件／電路已經被處置（例如使用者離開這頁）- 沒有東西可以重新整理了。
+            }
+        }, null, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60));
+    }
+
+    private async Task RefreshAsync()
+    {
+        _loading = true;
+        _errorMessage = null;
+        StateHasChanged();
+
+        _rangeTo = DateTimeOffset.Now;
+        _rangeFrom = _rangeTo.AddHours(-24);
+
+        var (stats, error) = await DashboardSvc.GetControllerTraceStatsAsync(_rangeFrom, _rangeTo);
+        if (error is not null)
+        {
+            _errorMessage = $"ControllerTrace 統計擷取失敗：{error}";
+        }
+        else
+        {
+            _stats = stats;
+        }
+
+        _health = await DashboardSvc.GetServiceHealthAsync();
+
+        _lastRefreshed = DateTimeOffset.Now;
+        _loading = false;
+        StateHasChanged();
+    }
+
+    private double ErrorRatePercent
+    {
+        get
+        {
+            if (_stats is null || _stats.SampleCount == 0)
+            {
+                return 0;
+            }
+
+            var errorCount = _stats.ByResponseCodeClass
+                .Where(kv => kv.Key is "4xx 用戶端錯誤" or "5xx 伺服器錯誤")
+                .Sum(kv => kv.Value);
+
+            return Math.Round(100.0 * errorCount / _stats.SampleCount, 1);
+        }
+    }
+
+    private List<HourlyPoint> HourlyChartData =>
+        _stats?.HourlyBuckets
+            .OrderBy(kv => kv.Key)
+            .Select(kv => new HourlyPoint { Label = kv.Key.ToString("MM/dd HH:00"), Count = kv.Value })
+            .ToList() ?? new();
+
+    private List<NamedCount> ControllerChartData =>
+        _stats?.ByController
+            .OrderByDescending(kv => kv.Value)
+            .Take(8)
+            .Select(kv => new NamedCount { Name = kv.Key, Count = kv.Value })
+            .ToList() ?? new();
+
+    private List<NamedCount> ResponseCodeChartData =>
+        _stats?.ByResponseCodeClass
+            .OrderByDescending(kv => kv.Value)
+            .Select(kv => new NamedCount { Name = kv.Key, Count = kv.Value })
+            .ToList() ?? new();
+
+    private class HourlyPoint
+    {
+        public string Label { get; set; } = "";
+        public int Count { get; set; }
+    }
+
+    private class NamedCount
+    {
+        public string Name { get; set; } = "";
+        public int Count { get; set; }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _refreshTimer?.Dispose();
+    }
+}

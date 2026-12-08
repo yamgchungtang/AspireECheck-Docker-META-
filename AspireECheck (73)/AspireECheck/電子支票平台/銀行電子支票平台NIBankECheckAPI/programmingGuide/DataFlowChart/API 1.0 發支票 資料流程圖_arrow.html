@@ -1,0 +1,626 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SendCheck Data Flow Diagram</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f0f4f8;
+            padding: 30px;
+            color: #222;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 6px;
+            font-size: 1.4rem;
+            color: #1a3c5e;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        /* ── Wrapper needs position:relative for SVG overlay ── */
+        .diagram-container {
+            position: relative;
+        }
+
+        #arrow-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+            z-index: 10;
+        }
+
+        .swimlane-wrapper {
+            display: flex;
+            gap: 0;
+            border: 2px solid #b0c4de;
+            border-radius: 10px;
+            overflow: visible;
+            background: #fff;
+        }
+
+        .lane {
+            flex: 1;
+            min-width: 180px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .lane-header {
+            padding: 10px 6px;
+            font-weight: bold;
+            font-size: 0.82rem;
+            text-align: center;
+            color: #fff;
+        }
+
+        .lane-body {
+            flex: 1;
+            padding: 12px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            border-right: 1px dashed #c8d8ea;
+        }
+
+        .lane:last-child .lane-body {
+            border-right: none;
+        }
+
+        .lane-client .lane-header {
+            background: #4a90d9;
+        }
+
+        .lane-ctrl .lane-header {
+            background: #2e7d32;
+        }
+
+        .lane-db .lane-header {
+            background: #6a1b9a;
+        }
+
+        .lane-helper .lane-header {
+            background: #e65100;
+        }
+
+        .lane-center .lane-header {
+            background: #b71c1c;
+        }
+
+        .lane-client .lane-body {
+            background: #eaf4ff;
+        }
+
+        .lane-ctrl .lane-body {
+            background: #e8f5e9;
+        }
+
+        .lane-db .lane-body {
+            background: #f3e5f5;
+        }
+
+        .lane-helper .lane-body {
+            background: #fff3e0;
+        }
+
+        .lane-center .lane-body {
+            background: #ffebee;
+        }
+
+        .node {
+            width: 100%;
+            padding: 7px 8px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            text-align: center;
+            line-height: 1.4;
+            position: relative;
+        }
+
+        .node-start, .node-end {
+            background: #1a3c5e;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .node-end {
+            background: #b71c1c;
+        }
+
+        .node-process {
+            background: #fff;
+            border: 2px solid #90a4ae;
+        }
+
+        .node-decision {
+            background: #fff9c4;
+            border: 2px solid #f9a825;
+            clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+            padding: 18px 10px;
+            font-size: 0.72rem;
+        }
+
+        .node-error {
+            background: #ffcdd2;
+            border: 2px solid #e53935;
+        }
+
+        .node-ok {
+            background: #c8e6c9;
+            border: 2px solid #388e3c;
+        }
+
+        .node-db {
+            background: #e1bee7;
+            border: 2px solid #8e24aa;
+            border-radius: 0 0 12px 12px;
+            border-top: 6px solid #8e24aa;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 0.68rem;
+            padding: 1px 5px;
+            border-radius: 4px;
+            margin-top: 2px;
+            font-weight: bold;
+        }
+
+        .badge-err {
+            background: #e53935;
+            color: #fff;
+        }
+
+        .badge-ok {
+            background: #388e3c;
+            color: #fff;
+        }
+
+        .badge-warn {
+            background: #f9a825;
+            color: #000;
+        }
+
+        .badge-info {
+            background: #1976d2;
+            color: #fff;
+        }
+
+        .step-num {
+            display: inline-block;
+            background: #1a3c5e;
+            color: #fff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 0.7rem;
+            line-height: 18px;
+            text-align: center;
+            margin-right: 3px;
+            flex-shrink: 0;
+        }
+
+        /* ── Down-arrow spacer inside a lane ── */
+        .down-arrow {
+            font-size: 1.3rem;
+            color: #1a3c5e;
+            line-height: 1;
+            text-align: center;
+            width: 100%;
+        }
+
+        .down-arrow-err {
+            font-size: 1.3rem;
+            color: #e53935;
+            text-align: center;
+            width: 100%;
+        }
+
+        .legend {
+            margin-top: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            font-size: 0.78rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-box {
+            width: 20px;
+            height: 14px;
+            border-radius: 3px;
+            border: 1px solid #aaa;
+        }
+
+        .status-table {
+            margin-top: 24px;
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+
+            .status-table th {
+                background: #1a3c5e;
+                color: #fff;
+                padding: 6px 10px;
+            }
+
+            .status-table td {
+                border: 1px solid #ccc;
+                padding: 6px 10px;
+            }
+
+            .status-table tr:nth-child(even) td {
+                background: #f5f8fb;
+            }
+    </style>
+</head>
+<body>
+
+    <h1>SendCheck — Data Flow Diagram</h1>
+    <p class="subtitle">
+        <code>POST /api/OutGoing/SendCheck</code> &nbsp;|&nbsp;
+        <code>TransData&lt;UnsignedDataPayload1_1&gt;</code> &nbsp;|&nbsp;
+        OutGoingController.cs
+    </p>
+
+    <div class="diagram-container">
+        <!-- SVG overlay for cross-lane arrows -->
+        <svg id="arrow-svg" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <!-- normal blue arrow -->
+                <marker id="ah-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                    <path d="M0,0 L0,6 L8,3 z" fill="#1a3c5e" />
+                </marker>
+                <!-- green ok arrow -->
+                <marker id="ah-green" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                    <path d="M0,0 L0,6 L8,3 z" fill="#388e3c" />
+                </marker>
+                <!-- red error arrow -->
+                <marker id="ah-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                    <path d="M0,0 L0,6 L8,3 z" fill="#e53935" />
+                </marker>
+                <!-- orange arrow -->
+                <marker id="ah-orange" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                    <path d="M0,0 L0,6 L8,3 z" fill="#e65100" />
+                </marker>
+            </defs>
+        </svg>
+
+        <div class="swimlane-wrapper">
+
+            <!-- ① Client -->
+            <div class="lane lane-client">
+                <div class="lane-header">🖥️ Client<br />(Blazor / HTTP)</div>
+                <div class="lane-body">
+                    <div class="node node-start" id="n-start">▶ Start</div>
+                    <div class="down-arrow">↓</div>
+                    <div class="node node-process" id="n-client-post">
+                        <span class="step-num">1</span>
+                        POST /api/OutGoing/SendCheck<br />
+                        <small>
+                            <b>TransData&lt;UnsignedDataPayload1_1&gt;</b><br />
+                            userUnsignedData<br />userSignedSignature (Base64)<br />flagType = false
+                        </small>
+                    </div>
+                    <!-- spacer rows keep vertical alignment with controller -->
+                    <div style="flex:1"></div>
+                    <div class="node node-ok" id="n-client-recv">
+                        <span class="step-num">10</span>
+                        ✅ 收到成功回應<br />
+                        <span class="badge badge-ok">200 OK</span><br />
+                        <small>SignedDataResponseMsg</small>
+                    </div>
+                    <div class="down-arrow">↓</div>
+                    <div class="node node-end" id="n-end">⏹ End</div>
+                </div>
+            </div>
+
+            <!-- ② OutGoingController -->
+            <div class="lane lane-ctrl">
+                <div class="lane-header">🎮 OutGoingController</div>
+                <div class="lane-body">
+                    <div class="node node-decision" id="n-valid">ModelState<br />.IsValid?</div>
+                    <div class="down-arrow-err">↓ <small style="color:#e53935">No</small></div>
+                    <div class="node node-error" id="n-err-400">
+                        <span class="badge badge-err">400</span> rCode="0400"<br /><small>資料驗證失敗</small>
+                    </div>
+                    <div class="down-arrow">↓ <small style="color:#388e3c">Yes</small></div>
+                    <div class="node node-process" id="n-build-req">
+                        <span class="step-num">2</span>
+                        組裝 Request&lt;UnsignedDataPayload1_1&gt;<br />
+                        <small>sourceID=config["SourceID"]<br />destID="9990250" / txType="01"<br />endrserSignature=<b>null</b></small>
+                    </div>
+                    <div class="down-arrow">↓</div>
+                    <div class="node node-process" id="n-map">
+                        <span class="step-num">3</span>
+                        Map TransData → <b>CheckInfoDB</b><br />
+                        <small>
+                            _mapper.Map&lt;&gt;() + ToSignedLoad()<br />
+                            txType1_1="01" / txType3_1="00"<br />checkstatus3=<b>"01"</b>
+                        </small>
+                    </div>
+                    <div class="down-arrow">↓ <small>SaveChanges</small></div>
+                    <div class="down-arrow-err">↓ <small style="color:#e53935">Exception</small></div>
+                    <div class="node node-error" id="n-err-132">
+                        <span class="badge badge-err">400</span> rCode="0132"<br /><small>Fail in writing to local db</small>
+                    </div>
+                    <div class="down-arrow">↓ <small style="color:#388e3c">OK</small></div>
+                    <div class="node node-process" id="n-handle">
+                        <span class="step-num">5</span>
+                        HandleMessageAsync()<br />
+                        <small>→ SendCheck1(request, flagType)</small>
+                    </div>
+                    <div class="down-arrow">↓</div>
+                    <div class="node node-decision" id="n-success">success?</div>
+                    <div class="down-arrow-err">↓ <small style="color:#e53935">No</small></div>
+                    <div class="node node-error" id="n-err-bad">
+                        <span class="badge badge-err">400</span> BadRequest response
+                    </div>
+                    <div class="down-arrow">↓ <small style="color:#388e3c">Yes</small></div>
+                    <div class="node node-process" id="n-query-db">
+                        <span class="step-num">8</span>
+                        查詢 CheckInfoDB<br /><small>drwrAcctNo + payingBkCod</small>
+                    </div>
+                    <div class="down-arrow">↓ <small>SaveChanges</small></div>
+                    <div class="down-arrow-err">↓ <small style="color:#e53935">Exception</small></div>
+                    <div class="node node-error" id="n-err-131">
+                        <span class="badge badge-err">400</span> rCode="0131"<br /><small>Failed to update CheckInfoDB</small>
+                    </div>
+                    <div class="down-arrow">↓ <small style="color:#388e3c">OK</small></div>
+                    <div class="node node-ok" id="n-ctrl-ok">
+                        <span class="step-num">9</span>
+                        <span class="badge badge-ok">200 OK</span> <b>Ok(response)</b><br />
+                        <small>SignedDataResponseMsg</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ③ Identity_DbContext -->
+            <div class="lane lane-db">
+                <div class="lane-header">🗄️ Identity_DbContext<br />(Local DB)</div>
+                <div class="lane-body">
+                    <div style="flex:1"></div>
+                    <div class="node node-db" id="n-db-write">
+                        <span class="step-num">4</span>
+                        CheckInfoDBs.Add()<br />
+                        SaveChangesAsync()<br />
+                        <small>checkstatus3 = "01"</small>
+                    </div>
+                    <div style="flex:1"></div>
+                    <div class="node node-db" id="n-db-update">
+                        <span class="step-num">9</span>
+                        Entry.State = Modified<br />
+                        SaveChangesAsync()<br />
+                        <small>checkstatus="存入託收"<br />checkstatus3="03"</small>
+                    </div>
+                    <div style="flex:0.2"></div>
+                </div>
+            </div>
+
+            <!-- ④ SendCheck1 / SignedDataHelper -->
+            <div class="lane lane-helper">
+                <div class="lane-header">🔧 SendCheck1<br />SignedDataHelper</div>
+                <div class="lane-body">
+                    <div style="flex:1"></div>
+                    <div class="node node-process" id="n-bankdb">
+                        <span class="step-num">6</span>
+                        查詢 BankInfoDB<br />
+                        <small>Code="9990250" → bank.WebIP</small>
+                    </div>
+                    <div class="down-arrow">↓</div>
+                    <div class="node node-process" id="n-url">
+                        組合 URL<br />
+                        <small>WebIP (fallback: localhost:7321)<br />+ /ECHECK_API/V1/transfer/depECheck</small>
+                    </div>
+                    <div class="down-arrow">↓</div>
+                    <div class="node node-process" id="n-post-center">
+                        SendPayloadXXSave1Async<br />
+                        <small>userSignedSignature ✅<br />endrserSignature = null<br />POST → Center</small>
+                    </div>
+                    <div class="down-arrow-err">↓ <small style="color:#e53935">BadRequest</small></div>
+                    <div class="node node-error" id="n-err-helper">
+                        <span class="badge badge-err">400</span> rCode="0131"
+                    </div>
+                    <div style="flex:0.3"></div>
+                </div>
+            </div>
+
+            <!-- ⑤ Center -->
+            <div class="lane lane-center">
+                <div class="lane-header">🏦 Center<br />(9990250)</div>
+                <div class="lane-body">
+                    <div style="flex:1"></div>
+                    <div class="node node-process" id="n-center-proc">
+                        <span class="step-num">7</span>
+                        處理簽發申請<br />
+                        <small>/ECHECK_API/V1<br />/transfer/depECheck</small>
+                    </div>
+                    <div class="down-arrow">↓</div>
+                    <div class="node node-ok" id="n-center-resp">
+                        回傳<br /><b>SignedDataResponseMsg</b>
+                    </div>
+                    <div style="flex:1"></div>
+                </div>
+            </div>
+
+        </div><!-- swimlane-wrapper -->
+    </div><!-- diagram-container -->
+    <!-- checkstatus3 table -->
+    <table class="status-table">
+        <thead>
+            <tr><th>checkstatus3 值</th><th>時機</th><th>checkstatus</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><span class="badge badge-warn">"01"</span></td>
+                <td>步驟 4：寫入本地 DB，等待 Center 回應</td>
+                <td>N/A</td>
+            </tr>
+            <tr>
+                <td><span class="badge badge-ok">"03"</span></td>
+                <td>步驟 9：Center 回應成功，更新完成</td>
+                <td>存入託收</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="legend">
+        <div class="legend-item"><div class="legend-box" style="background:#c8e6c9;border-color:#388e3c;"></div> 成功路徑</div>
+        <div class="legend-item"><div class="legend-box" style="background:#ffcdd2;border-color:#e53935;"></div> 錯誤 / 例外</div>
+        <div class="legend-item"><div class="legend-box" style="background:#fff9c4;border-color:#f9a825;"></div> 判斷節點</div>
+        <div class="legend-item"><div class="legend-box" style="background:#e1bee7;border-color:#8e24aa;"></div> 資料庫操作</div>
+        <div class="legend-item"><div class="legend-box" style="background:#fff;border-color:#90a4ae;"></div> 處理步驟</div>
+        <div class="legend-item">
+            <svg width="40" height="14"><line x1="0" y1="7" x2="32" y2="7" stroke="#1a3c5e" stroke-width="2" marker-end="url(#ah-blue)" /></svg> 一般流程
+        </div>
+        <div class="legend-item">
+            <svg width="40" height="14"><line x1="0" y1="7" x2="32" y2="7" stroke="#388e3c" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#ah-green)" /></svg> 成功回傳
+        </div>
+        <div class="legend-item">
+            <svg width="40" height="14"><line x1="0" y1="7" x2="32" y2="7" stroke="#e53935" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#ah-red)" /></svg> 錯誤路徑
+        </div>
+    </div>
+
+    <script>// ── Helper: get element centre relative to a container ──
+  function centre(el, container) {
+    const er = el.getBoundingClientRect();
+    const cr = container.getBoundingClientRect();
+    return {
+      x: er.left - cr.left + er.width  / 2,
+      y: er.top  - cr.top  + er.height / 2,
+      top:    er.top    - cr.top,
+      bottom: er.bottom - cr.top,
+      left:   er.left   - cr.left,
+      right:  er.right  - cr.left,
+    };
+  }
+
+  // ── Draw a curved arrow between two nodes ──
+  function drawArrow(svg, container, fromId, toId, color, dashed, label, curvature) {
+    const from = document.getElementById(fromId);
+    const to   = document.getElementById(toId);
+    if (!from || !to) return;
+
+    const f = centre(from, container);
+    const t = centre(to,   container);
+
+    // Determine connection sides
+    const goingRight = t.x > f.x + 20;
+    const goingLeft  = t.x < f.x - 20;
+
+    let x1, y1, x2, y2, cx1, cy1, cx2, cy2;
+    const curve = curvature || 60;
+
+    if (goingRight) {
+      x1 = f.right; y1 = f.y;
+      x2 = t.left;  y2 = t.y;
+      cx1 = x1 + curve; cy1 = y1;
+      cx2 = x2 - curve; cy2 = y2;
+    } else if (goingLeft) {
+      x1 = f.left;  y1 = f.y;
+      x2 = t.right; y2 = t.y;
+      cx1 = x1 - curve; cy1 = y1;
+      cx2 = x2 + curve; cy2 = y2;
+    } else {
+      // same lane, skip (handled by inline arrows)
+      return;
+    }
+
+    const markerId = dashed
+      ? (color === '#388e3c' ? 'ah-green' : color === '#e53935' ? 'ah-red' : 'ah-orange')
+      : 'ah-blue';
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const d = `M${x1},${y1} C${cx1},${cy1} ${cx2},${cy2} ${x2},${y2}`;
+    path.setAttribute('d', d);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', color || '#1a3c5e');
+    path.setAttribute('stroke-width', '2');
+    if (dashed) path.setAttribute('stroke-dasharray', '6 3');
+    path.setAttribute('marker-end', `url(#${markerId})`);
+    svg.appendChild(path);
+
+    // Optional label on midpoint
+    if (label) {
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2 - 8;
+      const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      txt.setAttribute('x', mx); txt.setAttribute('y', my);
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('font-size', '10');
+      txt.setAttribute('fill', color || '#1a3c5e');
+      txt.setAttribute('font-family', 'Segoe UI, Arial, sans-serif');
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      bg.setAttribute('x', mx - 28); bg.setAttribute('y', my - 11);
+      bg.setAttribute('width', 56); bg.setAttribute('height', 14);
+      bg.setAttribute('fill', '#fff'); bg.setAttribute('opacity', '0.8');
+      svg.appendChild(bg);
+      txt.textContent = label;
+      svg.appendChild(txt);
+    }
+  }
+
+  window.addEventListener('load', () => {
+    const svg       = document.getElementById('arrow-svg');
+    const container = svg.parentElement;
+
+    // ── Cross-lane arrows ──────────────────────────────────
+    // 1 → validate: Client POST → Controller
+    drawArrow(svg, container, 'n-client-post', 'n-valid',      '#1a3c5e', false, 'POST ①',   80);
+
+    // 3 → 4: Controller map → DB write
+    drawArrow(svg, container, 'n-map',         'n-db-write',   '#6a1b9a', false, '存入 ④',   70);
+
+    // 4 → 5: DB saved OK → HandleMessageAsync
+    drawArrow(svg, container, 'n-db-write',    'n-handle',     '#388e3c', true,  'OK',        70);
+
+    // 5 → 6: HandleMessageAsync → SendCheck1 BankInfoDB
+    drawArrow(svg, container, 'n-handle',      'n-bankdb',     '#e65100', false, '呼叫 ⑥',   70);
+
+    // 6 → post-center: URL → POST Center
+    drawArrow(svg, container, 'n-url',         'n-post-center','#e65100', false, null,        50);
+
+    // post-center → center-proc: Helper → Center
+    drawArrow(svg, container, 'n-post-center', 'n-center-proc','#b71c1c', false, 'POST ⑦',   70);
+
+    // center-resp → success: Center response → back to Controller
+    drawArrow(svg, container, 'n-center-resp', 'n-success',    '#388e3c', true,  'response', 100);
+
+    // success → DB update: Controller → DB update
+    drawArrow(svg, container, 'n-query-db',    'n-db-update',  '#6a1b9a', false, '更新 ⑨',   70);
+
+    // DB update → ctrl-ok
+    drawArrow(svg, container, 'n-db-update',   'n-ctrl-ok',    '#388e3c', true,  'OK',        70);
+
+    // ctrl-ok → client-recv: Controller 200 → Client
+    drawArrow(svg, container, 'n-ctrl-ok',     'n-client-recv','#388e3c', true,  '200 OK',   100);
+  });</script>
+</body>
+</html>

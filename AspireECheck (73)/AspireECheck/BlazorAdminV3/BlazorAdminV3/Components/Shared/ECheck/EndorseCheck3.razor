@@ -1,0 +1,448 @@
+﻿@using System.Net.Http.Json
+@using BlazorAdminV3.Common
+@using BlazorAdminV3.Services
+@using NIECheckCommon.Common
+@using NIECheckCommon.Models
+@using System.Net.Http.Headers
+@using NIECheckCommon.Models.ECheckModels
+@using Newtonsoft.Json.Linq
+@using System.Text.Json
+@using static BlazorAdminV3.Components.Shared.ECheck.SendCheck2
+@using static BlazorAdminV3.Components.Shared.ECheck.SendCheck
+@using static BlazorAdminV3.Components.Shared.ECheck.SendCheck1
+@inject HttpClient Http
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject IHttpClientFactory httpClientFactory
+@inject IConfiguration Configuration
+@using AutoMapper
+@using static BlazorAdminV3.Components.Shared.ECheck.CheckImageViewer
+@inject IMapper Mapper
+@inject CheckQueryInGoingService QueryService
+
+<TelerikRootComponent>
+    <div style="max-height: 1800px; height: 600px;overflow-y: auto; border: 1px solid #ccc; padding: 1rem;">
+        <h3>TransData: to submit to https://localhost:7320/api/OutGoing/SendCheck?flagType=false </h3>
+        <hr />
+
+        <div align="left" style="padding-left:5px; width:83.75%;">
+            <h5>UserSignedSignature</h5>
+            <TelerikTextBox Id="Cid" @bind-Value="@transData.userSignedSignature" Enabled="false" Class="custom-readonly-textbox"></TelerikTextBox>
+        </div>
+        <div style="height: 250px; overflow-y: auto; border: 1px solid #ccc; padding: 1rem;">
+            <!-- ✅ 修正：確保 Model 不為 null -->
+            @if (unsignedDataPayload1_2?.@* CheckInfo1_3 *@ checkInfo != null)
+            {
+                <h5>UnsignedDataPayload1_2</h5>
+                <TelerikForm Model="@unsignedDataPayload1_2.checkInfo"
+                             Orientation="@FormOrientation.Horizontal"
+                             ValidationMessageType="@FormValidationMessageType.Inline"
+                             Columns="4"
+                             ColumnSpacing="12.8px"
+                             ButtonsLayout="@FormButtonsLayout.Center">
+                    <FormValidation>
+                        <DataAnnotationsValidator></DataAnnotationsValidator>
+                    </FormValidation>
+
+                    <FormItems>
+                        @foreach (var property in unsignedDataPayload1_2.checkInfo.GetType().GetProperties())
+                        {
+                            <FormItem Field="@property.Name" Enabled="false" />
+                        }
+                    </FormItems>
+
+                    <FormItemsTemplate Context="formContext">
+                        @foreach (IFormItemBase item in formContext.Items)
+                        {
+                            if (item is IFormGroup)
+                            {
+                                var groupItem = (IFormGroup)item;
+                                <TelerikFormGroupRenderer Group="@groupItem">
+                                    <Template Context="groupContext">
+                                        <div class="form-group-wrapper">
+                                            <h3>Group "@groupItem.LabelText"</h3>
+                                            @foreach (IFormItem singleItem in groupContext.Items)
+                                            {
+                                                <div class="form-item-wrapper">
+                                                    <TelerikFormItemRenderer Item="@singleItem" />
+                                                </div>
+                                            }
+                                        </div>
+                                    </Template>
+                                </TelerikFormGroupRenderer>
+                            }
+                            else
+                            {
+                                <div class="form-item-wrapper">
+                                    <TelerikFormItemRenderer Item="@(item as IFormItem)" />
+                                </div>
+                            }
+                        }
+                    </FormItemsTemplate>
+
+                    <FormButtons>
+                    </FormButtons>
+                </TelerikForm>
+            }
+            else
+            {
+                <div class="alert alert-warning">
+                    <p>資料載入中...</p>
+                </div>
+            }
+
+        </div>
+        <p>@strerror</p>
+        <div style="height: 60%; overflow-y: auto; border: 1px solid #ccc; padding: 1rem;">
+            <br />
+            <TelerikButton Icon="@SvgIcon.ApplyFormat" ButtonType="@ButtonType.Button" ThemeColor="primary" OnClick="@AddProofButton" Enabled="true">新增證明附件</TelerikButton>
+            @* <TelerikButton Icon="@SvgIcon.ApplyFormat" ButtonType="@ButtonType.Button" ThemeColor="primary" OnClick="@AddSimulatedCheckButton" Enabled="true">新增模擬支票影像</TelerikButton> *@
+            <TelerikButton Icon="@SvgIcon.Search" ButtonType="@ButtonType.Button" ThemeColor="primary" OnClick="@NextButton" Enabled="true">下一步</TelerikButton>
+            <TelerikButton Icon="@SvgIcon.ApplyFormat" ButtonType="@ButtonType.Button" ThemeColor="primary" OnClick="@PreviousButton" Enabled="true">上一步</TelerikButton>
+        </div>
+
+       
+        <hr />
+        <TelerikNotification @ref="@NotificationRef0" Class="MyTelerikNotification0"></TelerikNotification>
+        <CreateProofDB OnProofCreated="HandleProofCreated" isApproveDialogVisible="@isApproveDialogVisible" />
+
+    </div>
+</TelerikRootComponent>
+
+<style>
+    .form-group-wrapper {
+        border: 1px solid #000;
+        margin: .6em;
+        padding: .6em;
+        background: #ccf;
+    }
+
+    .form-item-wrapper {
+        border: 1px dashed blue;
+        margin: .4em;
+        padding: .4em;
+        background: #ffc;
+        font-size: 16px;
+    }
+
+        .form-item-wrapper:nth-child(even) {
+            background: #feb;
+            font-size: 16px;
+            margin: .4em;
+            padding: .4em;
+        }
+
+    .scrollable-form {
+        max-width: 100%;
+        height: 300px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-container {
+        flex-grow: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        background-color: #f9f9f9;
+    }
+
+    .form-buttons-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        margin-top: 20px;
+    }
+
+    .scrollable-pane {
+        height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 10px;
+    }
+
+    .inline-row {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+        .inline-row .k-label {
+            margin-bottom: 0;
+        }
+
+    .custom-readonly-textbox .k-input-inner {
+        color: #0066cc;
+        font-size: 1.2rem;
+    }
+
+    .MyTelerikNotification0 .k-notification-container .k-notification {
+        width: 300px;
+        height: 150px;
+        font-size: 1.5em;
+        @*  text-align: center;
+        align-items: center; *@
+        align-self: start;
+    }
+</style>
+
+@code {
+    [Parameter]
+    public EventCallback<bool> OnEndorseCheck3Complete { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OnPreviousButtonClick { get; set; }
+
+    public bool isApproveDialogVisible { get; set; } = false;
+
+    private TelerikNotification? NotificationRef0;
+
+    // ✅ 修正：初始化所有必要屬性
+    private TransData<UnsignedDataPayload1_2> transData = new TransData<UnsignedDataPayload1_2>
+    {
+        userSignedSignature = "",
+        userUnsignedData = new UnsignedDataPayload1_2
+        {
+            checkInfo = new UnsignedDataPayload1DTO()
+        }
+    };
+
+    private UnsignedDataPayload1_2 unsignedDataPayload1_2 = new UnsignedDataPayload1_2
+    {
+        checkInfo = new UnsignedDataPayload1DTO()
+    };
+
+    private UserSignedPayload payload = new UserSignedPayload();
+    private string? resultBase64 = "abcdef";
+    private string? intSDBase64 = "abcdef";
+    private string? intSDJson = "abcdef";
+    private string? signatureBase64 = "abcdef";
+    private string? signatureJson = "abcdef";
+    private string? intSD2Base64 = "abcdef";
+    private string? intSD2Json = "abcdef";
+
+    private string strerror = "";
+
+    private bool isSubmitting = false;
+    private bool hasError = false;
+
+    public BlazorAdminV3.Components.Shared.ECheck.SendCheck.__UserSignedPayload __userSignedPayload { get; set; } = new();
+    private BlazorAppContext blazorAppContext = new();
+    public __UserSignedPayload_1 InData { get; set; } = new();
+
+
+    public async Task AddProofButton()
+    {
+        isApproveDialogVisible = true;
+        StateHasChanged();
+    }
+
+    // public async Task AddSimulatedCheckButton()
+    // {
+    //     var checkFillingDataDTO = await ProtectedSessionStore.GetAsync<CheckFillingDataDTO>("CheckFillingDataDTO");
+    //     FormFillingDTO formFillingDTO = new FormFillingDTO();
+    //     {
+    //         formFillingDTO.CheckFillingData = checkFillingDataDTO.Value;
+    //     };
+
+    //     byte[] bytes = await QueryService.FillCheckForm(formFillingDTO);
+
+    //     using var stream = new MemoryStream(bytes);
+    //     var dataUrl = await DataUrlHelper.ToDataUrlAsync(stream, null, "application/pdf");
+    //     ProofDB proofDB = new ProofDB
+    //     {
+    //         ProofName = $"SimulatedCheck_{DateTime.Now:yyyyMMddHHmmss}.pdf",
+    //         ProofNumber = "0001",
+    //         ProofDate = $"{DateTime.Now:yyyyMMdd}",
+    //         listAttachFiles = new List<ProofAttachFileDB>
+    //         {
+    //             new ProofAttachFileDB
+    //             {
+    //                CreateDateTime = DateTimeOffset.Now,
+    //                FileOrder = 1,
+    //                FileContent = dataUrl
+    //             }
+    //         }
+    //     };
+    //     if (unsignedDataPayload1_1.proofs != null && unsignedDataPayload1_1.proofs.Count > 0)
+    //     {
+    //         foreach (var item in unsignedDataPayload1_1.proofs)
+    //         {
+    //             if (item.ProofName.Contains("SimulatedCheck"))
+    //             {
+    //                 // 已存在同名證明，略過新增
+    //                 ShowNotification0("新增成功", $"已存在同名證明，略過新增", "error");
+    //                 return;
+    //             }
+    //         }
+    //     }
+    //     HandleProofCreated(proofDB);
+    //     ShowNotification0("新增成功", $"已新增模擬支票影像 與 {proofDB.listAttachFiles?.Count ?? 0} 個附件", "success");
+    //     StateHasChanged();
+    // }
+
+    public async Task NextButton()
+    {
+        if (OnEndorseCheck3Complete.HasDelegate)
+        {
+            try
+            {
+                var apiBaseUrl = Configuration["NIBankECheck"] ?? "https://localhost:7320";
+                using (var _httpClient = httpClientFactory.CreateClient())
+                {
+                    _httpClient.BaseAddress = new Uri(apiBaseUrl);
+
+                    // ✅ 修正：確保 Token 不為 null
+                    var token = blazorAppContext?.Token ?? "";
+                    if (!string.IsNullOrEmpty(token))
+                    {
+                        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                    }
+
+                    var (isValid, errors) = ValidationHelper.ValidateModelRecursive<TransData<UnsignedDataPayload1_2>>(transData);
+
+                    if (!isValid)
+                    {
+                        Console.WriteLine("驗證失敗：");
+                        foreach (var error in errors)
+                        {
+                            Console.WriteLine($"  - {error.ErrorMessage}");
+                            Console.WriteLine($"    欄位: {string.Join(", ", error.MemberNames)}");
+                        }
+                    }
+
+                    try
+                    {
+                        var signedDataResponseMsg = await QueryService.EndorseCheck(transData);
+
+                        await ProtectedSessionStore.SetAsync("SignedDataResponseMsg", signedDataResponseMsg);
+                        if (signedDataResponseMsg.rCode !="0000")
+                        {
+                            strerror = signedDataResponseMsg.rCodeDesc;
+                            strerror = "Error: " + strerror;
+                            StateHasChanged();
+                            return;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"API Error: {ex.Message}");
+                    }
+                }
+                await OnEndorseCheck3Complete.InvokeAsync(true);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"NextButton Error: {ex.Message}");
+            }
+        }
+        StateHasChanged();
+    }
+
+    private async Task PreviousButton()
+    {
+        if (OnPreviousButtonClick.HasDelegate)
+        {
+            try
+            {
+                await OnPreviousButtonClick.InvokeAsync(true);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"PreviousButton Error: {ex.Message}");
+            }
+        }
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+            if (result.Success == false)
+            {
+                blazorAppContext = new BlazorAppContext();
+                await ProtectedSessionStore.SetAsync("BlazorAppContext", JsonConvert.SerializeObject(blazorAppContext));
+            }
+            else
+            {
+                // ✅ 修正：確保反序列化結果不為 null
+                var contextJson = result.Value ?? "{}";
+                blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(contextJson) ?? new BlazorAppContext();
+
+                var jsonSte = await ProtectedSessionStore.GetAsync<string>("TransData<UnsignedDataPayload1_2>");
+
+                // ✅ 修正：確保反序列化結果不為 null，且初始化 CheckInfo1_3
+                if (jsonSte.Success && !string.IsNullOrEmpty(jsonSte.Value))
+                {
+                    var deserializedTransData = JsonConvert.DeserializeObject<TransData<UnsignedDataPayload1_2>>(jsonSte.Value);
+
+                    if (deserializedTransData != null)
+                    {
+                        transData = deserializedTransData;
+
+                        if (transData.userUnsignedData != null)
+                        {
+                            unsignedDataPayload1_2 = transData.userUnsignedData;
+
+                            // ✅ 重點修正：確保 CheckInfo1_3 不為 null
+                            if (unsignedDataPayload1_2.checkInfo == null)
+                            {
+                                unsignedDataPayload1_2.checkInfo = new UnsignedDataPayload1DTO();
+                            }
+                        }
+                    }
+                }
+            }
+
+            StateHasChanged();
+        }
+        catch (InvalidOperationException)
+        {
+            // JS interop 不可用時忽略
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"OnAfterRenderAsync Error: {ex.Message}");
+        }
+    }
+
+    private Task HandleProofCreated(ProofDB proof)
+    {
+        if (proof is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        unsignedDataPayload1_2.proofs ??= new List<Proof>();
+
+        // AutoMapper: ProofDB -> Proof
+        var mappedProof = Mapper.Map<Proof>(proof);
+        unsignedDataPayload1_2.proofs.Add(mappedProof);
+
+        // 保持 transData 同步（送出 API 用）
+        transData.userUnsignedData = unsignedDataPayload1_2;
+        isApproveDialogVisible = false;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private void ShowNotification0(string title, string message, string type)
+    {
+        if (NotificationRef0 != null)
+        {
+            NotificationRef0.Show(new NotificationModel
+            {
+                Text = $"{title} : {message}",
+                ThemeColor = type == "success" ? "success" : type == "error" ? "error" : "info",
+                CloseAfter = 4000
+            });
+        }
+    }
+}

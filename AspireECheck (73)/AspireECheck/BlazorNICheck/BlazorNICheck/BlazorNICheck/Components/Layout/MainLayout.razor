@@ -1,0 +1,29 @@
+﻿
+
+@inject NavigationManager NavManager
+@inherits LayoutComponentBase
+ <TelerikRootComponent>
+
+
+<div class="page">
+    @* The standard Blazor NavMenu component is here. 
+       We will hide it on mobile using CSS in wwwroot/css/app.css *@
+        <div class="sidebar">
+            <Navigator />
+        </div>
+
+    <main>
+        @* The top bar (usually for a logo or a generic title on mobile) *@
+        <div class="top-row px-4">
+                <h4>欣漢電腦股份有限公司</h4>
+              <a href="https://learn.microsoft.com/" target="_blank">About</a>
+        </div>
+
+        @* This is where your pages, like Navigator.razor or ContentPage.razor, are rendered *@
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+</TelerikRootComponent>
+

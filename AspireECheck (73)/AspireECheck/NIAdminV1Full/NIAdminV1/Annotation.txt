@@ -1,0 +1,125 @@
+﻿////////////////////////////////////
+using System.ComponentModel.DataAnnotations;
+
+public class PersonDto
+{
+    [Display(Name = "姓名")]
+    [RegularExpression(@"^[\u4e00-\u9fff]+$", ErrorMessage = "姓名只能包含中文字符")]
+    public string Name { get; set; } = string.Empty;
+
+    [Display(Name = "年齡")]
+    public int Age { get; set; }
+
+    [Display(Name = "性別（男）")]
+    public bool Male { get; set; }
+}
+/////////////////////////////////////////////
+using System.ComponentModel.DataAnnotations;
+
+public class PersonDto
+{
+    [Display(Name = "姓名")]
+    [RegularExpression(@"^[\u4e00-\u9fff]+$", ErrorMessage = "姓名只能包含中文字符")]
+    public string Name { get; set; } = string.Empty;
+
+    [Display(Name = "年齡")]
+    public int Age { get; set; }
+
+    [Display(Name = "性別（男）")]
+    public bool Male { get; set; }
+
+    [Display(Name = "身分證字號")]
+    [RegularExpression(@"^[A-Z][12]\d{8}$", ErrorMessage = "身分證字號格式錯誤")]
+    public string PersonalId { get; set; } = string.Empty;
+}
+/////////////////////////////////////////////////////////
+[A-Z][1-2][0-9]{8}
+Breakdown:
+Position	Meaning
+1st char	Uppercase letter = area code (A=10, B=11, ..., Z=35)
+2nd char	Gender: 1 = Male, 2 = Female
+3rd–10th	Digits
+//////////////////////////////////////////////////////////
+string letters = "ABCDEFGHJKLMNPQRSTUVXYWZIO";
+
+public static bool IsValidTaiwanId(string id)
+{
+    if (string.IsNullOrWhiteSpace(id) || !Regex.IsMatch(id, @"^[A-Z][12]\d{8}$"))
+        return false;
+
+    string letters = "ABCDEFGHJKLMNPQRSTUVXYWZIO";
+    int index = letters.IndexOf(id[0]);
+    if (index == -1) return false;
+
+    int code = index + 10;
+    int sum = (code / 10) + (code % 10) * 9;
+
+    for (int i = 1; i < 9; i++)
+        sum += (id[i] - '0') * (9 - i);
+
+    sum += (id[9] - '0');
+
+    return sum % 10 == 0;
+}
+//////////////////////////////////////
+using System;
+using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
+
+public class TaiwanPersonalIdAttribute : ValidationAttribute
+{
+    protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
+    {
+        var id = value as string;
+
+        if (string.IsNullOrWhiteSpace(id))
+            return ValidationResult.Success; // Let [Required] handle empty case
+
+        if (!Regex.IsMatch(id, @"^[A-Z][12]\d{8}$"))
+            return new ValidationResult("身分證字號格式錯誤");
+
+        string letters = "ABCDEFGHJKLMNPQRSTUVXYWZIO";
+        int index = letters.IndexOf(id[0]);
+        if (index == -1)
+            return new ValidationResult("身分證字號地區碼無效");
+
+        int code = index + 10;
+        int sum = (code / 10) + (code % 10) * 9;
+
+        for (int i = 1; i < 9; i++)
+            sum += (id[i] - '0') * (9 - i);
+
+        sum += (id[9] - '0');
+
+        if (sum % 10 != 0)
+            return new ValidationResult("身分證字號無效");
+
+        return ValidationResult.Success;
+    }
+}
+public class PersonDto
+{
+    [Display(Name = "姓名")]
+    [RegularExpression(@"^[\u4e00-\u9fff]+$", ErrorMessage = "姓名只能包含中文字符")]
+    public string Name { get; set; } = string.Empty;
+
+    [Display(Name = "年齡")]
+    public int Age { get; set; }
+
+    [Display(Name = "性別（男）")]
+    public bool Male { get; set; }
+
+    [Display(Name = "身分證字號")]
+    [TaiwanPersonalId]
+    public string PersonalId { get; set; } = string.Empty;
+}
+/////////////////////////////////
+public class CompanyDto
+{
+    [Display(Name = "公司名稱")]
+    public string Name { get; set; } = string.Empty;
+
+    [Display(Name = "統一編號")]
+    [TaiwanBusinessId]
+    public string BusinessId { get; set; } = string.Empty;
+}

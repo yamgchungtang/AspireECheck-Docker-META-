@@ -1,0 +1,382 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>API 1.0 EndorseCheck 背書轉讓 資料流程圖</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f5f7fa;
+            margin: 0;
+            padding: 24px;
+            color: #222;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            color: #4a148c;
+            border-left: 5px solid #4a148c;
+            padding-left: 12px;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: .9rem;
+            margin-bottom: 24px;
+            padding-left: 17px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 12px rgba(0,0,0,.09);
+            padding: 32px;
+            max-width: 1200px;
+            margin: 0 auto 24px;
+            overflow-x: auto;
+        }
+
+        .section-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #4a148c;
+            border-bottom: 2px solid #e8d5f9;
+            padding-bottom: 6px;
+            margin: 28px 0 16px;
+        }
+
+            .section-title:first-child {
+                margin-top: 0;
+            }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 24px;
+            font-size: .82rem;
+            border-top: 1px solid #eee;
+            padding-top: 14px;
+        }
+
+        .li {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 28px;
+            font-size: .84rem;
+        }
+
+        th {
+            background: #4a148c;
+            color: #fff;
+            padding: 8px 14px;
+            text-align: left;
+        }
+
+        td {
+            padding: 7px 14px;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+        }
+
+        tr:nth-child(even) td {
+            background: #f8f9fb;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: .78rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .ok {
+            background: #2e7d32;
+        }
+
+        .err {
+            background: #c62828;
+        }
+
+        .warn {
+            background: #e65100;
+        }
+
+        code {
+            font-size: .82rem;
+            background: #f3e5ff;
+            padding: 1px 4px;
+            border-radius: 3px;
+        }
+
+        hr {
+            border: none;
+            border-top: 1px dashed #ddd;
+            margin: 32px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>API 1.0 — EndorseCheck 背書轉讓 資料流程圖</h1>
+    <p class="subtitle">POST /api/InGoing/EndorseCheck　|　InGoingController.cs</p>
+
+    <div class="card">
+
+        <!-- ====== DIAGRAM 1: Helper Preparation Steps ====== -->
+        <h2 class="section-title">① 背書前置準備 — Helper API（客戶端依序呼叫）</h2>
+        <div class="mermaid">
+            flowchart LR
+
+            CLIENT(["客戶端 Blazor"])
+            PAYLOAD["EndrserSignedPayload 準備完成"]
+
+            subgraph PATH_A["標準流程 (Path A)"]
+            H1["(1) GetBase64ToSign\nEndrserSignedPayload 序列化 → base64"]
+            SIGN["外部 pkcs7 簽章作業\n使用私鑰簽署 base64"]
+            H3["(3) GenerateSignature / Post\npkcs7Base64 → SignatureDto"]
+            H2["(2) GetInitSignedData\n建立 SignedDataMultiSignature 容器 (無簽章)"]
+            H4["(4) AddSignatureTo\nSignatureDto 加入容器 → SignedDataMultiSignatureDto"]
+            H5["(5) GetBase64ForTransData\n容器 → userSignedSignature base64"]
+            H1 --> SIGN --> H3 --> H4
+            H2 --> H4
+            H4 --> H5
+            end
+
+            subgraph PATH_B["快捷流程 (Path B: 合併 4+5)"]
+            H45["(4+5) GetBase64ForTransDataEx\n合併步驟 4+5 → userSignedSignature base64"]
+            end
+
+            subgraph PATH_C["憑證庫流程 (Path C: USB Token)"]
+            H6["AddSignatureFromStore\n從憑證庫/USB Token 加入簽章"]
+            H5C["(5) GetBase64ForTransData\n容器 → userSignedSignature base64"]
+            H6 --> H5C
+            end
+
+            DONE(["TransData.userSignedSignature\n準備就緒，呼叫 EndorseCheck"])
+
+            CLIENT --> PAYLOAD
+            PAYLOAD --> H1
+            PAYLOAD --> H2
+            H2 -. "Path B" .-> H45
+            H2 -. "Path C" .-> H6
+            H5 --> DONE
+            H45 --> DONE
+            H5C --> DONE
+
+            style PATH_A fill:#eef4ff,stroke:#4a6fa5,stroke-width:1.5px
+            style PATH_B fill:#fff8e1,stroke:#f9a825,stroke-width:1.5px
+            style PATH_C fill:#fce4ec,stroke:#c2185b,stroke-width:1.5px
+            style CLIENT fill:#4a148c,color:#fff,stroke:none
+            style DONE fill:#2e7d32,color:#fff,stroke:none
+            style SIGN fill:#e65100,color:#fff,stroke:none
+        </div>
+
+        <hr />
+
+        <!-- ====== DIAGRAM 2: Main EndorseCheck Flow ====== -->
+        <h2 class="section-title">② EndorseCheck 主流程</h2>
+        <div class="mermaid">
+            flowchart TD
+
+            A(["POST EndorseCheck TransData-UnsignedDataPayload1_2 flagType"])
+
+            subgraph AUTH["① 身份識別 / sourceID 決定"]
+            B1["取得 username 從 HttpContext 或 AccountService.GetUserName()"]
+            B2{"username = 9999999?"}
+            B3["sourceID = 9999999"]
+            B4["Query CheckAccountInfoDBs WHERE drwrAcctNo=username 取得 payeeBkCod[..7]"]
+            B1 --> B2
+            B2 -- 是 --> B3
+            B2 -- 否 --> B4
+            end
+
+            subgraph REQBUILD["② 建立 Request-UnsignedDataPayload1_2"]
+            C1["destID=9990000, sourceID, txType=02"]
+            C2["transData.userUnsignedData = 傳入 userUnsignedData"]
+            C3["transData.endrserSignature = transData.userSignedSignature"]
+            C4["transData.userSignedSignature = null (清除)"]
+            C1 --> C2 --> C3 --> C4
+            end
+
+            subgraph LOCALDB["③ 本地 DB 前置處理 (try/catch → 0132)"]
+            D1["ToEndrserLoad() 解碼 endrserSignature → EndrserSignedPayload1_2"]
+            D2["Query CheckInfoDBs.Include(listEndorsementDB) WHERE checkNo+checkD+currCod+amt+payingBkCod+checkType+drwrAcctNo"]
+            D3["JsonCloner.DeepCopy(checkInfoDBExisted) → checkInfoDBUpdated"]
+            D4["AutoMapper: EndrserSignedPayload1_2 → checkInfoDBUpdated"]
+            D5["建立 EndorsementDB + EndorsementExtendedDB 加入各自 list"]
+            DEXC(["❌ BadRequest rCode=0132 Fail in writing to local db"])
+            D1 --> D2 --> D3 --> D4 --> D5
+            D1 -. "Exception" .-> DEXC
+            D2 -. "Exception" .-> DEXC
+            end
+
+            HMA["HandleMessageAsync processFunc=EndorseCheck1 Save to SignedDataMsgDBs"]
+            UPDDB["UpdateSignedDataResponseAsync response.txNo to DB"]
+            CHKSUC{"success = false?"}
+            ERRSUC(["❌ BadRequest response"])
+
+            subgraph SYNCDB["④ 成功後同步本地 DB"]
+            F1{"updateSuccess AND rCode=0000?"}
+            F2["checkInfoDBUpdated.checkstatus = 03"]
+            F3["CollectionSyncHelper.SyncChildCollections(existed, updated, list)"]
+            F4["SaveChangesAsync()"]
+            F5{"DbUpdateConcurrencyException?"}
+            F6(["❌ NotFound"])
+            F7(["❌ BadRequest rCode=0131 Failed local CheckInfoDB update"])
+            FOUT(["✅ Ok SignedDataResponseMsg"])
+            F1 -- 是 --> F2 --> F3 --> F4 --> F5
+            F5 -- 是 --> F6
+            F5 -- 否 --> FOUT
+            F4 -. "Exception" .-> F7
+            F1 -- 否 --> FOUT
+            end
+
+            subgraph EC1["EndorseCheck1 — 外送票交所 (processFunc)"]
+            G1["Query BankInfoDB WHERE Code=9990000 取得 bank.WebIP"]
+            G2["URL = bank.WebIP 或 localhost:7321 加上 /ECHECK_API/V1/transfer/depECheck"]
+            G3{"URL 有效?"}
+            G4["_helper.SendPayloadXXSave1Async (url, _context, request, endrserSignature, ct)"]
+            G5["BadRequest → 僅記錄 Log 不中斷"]
+            G6(["✅ return outgoingResult"])
+            G7(["❌ BadRequest rCode=0131 URL not found"])
+            G8(["❌ BadRequest rCode=0131 Exception"])
+            G1 --> G2 --> G3
+            G3 -- 是 --> G4
+            G4 -- "BadRequest" --> G5 --> G6
+            G4 -- "Ok" --> G6
+            G3 -- 否 --> G7
+            G1 -. "Exception" .-> G8
+            end
+
+            A --> AUTH --> REQBUILD --> LOCALDB --> HMA
+            HMA --> UPDDB --> CHKSUC
+            CHKSUC -- 是 --> ERRSUC
+            CHKSUC -- 否 --> SYNCDB
+            HMA -. "processFunc calls" .-> G1
+            G6 -. "return" .-> UPDDB
+
+            style AUTH    fill:#eef4ff,stroke:#4a6fa5,stroke-width:1.5px
+            style REQBUILD fill:#fffde7,stroke:#f9a825,stroke-width:1.5px
+            style LOCALDB  fill:#fce4ec,stroke:#c2185b,stroke-width:1.5px
+            style SYNCDB   fill:#e8f5e9,stroke:#388e3c,stroke-width:1.5px
+            style EC1      fill:#f3e5ff,stroke:#7b1fa2,stroke-width:1.5px
+            style A        fill:#4a148c,color:#fff,stroke:none
+            style FOUT     fill:#2e7d32,color:#fff,stroke:none
+            style DEXC     fill:#c62828,color:#fff,stroke:none
+            style ERRSUC   fill:#c62828,color:#fff,stroke:none
+            style F6       fill:#c62828,color:#fff,stroke:none
+            style F7       fill:#c62828,color:#fff,stroke:none
+            style G6       fill:#2e7d32,color:#fff,stroke:none
+            style G7       fill:#c62828,color:#fff,stroke:none
+            style G8       fill:#c62828,color:#fff,stroke:none
+        </div>
+
+        <!-- ====== LEGEND ====== -->
+        <div class="legend">
+            <div class="li"><div class="dot" style="background:#4a148c"></div>HTTP 入口 / 客戶端</div>
+            <div class="li"><div class="dot" style="background:#eef4ff;border:2px solid #4a6fa5"></div>① 身份識別</div>
+            <div class="li"><div class="dot" style="background:#fffde7;border:2px solid #f9a825"></div>② Request 建立</div>
+            <div class="li"><div class="dot" style="background:#fce4ec;border:2px solid #c2185b"></div>③ 本地 DB 前置</div>
+            <div class="li"><div class="dot" style="background:#e8f5e9;border:2px solid #388e3c"></div>④ 本地 DB 同步</div>
+            <div class="li"><div class="dot" style="background:#f3e5ff;border:2px solid #7b1fa2"></div>EndorseCheck1 外送</div>
+            <div class="li"><div class="dot" style="background:#2e7d32"></div>成功 (200 Ok)</div>
+            <div class="li"><div class="dot" style="background:#c62828"></div>失敗 (400/404)</div>
+        </div>
+
+        <!-- ====== STEP TABLE ====== -->
+        <table>
+            <thead>
+                <tr><th>流程</th><th>方法</th><th>主要動作</th><th>代碼</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Helper (1)</td>
+                    <td><code>GetBase64ToSign</code></td>
+                    <td>EndrserSignedPayload → base64（供外部 pkcs7 簽章使用）</td>
+                    <td>—</td>
+                </tr>
+                <tr>
+                    <td>Helper (2)</td>
+                    <td><code>GetInitSignedData</code></td>
+                    <td>建立 SignedDataMultiSignature 容器（不含簽章）</td>
+                    <td>—</td>
+                </tr>
+                <tr>
+                    <td>Helper (3)</td>
+                    <td><code>GenerateSignature / Post</code></td>
+                    <td>pkcs7Base64 → SignatureDto（Uri.UnescapeDataString 處理）</td>
+                    <td>—</td>
+                </tr>
+                <tr>
+                    <td>Helper (4)</td>
+                    <td><code>AddSignatureTo</code></td>
+                    <td>SignatureDto 加入容器 → SignedDataMultiSignatureDto</td>
+                    <td>—</td>
+                </tr>
+                <tr>
+                    <td>Helper (5)</td>
+                    <td><code>GetBase64ForTransData</code></td>
+                    <td>容器 → userSignedSignature base64</td>
+                    <td>—</td>
+                </tr>
+                <tr>
+                    <td>Helper (4+5)</td>
+                    <td><code>GetBase64ForTransDataEx</code></td>
+                    <td>合併步驟 4+5，直接產生 userSignedSignature base64</td>
+                    <td>—</td>
+                </tr>
+                <tr>
+                    <td>Helper (C)</td>
+                    <td><code>AddSignatureFromStore</code></td>
+                    <td>從 Windows 憑證庫 / USB Token 直接加入簽章</td>
+                    <td>—</td>
+                </tr>
+                <tr>
+                    <td>③ 本地 DB</td>
+                    <td><code>EndorseCheck</code></td>
+                    <td>ToEndrserLoad → Query CheckInfoDBs → DeepCopy → AutoMapper → 建立 EndorsementDB + ExtendedDB</td>
+                    <td><span class="badge err">0132</span></td>
+                </tr>
+                <tr>
+                    <td>④ 外送</td>
+                    <td><code>EndorseCheck1</code></td>
+                    <td>Query BankInfoDB(9990000) → SendPayloadXXSave1Async 外送 /ECHECK_API/V1/transfer/depECheck</td>
+                    <td><span class="badge err">0131</span></td>
+                </tr>
+                <tr>
+                    <td>⑤ 後置</td>
+                    <td><code>EndorseCheck</code></td>
+                    <td>rCode=0000 → checkstatus=03 → SyncChildCollections → SaveChangesAsync</td>
+                    <td><span class="badge err">0131</span> <span class="badge err">404</span></td>
+                </tr>
+            </tbody>
+        </table>
+
+    </div>
+
+    <script>mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    flowchart: { curve: 'basis', padding: 20, nodeSpacing: 40, rankSpacing: 50 }
+  });</script>
+</body>
+</html>

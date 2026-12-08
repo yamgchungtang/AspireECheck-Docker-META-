@@ -1,0 +1,934 @@
+﻿@page "/InBound/BCPQueryHistoryBackup"
+@* QueryB: QueryA  Enhenced QueryBnoDetailedEx*@
+@* template for query with view model "__DispatchDto" and output model "__DispatchDtoQuery"*@
+
+
+@rendermode InteractiveServer
+
+@using System.Net;
+@using System.Net.Http;
+@using System.Net.Http.Headers
+@using System.ComponentModel.DataAnnotations
+@using WebBCPV1.Models
+@using BlazorAdminV3
+@using BlazorAdminV3.Models
+@using BlazorAdminV3.ModelApp
+@using BlazorAdminV3.Common
+@using Telerik.DataSource;
+@using Telerik.DataSource.Extensions;
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@inject IHttpClientFactory httpClientFactory
+@inject IHttpContextAccessor httpContextAccessor
+@inject IJSRuntime jsRuntime
+@inject IWebHostEnvironment HostingEnvironment
+@inject NavigationManager NavigationManager
+@inject NavigationManager MyNavigationManager
+@inject ProtectedSessionStorage ProtectedSessionStore
+
+<div style="position: relative; width: 100%; height: 100vh;">
+    <!-- Watermark Background -->
+    <!-- <div class="watermark" style="@WatermarkStyle"></div>-->
+    <!-- Your Main Content -->
+    <div style="position: relative; z-index: 1; padding: 20px; background-color: white;">
+        @if (ValidLogin)
+        {
+            <div class="demo-section" style="height:100%; display: block; align-items: center; justify-content: center;">
+                <table cellpadding="1" cellspacing="1" style="width:100%; border:0px;">
+                    <tbody>
+                        <tr>
+                            <td align="left" valign="middle" style=" border:0px;">
+                                <h2>
+                                    <font class="fontsize2">● 查詢交易_剔退印鑑查詢</font>
+                                </h2>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td align="right" valign="bottom" style=" border:0px;">
+                                <table cellpadding="1" cellspacing="1" style="width:100%; border:0px;">
+                                    <tbody>
+                                        <tr>
+                                            <td align="right" valign="middle" style="width:calc(100% - 855px); border:0px;">
+                                                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">是否分頁：</label>
+                                                <TelerikCheckBox Id="isPagable" @bind-Value="@isPagable" Enabled="@isEditable" />
+                                                <label for="isPagable" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#424242">是</font></label>
+                                            </td>
+                                            <td align="center" valign="middle" style="width:165px; border:0px;">
+                                                @{
+                                                    <label class="k-label k-form-label" style="display:inline-block; text-align:right;">(每頁筆數：</label>
+                                                    <TelerikComboBox Id="pageSize" Data="@MyPageSizesData" TextField="Text" ValueField="Value" @bind-Value="@MySelectPageSizeData" Placeholder="請選取..." Width="75px" AllowCustom="false" ShowClearButton="false" Filterable="true">
+                                                    </TelerikComboBox>
+                                                    <label class="k-label k-form-label" style="display:inline-block; text-align:right;">)</label>
+
+                                                    pageSize = Int32.Parse(MySelectPageSizeData);
+                                                }
+                                            </td>
+                                            <td align="right" valign="middle" style="width:185px; border:0px;">
+                                                @{
+                                                    <label class="k-label k-form-label" style="display:inline-block; text-align:right;">；每行列數：</label>
+                                                    <TelerikComboBox Data="@MyColumnSizesData" TextField="Text" ValueField="Value" @bind-Value="@MySelectColumnSizeData" Placeholder="請選取..." Width="65px" AllowCustom="false" ShowClearButton="false" Filterable="true" Enabled="@isEditable">
+                                                    </TelerikComboBox>
+
+                                                    columnSize = Int32.Parse(MySelectColumnSizeData);
+                                                }
+                                            </td>
+                                            <td align="right" valign="middle" style="width:505px; border:0px;">
+                                                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">；輸入列排列：</label>
+                                                <TelerikDropDownList Data="@MyOrientationTypesData" @bind-Value="@MySelectOrientationType" Width="125px" Filterable="false" Enabled="@isEditable"></TelerikDropDownList>
+                                                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">，檢核訊息顯示：</label>
+                                                <TelerikDropDownList Data="@MyValidationMessageTypes" @bind-Value="@MySelectValidationMessageType" Width="100px" Filterable="false" Enabled="@isEditable"></TelerikDropDownList>
+                                            </td>
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div style="display: flex; flex-direction: row-reverse; width: 100%; height: 100%;">
+
+                    <TelerikSplitter Width="100%" Height="calc(100% - 82.5px)"
+                    @ref="@SplitterRef" Orientation="@MySplitterOrientation" class="@(MySplitterOrientation == SplitterOrientation.Horizontal ? "telerik-splitter" : "none")">
+                        <SplitterPanes>
+                            <SplitterPane Size="300px" Min="0px" Max="300px" Collapsible="true" @bind-Collapsed="@isCollapse">
+                                @if (MySplitterOrientation == SplitterOrientation.Vertical)
+                                {
+                                    <div class="scrollable-pane" style="width:90%; height:100%; margin:0px 5% 0 5%; border-radius:10px; border:0px solid #BDC7D7;">
+                                        <!-- Optional padding for better spacing -->
+                                        <TelerikForm Model="@EditItem"
+                                        AutoComplete="false"
+                                        Columns="@columnSize" ColumnSpacing="12.8px"
+                                        Orientation="@MySelectOrientationType"
+                                        ValidationMessageType="@MySelectValidationMessageType"
+                                        ButtonsLayout="@FormButtonsLayout.Center"
+                                        OnValidSubmit="@SubmitHandler">
+                                            <FormValidation>
+                                                <DataAnnotationsValidator></DataAnnotationsValidator>
+                                            </FormValidation>
+                                            <FormItems>
+                                                @foreach (var property in EditItem.GetType().GetProperties())
+                                                {
+                                                    if (property.Name == "BranchID")
+                                                    {
+                                                        <FormItem Field="@property.Name">
+
+                                                            <Template>
+                                                                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">分行別</label>
+                                                                <TelerikComboBox @bind-Value="@SelectedBranchID"
+                                                                Data="@BankBranches"
+                                                                Placeholder="選擇分行別..."
+                                                                TextField="@nameof(BranchIDDto.BranchIDText)"
+                                                                ValueField="@nameof(BranchIDDto.BranchIDValue)"
+                                                                Filterable="true"
+                                                                Width="100%">
+                                                                </TelerikComboBox>
+                                                            </Template>
+                                                        </FormItem>
+                                                    }
+
+                                                    else if (property.Name == "SealRejectStartDate")
+                                                    {
+                                                        <FormItem Field="@property.Name">
+                                                            <Template>
+                                                                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">起始日期(西元)</label>
+                                                                <TelerikDatePicker @bind-Value="DatePickerValueStart"
+                                                                Format="yyyy/MM/dd"
+                                                                Min="@MinDate"
+                                                                Max="@MaxDate"
+                                                                Width="100%">
+                                                                </TelerikDatePicker>
+                                                            </Template>
+                                                        </FormItem>
+
+                                                    }
+                                                    else if (property.Name == "SealRejectEndDate")
+                                                    {
+                                                        <FormItem Field="@property.Name">
+                                                            <Template>
+                                                                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">終止日期(西元)</label>
+                                                                <TelerikDatePicker @bind-Value="DatePickerValueEnd"
+                                                                Format="yyyy/MM/dd"
+                                                                Min="@MinDate"
+                                                                Max="@MaxDate"
+                                                                Width="100%">
+                                                                </TelerikDatePicker>
+                                                            </Template>
+                                                        </FormItem>
+
+                                                    }
+                                                    else
+                                                    {
+                                                        <FormItem Field="@property.Name" />
+                                                    }
+                                                }
+                                            </FormItems>
+                                            <FormItemsTemplate Context="formContext">
+                                                @foreach (IFormItemBase item in formContext.Items)
+                                                {
+                                                    <div class="form-item-wrapper">
+                                                        <TelerikFormItemRenderer Item="@(item as IFormItem)" />
+                                                    </div>
+                                                }
+                                            </FormItemsTemplate>
+                                            <FormButtons>
+                                                <TelerikButton Icon="@SvgIcon.Search" ButtonType="@ButtonType.Submit" ThemeColor="primary" Enabled="@isEditable">查詢</TelerikButton>
+                                                <TelerikButton Icon="@SvgIcon.ApplyFormat" ButtonType="@ButtonType.Button" ThemeColor="primary" OnClick="@ClearButton" Enabled="@isEditable">清空</TelerikButton>
+                                                <TelerikButton Icon="@SvgIcon.ArrowRotateCw" ButtonType="@ButtonType.Button" ThemeColor="primary" OnClick="@ResetButton" Enabled="@isEditable">重設</TelerikButton>
+                                            </FormButtons>
+                                        </TelerikForm>
+                                    </div>
+                                }
+                            </SplitterPane>
+                            <SplitterPane Collapsible="false">
+                                <div style="padding:5px; align-items:flex-start; border-radius:10px; border:2px solid #BDC7D7; height:calc(100% - 15px); margin-top: 7.5px;">
+                                    <div class="placeholders" align="center" style="background-color:#5087F7; border:1px solid #000; height:25px;">
+                                        <h5>
+                                            <span style="color:#fff;">
+                                                <b>工作流程管理</b>
+                                            </span>
+                                        </h5>
+                                    </div>
+                                    <div class="placeholders" align="center" style="border:solid #000; border-top-width:0px; border-left-width:0.5px; border-right-width:0.5px; border-bottom-width:0.5px; height:calc(100% - 25px);">
+                                        <div hidden style="background-color:#BDC7D7; border:0.5px solid #BDC7D7;">
+                                            <h6 style="margin-top:4px; margin-bottom: 4px;">
+                                                <b>剔退印鑑查詢列表</b>
+                                            </h6>
+                                        </div>
+                                       @*  <div class="watermark" style="@WatermarkStyle"></div> *@
+                                        <div class="placeholders parent-container" align="center" style="border:solid #000;border-top-width:0.5px; border-left-width:0px; border-right-width:0px; border-bottom-width:0.5px; height:calc(100% - 27.5px); display: block;">
+                                            <TelerikGrid class="telerik-grid-container" Id="MainGrid"
+                                            @ref="@GridRef"
+                                            Data=@MyData
+                                            FilterMode="Telerik.Blazor.GridFilterMode.FilterMenu" 
+                                            SortMode="@SortMode.Single"
+                                            Pageable="@isPagable" 
+                                            Sortable="true" 
+                                            Reorderable="true" 
+                                            Resizable="true"
+                                            Groupable="true" 
+                                            Navigable="true"
+                                            PageSize="@pageSize"
+                                            Width="100%" 
+                                            Height="calc(100vh - 350px)"  
+                                            AutoGenerateColumns ="true "
+                                            OnRowClick="@RowClickHandler">
+                                                <GridToolBarTemplate>
+                                                    <div style="padding:0px; align-items:center; width:100%;">
+                                                        <div align="left" style="padding-left:5px; width:50%; display:inline;">
+                                                            &nbsp;
+                                                        </div>
+                                                        <div align="right" style="padding-right:5px; width:50%;">
+                                                            <GridCommandButton Command="ExcelExport" Icon="@SvgIcon.FileExcel" ThemeColor="primary" Enabled="@isEnable">匯出 Excel</GridCommandButton>
+                                                            <GridCommandButton Command="CsvExport" Icon="@SvgIcon.FileCsv" ThemeColor="primary" Enabled="@isEnable">匯出 CSV</GridCommandButton>
+                                                        </div>
+                                                    </div>
+                                                </GridToolBarTemplate>
+
+                                                <NoDataTemplate>
+                                                    <p>
+                                                        <br>
+                                                        無資料...
+                                                    </p>
+                                                </NoDataTemplate>
+                                            </TelerikGrid>
+                                        </div>
+                                    </div>
+                                </div>
+                            </SplitterPane>
+                        </SplitterPanes>
+                    </TelerikSplitter>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="demo-section" style="height:100%; display: flex; align-items: center; justify-content: center;">
+                <div class="demo-alert demo-alert-success" role="alert">
+                    <TelerikLoader Visible="true"
+                    Size="@ThemeConstants.Loader.Size.Small"
+                    ThemeColor="@ThemeConstants.Loader.ThemeColor.Primary"
+                    Type="@LoaderType.Pulsing" />
+                    &nbsp;
+                    @labelStr
+                </div>
+            </div>
+        }
+    </div>
+</div>
+<style>
+    #demo-runner {
+    height: 320px;
+    }
+
+    .demo-notification {
+    position: absolute;
+    }
+    .demo-notification .k-notification {
+    width: 530px;
+    }
+
+    .notification-parent {
+    position: relative;
+    height: 70px;
+    }
+
+    .k-notification-container {
+    margin: 6px 0;
+    }
+
+    .k-form-md .k-form-field {
+    margin-top: 0px;
+    }
+
+    .k-splitter {
+    border-width: 0px;
+    }
+
+    .k-progressbar {
+    width: 100%;
+    }
+
+    /* non-sortable headers align */
+    .k-grid th.align-center {
+    text-align: center;
+    }
+    .k-grid th.align-left {
+    text-align: left;
+    }
+    .k-grid th.align-right {
+    text-align: right;
+    }
+    /* sortable headers align */
+    th.align-center .k-cell-inner > .k-link {
+    justify-content: center;
+    }
+    th.align-left .k-cell-inner > .k-link {
+    justify-content: left;
+    }
+    th.align-right .k-cell-inner > .k-link {
+    justify-content: right;
+    }
+
+    .form-group-wrapper {
+    border: 1px solid #000;
+    margin: .6em;
+    padding: .6em;
+    background: #ccf;
+    }
+    .form-item-wrapper {
+    border: 1px dashed blue;
+    margin: .4em;
+    padding: .4em;
+    background: #ffc;
+    font-size: 16px;
+    }
+    .form-item-wrapper:nth-child(even) {
+    background: #feb;
+    font-size: 16px;
+    margin: .4em;
+    padding: .4em;
+    }
+
+    .pane {
+    padding: 10px 8px;
+    }
+    .pane-title {
+    font-size: 18px;
+    }
+    .pane-subtitle {
+    font-size: 12px;
+    font-style: italic;
+    }
+    .pane-content {
+    margin-top: 12px;
+    font-size: 20px;
+    }
+
+    .telerik-splitter .k-pane:first-child {
+    order: 2; /* Move first pane to the right */
+    }
+
+    .telerik-splitter .k-pane:last-child {
+    order: 1; /* Move second pane to the left */
+    }
+
+    .telerik-grid-container {
+    height: calc(100vh - 150px); /* Adjust this value based on your layout */
+    overflow-y: auto;
+    }
+
+    .parent-container {
+    overflow: visible !important;
+    }
+
+    .scrollable-pane {
+    height: 100%;
+    overflow-y: auto; /* Enables vertical scrolling */
+    overflow-x: hidden; /* Prevents horizontal scrolling */
+    padding: 10px; /* Optional: Adds spacing inside the pane */
+    }
+
+</style>
+
+@logger
+
+@code {
+    #region watermark
+    //----------//----------//----------//----------//----------//
+    private string WatermarkText { get; set; } = "Watermark";
+    private string WatermarkStyle => $"background-image: url(\"data:image/svg+xml,{GenerateWatermarkSvg(WatermarkText)}\");";
+
+    private string GenerateWatermarkSvg(string text)
+    {
+        return Uri.EscapeDataString($@"
+            <svg xmlns='http://www.w3.org/2000/svg' width='300' height='100'>
+                <text x='10' y='50' font-size='20' fill='rgba(0,0,0,0.2)' >{text}</text>
+            </svg>
+        ");
+    }
+    //----------//----------//----------//----------//----------//
+    #endregion watermark
+    #region parameters
+    [CascadingParameter]
+    private DialogFactory Dialogs { get; set; }
+    //----------//----------//----------//----------//----------//
+    private BlazorAppContext blazorAppContext = new();
+
+    //-----query model bind data
+    public __SealReject2EnquiryDTOin EditItem { get; set; } = new __SealReject2EnquiryDTOin(); //20241224_David
+
+    #region date picker
+    private DateTime DatePickerValueStart { get; set; } = DateTime.Today.AddMonths(-1);
+    private DateTime DatePickerValueEnd { get; set; } = DateTime.Today.AddMonths(1);
+    private DateTime MinDate = DateTime.Today.AddYears(-100);
+    private DateTime MaxDate = DateTime.Today.AddYears(200);
+    #endregion date picker
+    //----------
+    #region combox branchID
+    public string SelectedBranchID { get; set; }
+
+    public List<BranchIDDto> BankBranches { get; set; } = new List<BranchIDDto>();
+    // {
+    //     new TicketTypeDto("所有票據", "所有票據"),
+    //     new TicketTypeDto("已兌付票據", "已兌付票據"),
+    //     new TicketTypeDto("分行待處理", "分行待處理"),
+    //     new TicketTypeDto("已退票票據", "已退票票據"),
+    //     new TicketTypeDto("場外退票票據", "場外退票票據"),
+    //     new TicketTypeDto("補場外退票票據", "補場外退票票據"),
+    //     new TicketTypeDto("印鑑要項異常", "印鑑要項異常"),
+    //     new TicketTypeDto("重提付訖票據", "重提付訖票據"),
+
+    // };
+
+    public class BranchIDDto
+    {
+        public string BranchIDValue { get; set; }
+        public string BranchIDText { get; set; }
+
+        public BranchIDDto() { }
+
+        public BranchIDDto(string value, string text)
+        {
+            BranchIDValue = value;
+            BranchIDText = text;
+        }
+
+        public BranchIDDto(BankEnquiryDTOout inData)
+        {
+            BranchIDValue = inData.Brhbankid;
+            BranchIDText = inData.Brhbankid + " " + inData.Brhbankname;
+        }
+    }
+    #endregion combox TicketType                                                                                           //------grid model bind data
+    List<__SealReject2EnquiryDTOout> MyData { get; set; }
+    //-----------
+    public TelerikGrid<__SealReject2EnquiryDTOout> GridRef { get; set; }
+
+    //-----grid column display name  data
+    Dictionary<string, string> MyDic { get; set; } = new() { // to avoid empty initial
+        { "Id", "ID" },
+        { "Name", "Full Name" },
+        { "Email", "Email Address" }
+    };
+    //----------
+    public List<FormOrientation> MyOrientationTypesData { get; set; } = new List<FormOrientation>()
+    {
+        FormOrientation.Horizontal,
+        FormOrientation.Vertical,
+    };
+    public List<FormValidationMessageType> MyValidationMessageTypes { get; set; } = new List<FormValidationMessageType>()
+    {
+        FormValidationMessageType.None,
+        FormValidationMessageType.Inline,
+        FormValidationMessageType.Tooltip
+    };
+    public List<SplitterOrientation> MySplitterOrientationTypesData { get; set; } = new List<SplitterOrientation>()
+    {
+        SplitterOrientation.Horizontal,
+        SplitterOrientation.Vertical,
+    };
+    public static ICollection<ComboboxData> MyColumnSizesData { get; set; } = new List<ComboboxData>();
+    public static ICollection<ComboboxData> MyPageSizesData { get; set; } = new List<ComboboxData>();
+
+
+
+    //-----
+    public FormOrientation MySelectOrientationType { get; set; } = FormOrientation.Horizontal;
+    public FormValidationMessageType MySelectValidationMessageType { get; set; } = FormValidationMessageType.Tooltip;
+    private string MySelectColumnSizeData { get; set; } = "2";
+    private string MySelectPageSizeData { get; set; } = "10";
+    //----------
+    public SplitterOrientation MySplitterOrientation { get; set; } = SplitterOrientation.Vertical;
+    //------------
+    public DateTime Min = new DateTime(1990, 1, 1, 0, 0, 0);
+    public DateTime Max = new DateTime(2050, 12, 31, 23, 59, 59);
+    //----------
+    TelerikSplitter SplitterRef { get; set; }
+
+    public Dictionary<string, CancellationTokenSource> Tokens { get; set; } = new Dictionary<string, CancellationTokenSource>();
+    #endregion parameters
+
+    #region page layout parameters
+    private bool isEnable { get; set; } = true;
+    private bool isCollapse { get; set; } = false;
+    private bool isPagable { get; set; } = true;
+    private bool isEditable { get; set; } = true;
+    //----
+    private int columnSize = 2;
+    private int pageSize = 10;
+    //-----
+    private bool submitOperation { get; set; } = false;
+    //-----
+    private static bool validateOperation { get; set; } = true;
+    //----------
+    MarkupString logger;
+    //----------
+    public bool ValidLogin { get; set; } = false;
+    //----------
+    public string labelStr = "載入中，請稍後...";
+    // this method and field just display what happened for visual cues in this example
+    void AppendToLog(string commandName, GridCommandEventArgs args)
+    {
+        string currAction = string.Format(
+            "<br />Command: <strong>{0}</strong>; is cancelled: <strong>{1}</strong>; is the item new: <strong>{2}</strong>",
+            //----------
+            commandName,
+            args.IsCancelled,
+            args.IsNew
+        );
+
+
+        logger = new MarkupString(logger + "" + currAction);
+    }
+    #endregion page layout parameters
+    #region handle row click
+    //----------//----------//----------//----------//
+
+    //----------//----------//----------//----------//----------//
+    async Task RowClickHandler(GridRowClickEventArgs args)
+    {
+        var model = args.Item as __SealReject2EnquiryDTOout;
+
+
+        // if (args.EventArgs is KeyboardEventArgs keyboardEventArgs)
+        //     Console.WriteLine($"The user pressed {keyboardEventArgs.Key} on row {model.Id} and column {args.Field}.");
+        // else if (args.EventArgs is MouseEventArgs mouseEventArgs)
+        //     Console.WriteLine($"The user clicked {mouseEventArgs.ClientX} {mouseEventArgs.ClientY} on row {model.Id} and column {args.Field}.");
+    }
+    private void TogglePagination()
+    {
+        isPagable = !isPagable;
+        GridRef?.Rebind();
+    }
+    #endregion /handle row click
+    #region handle buttons of the query pane
+    async Task SubmitHandler()
+    {
+        // submitOperation = await Dialogs.ConfirmAsync("確定查詢？", "確認...");
+
+        if (/* submitOperation */true)
+        {
+            isEditable = false;
+            //-----
+            validateOperation = true;
+
+            // perform actual data source operations here through your service
+            if (blazorAppContext != null)
+            {
+                if (!string.IsNullOrEmpty(blazorAppContext.Token)) //20231102_David
+                {
+                    using (var _httpClient = httpClientFactory.CreateClient())
+                    {
+                        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token);
+                        //----------//----------//----------//----------//----------//
+                        var _client = new swagger1Client(new MySetting().ApiUrl, _httpClient);
+
+                        SealReject2EnquiryDTOin queryInput = new();
+
+                        try
+                        {
+                            // update the local view-model data with the service data
+                            //ObjectCloner.DuckCopyDeep(queryInput, EditItem);
+                            queryInput = JsonCloner.DeepClone<__SealReject2EnquiryDTOin, SealReject2EnquiryDTOin>(EditItem);
+                            queryInput.BranchID = SelectedBranchID;
+                            queryInput.SealRejectEndDate = DatePickerValueEnd;
+                            queryInput.SealRejectStartDate = DatePickerValueStart;
+                            var temp = _client.BCPQueryHistoryBackupAsync(queryInput).Result;
+
+                            // ObjectCloner.DuckCopyDeep(MyData, temp);
+                            MyData = JsonCloner.DeepClone<ICollection<SealReject2EnquiryDTOout>, List<__SealReject2EnquiryDTOout>>(temp);
+
+
+                            validateOperation = true;
+                        }
+                        catch(Exception e)
+                        {
+                            validateOperation = false;
+                        }
+
+                    }
+                }
+                if (validateOperation)
+                {
+                    //----------//----------//----------//----------//----------//
+
+                    #region collapse the query pane
+                    //----------//----------//----------//----------//----------//
+                    isCollapse = MySplitterOrientation == SplitterOrientation.Vertical?true:false;
+                    //----------//----------//----------//----------//
+                    var state = GridRef?.GetState();
+                    state.OriginalEditItem = null;
+                    //----------
+                    state.EditItem = null;
+                    state.InsertedItem = null;
+                    await GridRef?.SetStateAsync(state);
+                    #endregion collapse the query pane
+                }
+            }
+
+            isEditable = true;
+        }
+    }
+    //----------//----------//----------//----------//
+    private void ClearButton()
+    {
+        EditItem = new __SealReject2EnquiryDTOin();
+
+
+    }
+    private void ResetButton()
+    {
+        MyData = new();
+        //----------
+        MySelectOrientationType = FormOrientation.Horizontal;
+        MySelectValidationMessageType = FormValidationMessageType.Tooltip;
+        MySelectColumnSizeData = "2";
+        MySelectPageSizeData = "10";
+        //----------
+        EditItem = new __SealReject2EnquiryDTOin();
+        //----------
+        isEnable = true;
+        isPagable = true;
+        isEditable = true;
+        //-----
+        columnSize = 2;
+        pageSize = 10;
+
+    }
+    //----------//----------//----------//----------//
+
+    #endregion handle buttons of the query pane
+    #region initialize
+    //----------//----------//----------//----------//----------//
+    //-相關事件-
+    protected override async Task OnInitializedAsync()
+    {
+        bool b = httpContextAccessor.HttpContext.Response.HasStarted;
+        //----------
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+
+        if (blazorAppContext != null)
+        {
+            WatermarkText = $"兆豐銀行 {blazorAppContext.UserName} {DateTime.Now.Year}/{DateTime.Now.Month}/{DateTime.Now.Day}";
+            if (!string.IsNullOrEmpty(blazorAppContext.Token)) //20231102_David
+            {
+                using (var _httpClient = httpClientFactory.CreateClient())
+                {
+                    _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token);
+                    var _client1 = new swagger1Client(new MySetting().ApiUrl, _httpClient);
+                    EditItem = new();
+                    // var queryInitData = await _client1.InitialRRSAsync();
+                    // //ObjectCloner.DuckCopyDeep(EditItem, queryInitData);
+                    // EditItem = JsonCloner.DeepClone<SealReject2EnquiryDTOin, __SealReject2EnquiryDTOin>(queryInitData);
+
+                    ValidLogin = true;
+                    //----------//----------//----------//----------//
+                    SealReject2EnquiryDTOin inData = new();
+                    inData.BranchID = "000";
+                    //----------//----------//----------//----------//----------//
+                    MyData = new();
+                    var qinitGridData = await _client1.BCPQueryHistoryBackupAsync(inData);
+                    foreach (var one in qinitGridData)
+                    {
+                        __SealReject2EnquiryDTOout newone = new();
+                        // ObjectCloner.DuckCopyDeep(newone, one);
+                        newone = JsonCloner.DeepClone<SealReject2EnquiryDTOout, __SealReject2EnquiryDTOout>(one);
+                        MyData.Add(newone);
+                    }
+
+                    // read in branch id
+                    var banks = await _client1.BCPQueryBankAsync();
+                    foreach(var bank in banks)
+                    {
+                        BankBranches.Add(new BranchIDDto(bank));
+                    }
+                    //----------//----------//----------//----------//
+                    //----------//----------//----------//----------//----------//
+                    MyColumnSizesData.Clear();
+                    MyPageSizesData.Clear();
+                    //----------//----------//----------//----------//
+                    //- Others -
+                 
+                    MyColumnSizesData.Add(new ComboboxData()
+                        {
+                            Text = "1",
+                            Value = "1",
+                            Selected = true
+                        }
+                    );
+                    MyColumnSizesData.Add(new ComboboxData()
+                        {
+                            Text = "2",
+                            Value = "2",
+                            Selected = false
+                        }
+                    );
+                    MyColumnSizesData.Add(new ComboboxData()
+                        {
+                            Text = "4",
+                            Value = "4",
+                            Selected = false
+                        }
+                    );
+                    MyPageSizesData.Add(new ComboboxData()
+                        {
+                            Text = "5",
+                            Value = "5",
+                            Selected = true
+                        }
+                    );
+                    MyPageSizesData.Add(new ComboboxData()
+                        {
+                            Text = "10",
+                            Value = "10",
+                            Selected = false
+                        }
+                    );
+                    //- Master/Details -
+                    //Code Enter Here
+                }
+            }
+            else
+            {
+                ValidLogin = false;
+
+                await ProtectedSessionStore.DeleteAsync("BlazorAppContext");
+                await Task.Delay(2500); // simulate actual long running async operation
+
+                await Dialogs.AlertAsync("你尚未登入客戶 軟/硬 體維護系統(或太久未操作遭系統登出)，請重新登入...");
+
+                NavigationManager.NavigateTo(NavigationManager.BaseUri + "logout", forceLoad: true);
+            }
+        }
+        else
+        {
+            ValidLogin = false;
+
+            await Task.Delay(5000); // simulate actual long running async operation
+
+            await Dialogs.AlertAsync("你尚未登入客戶 軟/硬 體維護系統(或太久未操作遭系統登出)，請重新登入...");
+
+            NavigationManager.NavigateTo(NavigationManager.BaseUri + "logout", forceLoad: true);
+        }
+
+        base.OnInitialized();
+    }
+    //==========//==========//==========//==========//==========//
+    #endregion initialize
+    #region Get grid data via api and grid column dispaly name 
+    //----------//----------//----------//----------//----------//
+  
+    //----------//----------//----------//----------//----------//
+    private string GetDisplayName(Type type, string propertyName)
+    {
+        var property = type.GetProperty(propertyName);
+
+
+        if (property != null)
+        {
+            var attributes1 = property.GetCustomAttributes(typeof(StringLengthAttribute), true);
+            var attributes2 = property.GetCustomAttributes(typeof(MaxLengthAttribute), true);
+            var attributes3 = property.GetCustomAttributes(typeof(DisplayAttribute), true);
+
+
+            if (attributes3.Length > 0)
+            {
+                var displayAttribute = (DisplayAttribute)attributes3[0];
+
+
+                if (displayAttribute != null)
+                    return displayAttribute.Name;  // No "?.", explicit null check
+            }
+        }
+        return propertyName; // Fallback to property name if no Display attribute found
+    }
+
+    private async Task<Dictionary<string, string>> PropDictonary()
+    {
+        Dictionary<string, string> dic = new();
+        //----------
+        var type = typeof(__SealReject2EnquiryDTOout); ///// to be modified
+                                                  //-----
+        var infos = type.GetProperties();
+
+
+        foreach (var proInfo in infos)
+        {
+            var property = type.GetProperty(proInfo.Name);
+
+
+            if (property != null)
+            {
+                // Get Display Name
+                var displayName = GetDisplayName(type, proInfo.Name);
+
+
+                dic[proInfo.Name] = displayName;
+            }
+        }
+
+
+        return dic;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        { }
+    }
+
+    #endregion Sample Data and Models
+    #region view models
+    
+    // public class __RefundReasonStatisticalDTOin
+    // {
+
+    //     [Display(Name = "分行編號")]
+    //     public string? Rbank { get; set; }
+
+    //     [Display(Name = "退票種類")] //一般退票, 場外退票
+    //     public string? Nmark { get; set; }
+
+    // }
+
+    // public class __RefundReasonStatisticalDTOout
+    // {
+    //     [Display(Name = "退票理由")]
+    //     public string Rres { get; set; }
+
+    //     [Display(Name = "數量")]
+    //     public string Amount { get; set; }
+
+    // }
+
+    //-----------//-----------//-----------//-----------//-----------//
+    /// <summary>
+    /// 報表查詢輸入 - 中心主管_作業管理_剔退印鑑查詢, 中心經辦_作業管理_剔退印鑑查詢
+    /// 輸入欄位: 分行別, 帳號, 日期(西元)(起/迄)
+    /// </summary>
+    public class __SealReject2EnquiryDTOin
+    {
+        [StringLength(20)] //20250208_David
+                           //[Required] //20250208_David
+        [Display(Name = "帳號（11碼）")]
+        [RegularExpression("^[0-9]{11}$", ErrorMessage = "只能輸入 12 位的 0 到 9 的數字")]
+        public string? AccountID { get; set; }
+
+       /*  [StringLength(5)] */ //20250208_David
+        /* [Required]  *///20250208_David
+        [Display(Name = "分行別")]
+        // [Display(Name = "分行別（3碼）")]
+        // [RegularExpression("^[0-9]{3}$", ErrorMessage = "只能輸入 3 位的 0 到 9 的數字")]
+        public string? BranchID { get; set; }
+
+        //[Required] //20250208_David
+        [Display(Name = "起始日期(西元)")]
+        public DateTimeOffset? SealRejectStartDate { get; set; }
+        //[Required] //20250208_David
+        [Display(Name = "終止日期(西元)")]
+        public DateTimeOffset? SealRejectEndDate { get; set; }
+    }
+
+    /// <summary>
+    /// 報表查詢輸出 - 分行經辦_查詢交易_剔退印鑑查詢, 分行主管_查詢交易_剔退印鑑查詢
+    /// 輸出欄位: ID, 序號, 帳號, 票號, 剔退原因, 最後處理人員, 日期/時間
+    /// </summary>
+    public class __SealReject2EnquiryDTOout
+    {
+        [Required]
+        public int Id { get; set; } = 0;
+        //----------
+        [Required]
+        [Display(Name = "序號")]
+        public int SeqNum { get; set; } = 0;
+        //----------
+        [StringLength(20)]
+        //[Required]
+        [Display(Name = "帳號")]
+        public string? account { get; set; }
+
+        [StringLength(20)]
+        //[Required]
+        [Display(Name = "票號")]
+        public string? checkno { get; set; }
+
+        [StringLength(10)]
+        //[Required]
+        [Display(Name = "剔退原因")]
+        public string? nitype { get; set; }
+
+        [StringLength(80)]
+        //[Required]
+        [Display(Name = "最後處理人員")]
+        public string? msg1 { get; set; }
+
+        [StringLength(20)]
+        //[Required]
+        [Display(Name = "日期/時間")]
+        public string? nidate { get; set; }
+    }
+
+    public class __BankEnquiryDTOout
+    {
+        // [Required]
+        public int Id { get; set; } = 0;
+        //----------
+        // [Required]
+        [Display(Name = "序號")]
+        public int SeqNum { get; set; } = 0;
+        //----------
+        [StringLength(10)]
+        //[Required]
+        [Display(Name = "銀行代碼")]
+        public string? brhbankid { get; set; }
+
+        [StringLength(40)]
+        //[Required]
+        [Display(Name = "銀行名稱")]
+        public string? brhbankname { get; set; }
+    }
+   #endregion view models
+}
+}

@@ -1,0 +1,69 @@
+﻿@page "/logout"
+
+@rendermode InteractiveServer
+
+@using System.Net;
+@using System.Net.Http;
+@using System.Net.Http.Headers
+@using System.ComponentModel.DataAnnotations
+@using BlazorAdminV3.Common
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@inject IHttpClientFactory httpClientFactory
+@inject IHttpContextAccessor httpContextAccessor
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject NavigationManager NavigationManager
+
+<div class="demo-section" style="height:100%; display: flex; align-items: center; justify-content: center;">
+    <div class="demo-alert demo-alert-success" role="alert">
+        <TelerikLoader Visible="true"
+        Size="@ThemeConstants.Loader.Size.Small"
+        ThemeColor="@ThemeConstants.Loader.ThemeColor.Primary"
+        Type="@LoaderType.InfiniteSpinner" />
+        &nbsp;
+        正登出客戶 軟/硬 體維護系統，請稍後...
+    </div>
+</div>
+
+@code {
+    private swagger1Client _client;
+    //----------
+    private BlazorAppContext blazorAppContext;
+
+
+    //-相關事件-
+    protected override async Task OnInitializedAsync()
+    {
+        bool b = httpContextAccessor.HttpContext.Response.HasStarted;
+        //----------
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+
+
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+        
+        if (blazorAppContext != null)
+        {
+            if (!string.IsNullOrEmpty(blazorAppContext.Token)) //20250204_David
+            {
+		        using (var _httpClient = httpClientFactory.CreateClient()) //20250203_博士
+		        {
+		            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token);
+		            //----------//----------//----------//----------//----------//
+		            var _client1 = new swagger1Client(new MySetting().ApiUrl, _httpClient);
+		            
+		            
+		            await _client1.LogoutAsync();
+		        }
+            }
+            
+            await ProtectedSessionStore.DeleteAsync("BlazorAppContext");
+        }
+        
+        NavigationManager.NavigateTo(NavigationManager.BaseUri + "login", forceLoad: true);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            StateHasChanged();
+    }
+}

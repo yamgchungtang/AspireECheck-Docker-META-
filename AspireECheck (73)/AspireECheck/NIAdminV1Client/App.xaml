@@ -1,0 +1,106 @@
+<Application x:Class="NIAdminV1Client.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:NIAdminV1Client.Helpers"
+             xmlns:telerik="http://schemas.telerik.com/2008/xaml/presentation"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <!-- Shared across every pane (moved out of NIBankECheckPane.xaml's own UserControl.Resources, which
+             is where these were first introduced for the Ingoing-query detail template, so all panes can
+             use the same badges/converter without each redeclaring them). -->
+
+        <!-- Shows/hides the Image in a detail template's attachFile row (CheckDBExDetailField.IsImage). -->
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <!-- Backs GridColumnHelpers' generic truncate+"view full value" cell template - also usable directly
+             from a pane's own XAML-declared GridViewDataColumn.CellTemplate (see RoleManagementPanel's
+             RoleGrid/RoleClaimsGrid in NIBankECheckPane.xaml) wherever code-behind wiring one up via
+             GridColumnHelpers.ApplyTruncatedValueTemplate isn't as convenient as writing the template inline. -->
+        <helpers:TruncateConverter x:Key="TruncateConverter"/>
+        <helpers:TruncatedVisibilityConverter x:Key="TruncatedVisibilityConverter"/>
+
+        <!-- Pretty-prints msgJsonRequest/msgJsonReply for the Ingoing Msg Query panel's row-details
+             section (see JsonPrettyConverter's own doc comment). -->
+        <helpers:JsonPrettyConverter x:Key="JsonPrettyConverter"/>
+
+        <!-- Small round badges next to a query field's label, showing the actual comparison the backing
+             controller applies for that field (read from its source, not guessed): "=" for an exact-match
+             Where(), "≥"/"≤" for a date-range Where(), "abc*" for a StartsWith() match. Each badge's ToolTip
+             spells out the real query.Where() clause it documents. -->
+        <Style x:Key="FilterBadgeEq" TargetType="Border">
+            <Setter Property="Background" Value="#E0E0E0"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Margin" Value="4,0,0,0"/>
+        </Style>
+        <Style x:Key="FilterBadgeGe" TargetType="Border" BasedOn="{StaticResource FilterBadgeEq}">
+            <Setter Property="Background" Value="#C8E6C9"/>
+        </Style>
+        <Style x:Key="FilterBadgeLe" TargetType="Border" BasedOn="{StaticResource FilterBadgeEq}">
+            <Setter Property="Background" Value="#FFE0B2"/>
+        </Style>
+        <Style x:Key="FilterBadgeStartsWith" TargetType="Border" BasedOn="{StaticResource FilterBadgeEq}">
+            <Setter Property="Background" Value="#BBDEFB"/>
+            <Setter Property="Width" Value="30"/>
+        </Style>
+        <Style x:Key="FilterBadgeContains" TargetType="Border" BasedOn="{StaticResource FilterBadgeEq}">
+            <Setter Property="Background" Value="#E1BEE7"/>
+            <Setter Property="Width" Value="30"/>
+        </Style>
+        <Style x:Key="FilterBadgeText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Zebra striping for every telerik:RadGridView grid in NIAdminV1Client. Referenced from
+             each RadGridView via AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}"
+             (both attributes have to be set directly on each grid: AlternationCount is required for
+             ItemsControl to assign an AlternationIndex to its rows at all, and RowStyle is read
+             straight off the RadGridView instance rather than resolved as an implicit by-type style,
+             which here would otherwise risk being shadowed by the per-grid telerik:StyleManager.Theme
+             -injected Windows11 theme style for the same GridViewRow type). Deliberately has no
+             BasedOn - this is Telerik's own documented pattern for RowStyle, which merges with the
+             active theme's row style rather than replacing it, so selection/hover/border appearance
+             from Windows11 is unaffected; only the two background shades below are added. -->
+        <Style x:Key="AlternatingRowStyle" TargetType="telerik:GridViewRow">
+            <Style.Triggers>
+                <Trigger Property="ItemsControl.AlternationIndex" Value="0">
+                    <Setter Property="Background" Value="#FFFFFFFF"/>
+                </Trigger>
+                <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                    <Setter Property="Background" Value="#FFF2F2F2"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Zebra striping for the row-details "field grid" too (the Name/Value ItemsControl
+             bound to CheckDBExRow.DetailFields inside each telerik:RadGridView.RowDetailsTemplate -
+             NIBankECheckPane.xaml/NIECheckPane.xaml). That ItemsControl generates a plain
+             ContentPresenter per item (not a GridViewRow/ListBoxItem), and ContentPresenter has no
+             Background property to set via a Trigger directly - so instead this targets the Grid
+             that is each item DataTemplate root (set via that Grid Style="{StaticResource
+             DetailFieldRowStyle}"), reading AlternationIndex off its ContentPresenter ancestor
+             through a DataTrigger binding rather than a plain property Trigger (the Grid itself
+             does not have an AlternationIndex to trigger on). Requires AlternationCount="2" on the
+             ItemsControl itself, same as RadGridView above, or AlternationIndex is never assigned. -->
+        <Style x:Key="DetailFieldRowStyle" TargetType="Grid">
+            <Style.Triggers>
+                <DataTrigger Value="0">
+                    <DataTrigger.Binding>
+                        <Binding Path="(ItemsControl.AlternationIndex)" RelativeSource="{RelativeSource AncestorType=ContentPresenter}"/>
+                    </DataTrigger.Binding>
+                    <Setter Property="Background" Value="#FFF7FAFD"/>
+                </DataTrigger>
+                <DataTrigger Value="1">
+                    <DataTrigger.Binding>
+                        <Binding Path="(ItemsControl.AlternationIndex)" RelativeSource="{RelativeSource AncestorType=ContentPresenter}"/>
+                    </DataTrigger.Binding>
+                    <Setter Property="Background" Value="#FFE4ECF7"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Application.Resources>
+</Application>

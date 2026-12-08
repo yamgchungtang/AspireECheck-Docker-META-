@@ -1,0 +1,459 @@
+@page "/checkaccount/create"
+@rendermode InteractiveServer
+@using BlazorAdminV3.Services
+@using NIECheckCommon.Models
+@using NIGateV3._1.OutputModels
+@using Telerik.Blazor
+@using Telerik.SvgIcons
+@inject CheckAccountInfoService AccountService
+@inject ILogger<CheckAccountCreate> Logger
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>新增支票帳戶</PageTitle>
+
+<!-- 添加樣式使頁面可滾動 -->
+<style>
+    .create-account-container {
+        height: calc(100vh - 120px); /* 減去標題和邊距的高度 */
+        overflow-y: auto;
+        padding-right: 10px; /* 為滾動條留出空間 */
+    }
+
+        .create-account-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .create-account-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .create-account-container::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+            .create-account-container::-webkit-scrollbar-thumb:hover {
+                background: #555;
+            }
+
+    /* 確保表單內容不會太寬 */
+    .form-content {
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <!-- 固定的標題區 -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="d-flex align-items-center">
+                <TelerikSvgIcon Icon="@SvgIcon.Plus" Size="@ThemeConstants.SvgIcon.Size.Large" Class="me-2" />
+                新增支票帳戶
+            </h2>
+        </div>
+        <div class="col-auto">
+            <TelerikButton OnClick="@(() => Navigation.NavigateTo("/checkaccount"))"
+                           Icon="@SvgIcon.ArrowLeft"
+                           ThemeColor="@ThemeConstants.Button.ThemeColor.Base">
+                返回列表
+            </TelerikButton>
+        </div>
+    </div>
+
+    <!-- 可滾動的內容區域 -->
+    <div class="create-account-container">
+        <div class="form-content">
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <strong>錯誤：</strong> @errorMessage
+                    <button type="button" class="btn-close" @onclick="@(() => errorMessage = null)"></button>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(successMessage))
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <strong>成功：</strong> @successMessage
+                    <button type="button" class="btn-close" @onclick="@(() => successMessage = null)"></button>
+                </div>
+            }
+
+            <div class="card">
+                <div class="card-body">
+                    <EditForm Model="@newAccount" OnValidSubmit="@HandleValidSubmit" OnInvalidSubmit="@HandleInvalidSubmit">
+                        <DataAnnotationsValidator />
+
+
+                        <!-- 驗證錯誤摘要 -->
+                        @if (showValidationErrors)
+                        {
+                            <div class="alert alert-warning mb-3">
+                                <h6 class="alert-heading">
+                                    <TelerikSvgIcon Icon="@SvgIcon.ExclamationCircle" />
+                                    請修正以下錯誤：
+                                </h6>
+                                <ValidationSummary />
+                            </div>
+                        }
+
+                        <!-- 帳戶基本資訊 -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0">
+                                    <TelerikSvgIcon Icon="@SvgIcon.User" />
+                                    帳戶基本資訊
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <!-- 發票人帳號 -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">
+                                            發票人帳號 <span class="text-danger">*</span>
+                                        </label>
+                                        <TelerikTextBox @bind-Value="@newAccount.drwrAcctNo"
+                                                        Placeholder="請輸入發票人帳號（9位數字）"
+                                                        Width="100%" />
+                                        <ValidationMessage For="@(() => newAccount.drwrAcctNo)" class="text-danger small d-block mt-1" />
+                                        <small class="text-muted">格式：9位數字，例如：123456789</small>
+                                    </div>
+
+                                    <!-- 發票人名稱 -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">
+                                            發票人名稱 <span class="text-danger">*</span>
+                                        </label>
+                                        <TelerikTextBox @bind-Value="@newAccount.drwr"
+                                                        Placeholder="請輸入發票人名稱"
+                                                        Width="100%" />
+                                        <ValidationMessage For="@(() => newAccount.drwr)" class="text-danger small d-block mt-1" />
+                                    </div>
+
+                                    <!-- 發票人地址 - 改用 ComboBox，移除 ClearButton -->
+                                    <div class="col-md-12">
+                                        <label class="form-label fw-bold">
+                                            發票人地址 (縣市) <span class="text-danger">*</span>
+                                        </label>
+                                        <TelerikComboBox Data="@TaiwanCities"
+                                                         TextField="text"
+                                                         ValueField="value"
+                                                         @bind-Value="@newAccount.drwrPlace"
+                                                         Placeholder="請選擇縣市"
+                                                         Filterable="true"
+                                                         Width="100%">
+                                        </TelerikComboBox>
+                                        <ValidationMessage For="@(() => newAccount.drwrPlace)" class="text-danger small d-block mt-1" />
+                                        <small class="text-muted">可輸入文字搜尋，將儲存代碼至資料庫</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 付款銀行資訊 -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0">
+                                    <TelerikSvgIcon Icon="@SvgIcon.Home" />
+                                    付款銀行資訊
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <!-- 付款行名稱 -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">
+                                            付款行名稱 <span class="text-danger">*</span>
+                                        </label>
+                                        <TelerikTextBox @bind-Value="@newAccount.payingBkName"
+                                                        Placeholder="請輸入付款行名稱"
+                                                        Width="100%" />
+                                        <ValidationMessage For="@(() => newAccount.payingBkName)" class="text-danger small d-block mt-1" />
+                                    </div>
+
+                                    <!-- 付款行電話 -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">
+                                            付款行電話 <span class="text-danger">*</span>
+                                        </label>
+                                        <TelerikTextBox @bind-Value="@newAccount.payingBkTel"
+                                                        Placeholder="請輸入付款行電話"
+                                                        Width="100%" />
+                                        <ValidationMessage For="@(() => newAccount.payingBkTel)" class="text-danger small d-block mt-1" />
+                                        <small class="text-muted">例如：02-12345678</small>
+                                    </div>
+
+                                    <!-- 付款地 - 改用 ComboBox，移除 ClearButton -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">
+                                            付款地 (縣市) <span class="text-danger">*</span>
+                                        </label>
+                                        <TelerikComboBox Data="@TaiwanCities"
+                                                         TextField="text"
+                                                         ValueField="value"
+                                                         @bind-Value="@newAccount.payingPlace"
+                                                         Placeholder="請選擇縣市"
+                                                         Filterable="true"
+                                                         Width="100%">
+                                        </TelerikComboBox>
+                                        <ValidationMessage For="@(() => newAccount.payingPlace)" class="text-danger small d-block mt-1" />
+                                        <small class="text-muted">可輸入文字搜尋，將儲存代碼至資料庫</small>
+                                    </div>
+
+                                    <!-- 提示行代號 -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">
+                                            提示行代號 <span class="text-danger">*</span>
+                                        </label>
+                                        <TelerikTextBox @bind-Value="@newAccount.payeeBkCod"
+                                                        Placeholder="請輸入提示行代號（7位數字）"
+                                                        Width="100%" />
+                                        <ValidationMessage For="@(() => newAccount.payeeBkCod)" class="text-danger small d-block mt-1" />
+                                        <small class="text-muted">格式：7位數字</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 支票設定 -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-success text-white">
+                                <h6 class="mb-0">
+                                    <TelerikSvgIcon Icon="@SvgIcon.FileData" />
+                                    支票設定
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <!-- 支票號碼前綴 -->
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-bold">
+                                            支票號碼前綴 <span class="text-danger">*</span>
+                                        </label>
+                                        <TelerikTextBox @bind-Value="@newAccount.checkNoPrefix"
+                                                        Placeholder="請輸入前綴（2位英文字母）"
+                                                        MaxLength="2"
+                                                        Width="100%" />
+                                        <ValidationMessage For="@(() => newAccount.checkNoPrefix)" class="text-danger small d-block mt-1" />
+                                        <small class="text-muted">格式：2位英文大寫字母，例如：AA</small>
+                                    </div>
+
+                                    <!-- 起始支票號碼 -->
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-bold">
+                                            起始支票號碼 <span class="text-danger">*</span>
+                                        </label>
+                                        <TelerikTextBox @bind-Value="@newAccount.checkNoNow"
+                                                        Placeholder="請輸入起始號碼（7位數字）"
+                                                        Width="100%" />
+                                        <ValidationMessage For="@(() => newAccount.checkNoNow)" class="text-danger small d-block mt-1" />
+                                        <small class="text-muted">格式：7位數字，例如：0000001</small>
+                                    </div>
+
+                                    <!-- 初始支票數量 -->
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-bold">
+                                            初始支票數量 <span class="text-danger">*</span>
+                                        </label>
+                                        <TelerikNumericTextBox @bind-Value="@newAccount.availCheckCount"
+                                                               Min="0"
+                                                               Max="10000"
+                                                               Format="N0"
+                                                               Width="100%"
+                                                               Placeholder="請輸入初始數量" />
+                                        <ValidationMessage For="@(() => newAccount.availCheckCount)" class="text-danger small d-block mt-1" />
+                                        <small class="text-muted">請輸入 0 到 10000 之間的數字</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 固定在底部的按鈕區 -->
+                        <div class="sticky-bottom bg-white pt-3 pb-2 border-top">
+                            <div class="d-flex justify-content-end gap-2">
+                                <TelerikButton ButtonType="@ButtonType.Button"
+                                               Icon="@SvgIcon.Cancel"
+                                               ThemeColor="@ThemeConstants.Button.ThemeColor.Base"
+                                               OnClick="@HandleCancel"
+                                               Enabled="@(!isSaving)">
+                                    取消
+                                </TelerikButton>
+                                <TelerikButton ButtonType="@ButtonType.Submit"
+                                               Icon="@SvgIcon.Save"
+                                               ThemeColor="@ThemeConstants.Button.ThemeColor.Primary"
+                                               Enabled="@(!isSaving)">
+                                    @if (isSaving)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                        <span>儲存中...</span>
+                                    }
+                                    else
+                                    {
+                                        <span>儲存</span>
+                                    }
+                                </TelerikButton>
+                            </div>
+                        </div>
+
+                        <!-- 除錯資訊（開發時使用） -->
+                        @if (showDebugInfo)
+                        {
+                            <div class="alert alert-secondary mt-3">
+                                <h6>除錯資訊:</h6>
+                                <ul class="mb-0 small">
+                                    <li>發票人帳號: @(newAccount.drwrAcctNo ?? "未填寫")</li>
+                                    <li>發票人名稱: @(newAccount.drwr ?? "未填寫")</li>
+                                    <li>發票人地址: @(newAccount.drwrPlace ?? "未填寫")</li>
+                                    <li>付款行名稱: @(newAccount.payingBkName ?? "未填寫")</li>
+                                    <li>付款行電話: @(newAccount.payingBkTel ?? "未填寫")</li>
+                                    <li>付款地: @(newAccount.payingPlace ?? "未填寫")</li>
+                                    <li>提示行代號: @(newAccount.payeeBkCod ?? "未填寫")</li>
+                                    <li>支票號碼前綴: @(newAccount.checkNoPrefix ?? "未填寫")</li>
+                                    <li>起始支票號碼: @(newAccount.checkNoNow ?? "未填寫")</li>
+                                    <li>初始支票數量: @newAccount.availCheckCount</li>
+                                    <li>儲存中: @isSaving</li>
+                                    <li>最後錯誤: @(lastError ?? "無")</li>
+                                </ul>
+                            </div>
+                        }
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private CheckAccountInfoDB newAccount = new CheckAccountInfoDB();
+    
+    private string? errorMessage;
+    private string? successMessage;
+    private string? lastError;
+    private bool isSaving = false;
+    private bool showValidationErrors = false;
+    private bool showDebugInfo = true;
+
+    private List<CityData> TaiwanCities { get; set; } = new List<CityData>
+    {
+        new CityData { value = "63000", text = "臺北市" },
+        new CityData { value = "65000", text = "新北市" },
+        new CityData { value = "68000", text = "桃園市" },
+        new CityData { value = "66000", text = "臺中市" },
+        new CityData { value = "67000", text = "臺南市" },
+        new CityData { value = "64000", text = "高雄市" },
+        new CityData { value = "10017", text = "基隆市" },
+        new CityData { value = "10018", text = "新竹市" },
+        new CityData { value = "10020", text = "嘉義市" },
+        new CityData { value = "10004", text = "新竹縣" },
+        new CityData { value = "10005", text = "苗栗縣" },
+        new CityData { value = "10007", text = "彰化縣" },
+        new CityData { value = "10008", text = "南投縣" },
+        new CityData { value = "10009", text = "雲林縣" },
+        new CityData { value = "10010", text = "嘉義縣" },
+        new CityData { value = "10013", text = "屏東縣" },
+        new CityData { value = "10002", text = "宜蘭縣" },
+        new CityData { value = "10015", text = "花蓮縣" },
+        new CityData { value = "10014", text = "臺東縣" },
+        new CityData { value = "10016", text = "澎湖縣" },
+        new CityData { value = "09020", text = "金門縣" },
+        new CityData { value = "09007", text = "連江縣" }
+    };
+
+    protected override void OnInitialized()
+    {
+        Logger.LogInformation("CheckAccountCreate initialized");
+        
+        // 初始化新帳戶的預設值
+        newAccount.availCheckCount = 100;
+    }
+
+    private void HandleCancel()
+    {
+        Logger.LogInformation("Create cancelled by user");
+        Navigation.NavigateTo("/checkaccount");
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        Logger.LogInformation("HandleValidSubmit called");
+        Logger.LogInformation("Form data - DrwrAcctNo: {DrwrAcctNo}, Drwr: {Drwr}, PayingBkName: {PayingBkName}, PayeeBkCod: {PayeeBkCod}",
+            newAccount.drwrAcctNo, newAccount.drwr, newAccount.payingBkName, newAccount.payeeBkCod);
+
+        showValidationErrors = false;
+        errorMessage = null;
+        successMessage = null;
+        lastError = null;
+
+        isSaving = true;
+        StateHasChanged(); // 修正：StateHasChanges -> StateHasChanged()
+
+        try
+        {
+            Logger.LogInformation("Calling AccountService.CreateCheckAccountAsync");
+
+            var success = await AccountService.CreateCheckAccountAsync(newAccount);
+
+            Logger.LogInformation("CreateCheckAccountAsync returned: {Success}", success);
+
+            if (success)
+            {
+                Logger.LogInformation("Successfully created account: {DrwrAcctNo}", newAccount.drwrAcctNo);
+                successMessage = "帳戶建立成功！即將返回列表...";
+                StateHasChanged();
+
+                await Task.Delay(2000);
+                Navigation.NavigateTo("/checkaccount");
+            }
+            else
+            {
+                Logger.LogWarning("Failed to create account: {DrwrAcctNo}", newAccount.drwrAcctNo);
+                errorMessage = "建立帳戶失敗，請檢查輸入資料或後端 API 是否正常運行";
+                lastError = "API returned false";
+            }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            Logger.LogError(httpEx, "HTTP error creating check account");
+            lastError = httpEx.Message;
+
+            errorMessage = httpEx.StatusCode switch
+            {
+                System.Net.HttpStatusCode.NotFound => "API 端點不存在（404），請檢查後端服務是否啟動",
+                System.Net.HttpStatusCode.BadRequest => "請求格式錯誤（400），請檢查輸入資料",
+                System.Net.HttpStatusCode.Unauthorized => "未授權（401），請重新登入",
+                System.Net.HttpStatusCode.InternalServerError => "伺服器內部錯誤（500），請聯絡管理員",
+                _ => $"網路錯誤 ({httpEx.StatusCode}): {httpEx.Message}"
+            };
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unexpected error creating check account");
+            lastError = ex.Message;
+            errorMessage = $"建立失敗: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+            StateHasChanged();
+            Logger.LogInformation("HandleValidSubmit completed. IsSaving: {IsSaving}", isSaving);
+        }
+    }
+
+    private void HandleInvalidSubmit()
+    {
+        Logger.LogWarning("Form validation failed");
+        showValidationErrors = true;
+        errorMessage = "請檢查表單中的必填欄位";
+        StateHasChanged();
+    }
+
+    // 本地的城市資料類別
+    private class CityData
+    {
+        public string value { get; set; } = "";
+        public string text { get; set; } = "";
+    }
+}

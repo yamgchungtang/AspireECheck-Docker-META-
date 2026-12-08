@@ -1,0 +1,71 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <Authors>GREGORY Y. TANG</Authors>
+    <Company></Company>
+    <Description>A PDF SDK for .net core 8.0 </Description>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Doxygen\**" />
+    <Compile Remove="twSharp\text\pdf\security\**" />
+  	<EmbeddedResource Include="twSharp\text\pdf\fonts\**\*.*" />
+	<EmbeddedResource Include="Resources\**\*.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Remove="Doxygen\**" />
+    <None Remove="Doxygen\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- PDFtoImage: PDFium + SkiaSharp based rasterizer, MIT-licensed (PDFium itself is BSD-3-Clause) — no
+         AGPL/commercial licensing question the way Ghostscript.NET had, and no native library discovery to
+         configure at deploy time (PDFium binaries ship per-RID, incl. linux-x64, as normal NuGet runtime
+         assets). Used by twService.TwPdfRasterService for all PDF-to-image/JPEG rasterization; Ghostscript.NET
+         was removed from this project once nothing referenced it anymore (see twPdfRasterService.cs header). -->
+    <PackageReference Include="PDFtoImage" Version="5.3.0" />
+    <PackageReference Include="Microsoft.ClearScript.V8" Version="7.5.1" GeneratePathProperty="true" />
+    <PackageReference Include="SkiaSharp" Version="4.151.0" />
+    <PackageReference Include="SkiaSharp.Extended" Version="3.0.0" />
+    <PackageReference Include="SkiaSharp.Skottie" Version="4.151.0" />
+    <PackageReference Include="SkiaSharp.Svg" Version="1.60.0" />
+  </ItemGroup>
+
+	
+  <ItemGroup>
+    <Compile Update="Properties\Resources.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="twSharp\extra\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include=".github\copilot-instructions.md" />
+  </ItemGroup>
+
+	<Target Name="CopyClearScriptDllAndDependencies" AfterTargets="Build" Condition="'$(PkgMicrosoft_ClearScript_V8)' != ''">
+		<ItemGroup>
+			<ExtraDlls Include="$(PkgMicrosoft_ClearScript_V8)lib\net5.0\*.dll" />
+		</ItemGroup>
+		<Copy SourceFiles="@(ExtraDlls)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+	</Target>
+
+</Project>

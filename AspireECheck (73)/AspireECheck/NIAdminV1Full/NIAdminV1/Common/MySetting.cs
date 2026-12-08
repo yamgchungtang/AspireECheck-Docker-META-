@@ -1,0 +1,310 @@
+﻿using Microsoft.DotNet.Scaffolding.Shared;
+using NLog;
+
+namespace NIAdminV1.Common
+{
+	/// <summary>
+	/// 
+	/// </summary>
+	public class MySetting
+	{
+		private readonly Logger _logger = LogManager.GetCurrentClassLogger();
+		private readonly IYTBConfig _ytbConfig;
+		private readonly IConfiguration _configuration;
+		private string _ApiUrl = "";
+		private string? IsDebug = "1";
+        private IRedisHelper? _redisHelper=null;
+        private string _traceMode = "";
+        private string _UsingParallel = "";
+
+        private string machineName = "";  // returns the computer's NetBIOS name
+		private string FQDN = "";  // By adding a domain suffix to the hostname you can resolve your computer's IP address across LANs / on the internet.
+
+		/// <summary>
+		/// Dictionary for PasswordContrains
+		/// </summary>
+		public Dictionary<string, string>? MapPasswordConstraints { get; set; } = new();
+		/// <summary>
+		/// Dictionary for UsernameContrains
+		/// </summary>
+		public Dictionary<string, string>? MapUsernameConstraints = new();
+		/// <summary>
+		/// Dictionary for AccountLockout
+		/// </summary>
+		public Dictionary<string, string>? MapAccountLockout = new();
+
+		/// <summary>
+		/// 
+		/// </summary>
+		public MySetting()
+		{
+			//var builder = new ConfigurationBuilder()
+			//       .SetBasePath(Directory.GetCurrentDirectory())
+			//       .AddJsonFile("appsettings.json");
+
+			//_configuration = builder.Build();
+
+
+			var builder = new ConfigurationBuilder()
+				   .SetBasePath(Directory.GetCurrentDirectory())
+				   .AddJsonFile("appsettings.json");
+			_configuration = builder.Build();
+
+			_ytbConfig = new YTBConfig(_configuration);
+			//  
+
+
+			GetApiUrl();
+			GetPasswordConstraints();
+			GetUsernameConstraints();
+			GetAccountLockoutConstraints();
+			//GetRedisHelp();
+			GetTraceMode();
+			GetUsingParallel();
+
+            machineName = System.Environment.MachineName;  // returns the computer's NetBIOS name
+
+			FQDN = System.Net.Dns.GetHostName();  // By adding a domain suffix to the hostname you can resolve your computer's IP address across LANs / on the internet.
+
+			//_ytbConfig = ytbConfig;
+		}
+		/// <summary>
+		/// 
+		/// </summary>
+		public string ApiUrl
+		{
+			get
+			{
+				return _ApiUrl;
+			}
+		}
+        public string traceMode
+        {
+            get
+            {
+                return _traceMode;
+            }
+        }
+
+        public string UsingParallel
+        {
+            get
+            {
+                return _UsingParallel;
+            }
+        }
+
+
+        public IRedisHelper? redisHelper
+        {
+            get
+            {
+                return _redisHelper;
+            }
+        }
+
+        private void GetPasswordConstraints()
+		{
+			if (_ytbConfig["UsingYTBConfig"] == "0")
+			{
+				var builder = new ConfigurationBuilder()
+					.SetBasePath(Directory.GetCurrentDirectory())
+					.AddJsonFile("appsettings.json");
+				var config = builder.Build();
+				foreach (var provider in config.Providers)
+				{
+					provider.TryGet("PasswordConstraints:RequiredLength", out IsDebug);
+					MapPasswordConstraints?.Add("RequiredLength", IsDebug ?? "8");
+					provider.TryGet("PasswordConstraints:RequiredUniqueChars", out IsDebug);
+					MapPasswordConstraints?.Add("RequiredUniqueChars", IsDebug ?? "1");
+					provider.TryGet("PasswordConstraints:RequireNonAlphanumeric", out IsDebug);
+					MapPasswordConstraints?.Add("RequireNonAlphanumeric", IsDebug ?? "true");
+					provider.TryGet("PasswordConstraints:RequireLowercase", out IsDebug);
+					MapPasswordConstraints?.Add("RequireLowercase", IsDebug ?? "false");
+					provider.TryGet("PasswordConstraints:RequireUppercase", out IsDebug);
+					MapPasswordConstraints?.Add("RequireUppercase", IsDebug ?? "true");
+					provider.TryGet("PasswordContrains:RequireDigit", out IsDebug);
+					MapPasswordConstraints?.Add("RequireDigit", IsDebug ?? "true");
+				}
+			}
+			else
+			{
+				MapPasswordConstraints?.Add("RequiredLength", _ytbConfig["PasswordConstraints:RequiredLength"] ?? "8");
+				MapPasswordConstraints?.Add("RequiredUniqueChars", _ytbConfig["PasswordConstraints:RequiredUniqueChars"] ?? "1");
+				MapPasswordConstraints?.Add("RequireNonAlphanumeric", _ytbConfig["PasswordConstraints:RequireNonAlphanumeric"] ?? "true");
+				MapPasswordConstraints?.Add("RequireUppercase", _ytbConfig["PasswordConstraints:RequireUppercase"] ?? "true");
+				MapPasswordConstraints?.Add("RequireLowercase", _ytbConfig["PasswordConstraints:RequireLowercase"] ?? "false");
+				MapPasswordConstraints?.Add("RequireDigit", _ytbConfig["PasswordContrains:RequireDigit"] ?? "true");
+
+			}
+		}
+
+		private void GetUsernameConstraints()
+		{
+			if (_ytbConfig["UsingYTBConfig"] == "0")
+			{
+				var builder = new ConfigurationBuilder()
+			   .SetBasePath(Directory.GetCurrentDirectory())
+			   .AddJsonFile("appsettings.json");
+				var config = builder.Build();
+
+
+
+				foreach (var provider in config.Providers)
+				{
+					provider.TryGet("UsernameConstraints:RequireUniqueEmail", out IsDebug);
+					MapUsernameConstraints?.Add("RequireUniqueEmail", IsDebug ?? "false");
+					provider.TryGet("UsernameConstraints:AllowedCharacters", out IsDebug);
+					MapUsernameConstraints?.Add("AllowedCharacters", IsDebug ?? "abcdefghijklmnopqrstuvwxyz");
+
+				}
+			}
+			else
+			{
+				MapUsernameConstraints?.Add("RequireUniqueEmail", _ytbConfig["UsernameConstraints:RequireUniqueEmail"] ?? "false");
+				MapUsernameConstraints?.Add("AllowedCharacters", _ytbConfig["UsernameConstraints:AllowedCharacters"] ?? "abcdefghijklmnopqrstuvwxyz");
+			}
+		}
+
+		private void GetAccountLockoutConstraints()
+		{
+			if (_ytbConfig["UsingYTBConfig"] == "0")
+			{
+				var builder = new ConfigurationBuilder()
+			   .SetBasePath(Directory.GetCurrentDirectory())
+			   .AddJsonFile("appsettings.json");
+				var config = builder.Build();
+				foreach (var provider in config.Providers)
+				{
+					provider.TryGet("AccountLockout:AllowedForNewUsers", out IsDebug);
+					MapAccountLockout?.Add("AllowedForNewUsers", IsDebug ?? "true");
+					provider.TryGet("AccountLockout:DefaultLockoutTimeSpan", out IsDebug);
+					MapAccountLockout?.Add("DefaultLockoutTimeSpan", IsDebug ?? "10");
+					provider.TryGet("AccountLockout:MaxFailedAccessAttempts", out IsDebug);
+					MapAccountLockout?.Add("MaxFailedAccessAttempts", IsDebug ?? "5");
+
+
+					provider.TryGet("AccountLockout:NIMaxIdleDaysAllowed", out IsDebug);
+					MapAccountLockout?.Add("NIMaxIdleDaysAllowed", IsDebug ?? "120");
+					provider.TryGet("AccountLockout:NIDoubleLoginAllowed", out IsDebug);
+					MapAccountLockout?.Add("NIDoubleLoginAllowed", IsDebug ?? "true");
+
+					provider.TryGet("AccountLockout:NIJWTContainRoles", out IsDebug);
+					MapAccountLockout?.Add("NIJWTContainRoles", IsDebug ?? "true");
+					provider.TryGet("AccountLockout:NIJWTContainClaims", out IsDebug);
+					MapAccountLockout?.Add("NIJWTContainClaims", IsDebug ?? "NoNI");
+
+                    provider.TryGet("AccountLockout:NIRepeatPAllowed", out IsDebug);
+                    MapAccountLockout?.Add("NIRepeatPAllowed", IsDebug ?? "false");
+
+				}
+			}
+			else
+			{
+				MapAccountLockout?.Add("AllowedForNewUsers", _ytbConfig["AccountLockout:AllowedForNewUsers"] ?? "true");
+				MapAccountLockout?.Add("DefaultLockoutTimeSpan", _ytbConfig["AccountLockout:DefaultLockoutTimeSpan"] ?? "10");
+				MapAccountLockout?.Add("MaxFailedAccessAttempts", _ytbConfig["AccountLockout:MaxFailedAccessAttempts"] ?? "5");
+				MapAccountLockout?.Add("NIMaxIdleDaysAllowed", _ytbConfig["AccountLockout:NIMaxIdleDaysAllowed"] ?? "120");
+				MapAccountLockout?.Add("NIDoubleLoginAllowed", _ytbConfig["AccountLockout:NIDoubleLoginAllowed"] ?? "true");
+				MapAccountLockout?.Add("NIJWTContainRoles", _ytbConfig["AccountLockout:NIJWTContainRoles"] ?? "true");
+				MapAccountLockout?.Add("NIJWTContainClaims", _ytbConfig["AccountLockout:NIJWTContainClaims"] ?? "NoNI");
+                MapAccountLockout?.Add("NIRepeatPAllowed", _ytbConfig["AccountLockout:NIRepeatPAllowed"] ?? "false");
+			}
+		}
+
+		private void GetAll()
+		{
+			if (_ytbConfig["UsingYTBConfig"] == "0")
+			{
+				var builder = new ConfigurationBuilder()
+			   .SetBasePath(Directory.GetCurrentDirectory())
+			   .AddJsonFile("appsettings.json");
+				var config = builder.Build();
+
+				var sections = config.GetChildren();
+				foreach (var section in sections)
+				{
+					var pairs = section.AsEnumerable(true);
+					foreach (var pair in pairs)
+					{
+						var key = pair.Key;
+						var value = pair.Value;
+						MapAccountLockout?.Add(key, value);
+					}
+				}
+			}
+			else
+			{
+
+			}
+			//var section = config.GetSection("AccountLockout");
+			//var pairs = section.AsEnumerable(true);
+			//foreach (var pair in pairs)
+			//{
+			//    var key = pair.Key;
+			//    var value = pair.Value;
+			//    MapAccountLockout?.Add(key, value);
+			//}
+		}
+
+		private void GetApiUrl()
+		{
+			if (_ytbConfig["UsingYTBConfig"] == "0")
+			{
+				var builder = new ConfigurationBuilder()
+				.SetBasePath(Directory.GetCurrentDirectory())
+				.AddJsonFile("appsettings.json");
+				var config = builder.Build();
+				foreach (var provider in config.Providers)
+				{
+					provider.TryGet("ServerIp:IsDebug", out IsDebug);
+				}
+				foreach (var provider in config.Providers)
+				{
+					if (IsDebug == "1")
+						provider.TryGet("ServerIp:Debug", out _ApiUrl);
+					else
+						provider.TryGet("ServerIp:IIS", out _ApiUrl);
+				}
+				if (_ApiUrl == "")
+					_logger.Error("MySetting:找不到ApiUrl");
+			}
+			else
+			{
+				if (_ytbConfig["ServerIp:IsDebug"] == "1")
+				{
+					_ApiUrl = _ytbConfig["ServerIp:Debug"];
+				}
+				else
+				{
+					_ApiUrl = _ytbConfig["ServerIp:IIS"];
+				}
+			}
+		}
+
+		private string? _redisIP = "";
+        //private void GetRedisHelp()
+        //{
+           
+        //        _redisIP = _ytbConfig["RedisIP"];
+        //        if (_redisIP == "")
+        //            _logger.Error("MySetting:找不到ApiUrl");
+        //        else
+        //        {
+        //            _redisHelper = new RedisHelper(_ytbConfig);
+        //        }
+        //}
+
+        private void GetTraceMode()
+        {
+            _traceMode = _ytbConfig["TraceMode"];
+        }
+
+
+        private void GetUsingParallel()
+		{
+            _UsingParallel = _ytbConfig["UsingParallel"];
+        }
+            //End
+    }
+}

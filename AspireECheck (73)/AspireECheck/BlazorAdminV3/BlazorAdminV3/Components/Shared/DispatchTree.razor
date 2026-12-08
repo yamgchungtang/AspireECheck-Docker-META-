@@ -1,0 +1,51 @@
+﻿@using Telerik.Blazor.Components
+@using Telerik.Blazor.Components.Common
+@using System.Collections.Generic
+
+@* one way binding on ExpandedItems *@
+
+<TelerikTreeView Data="@FlatData" ExpandedItems="@ExpandedItems">
+    <TreeViewBindings>
+        <TreeViewBinding ParentIdField="ParentId"></TreeViewBinding>
+    </TreeViewBindings>
+</TelerikTreeView>
+
+@code {
+    [Parameter]
+    public List<TreeItem> FlatData { get; set; }
+
+    private List<object> ExpandedItems { get; set; } = new();
+
+    private bool _expandedSet = false;
+
+    protected override void OnParametersSet()
+    {
+        if (!_expandedSet && FlatData != null)
+        {
+            ExpandedItems = FlatData
+                .Where(item => item.HasChildren)
+                .Cast<object>()
+                .ToList();
+
+            _expandedSet = true;
+        }
+    }
+
+    public class TreeItem
+    {
+        public int Id { get; set; }
+        public string Text { get; set; }
+        public int? ParentId { get; set; }
+        public bool HasChildren { get; set; }
+        public string Icon { get; set; }
+        public bool Expanded { get; set; }
+        public bool Disabled { get; set; }
+        public string Url { get; set; }
+        public List<TreeItem> Items { get; set; }
+    }
+
+
+
+
+
+}

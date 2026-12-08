@@ -1,0 +1,168 @@
+﻿# CheckAccountInfoDBsController API 技術文件
+
+本文件提供 `CheckAccountInfoDBsController` 的技術規格與詳細資訊。該控制器繼承自 `NIController`，主要負責處理支票帳戶基本資料（`CheckAccountInfoDB`）的 CRUD 操作，並實作了包含「申請、審核、退回」的待處理（Pending）審核工作流程。
+
+## 總覽
+
+* **命名空間：** `NIBankECheck.Controllers`
+* **基礎路由：** `/api/CheckAccountInfoDBs/[action]`
+* **控制器類型：** API 控制器 (`[ApiController]`)
+* **依賴注入 (DI) 服務：**
+* `Identity_DbContext`: 處理支票與帳戶相關資料庫操作。
+* `UserManager<Custom_IdentityUser>`: 取得當前操作使用者資訊（用於操作追蹤）。
+* `INIDictionaryService`: 處理暫存/快取機制的服務，用於儲存與讀取 Pending（待核可）清單。
+
+
+* **授權：** 目前 `[Authorize]` 標籤被註解。若部署至正式環境需安全控管，應將其取消註解。
+* **操作追蹤：** 審核流程相關端點皆掛載了 `[Trace]` 屬性標籤，會記錄操作者的名稱與公司代碼。
+
+---
+
+## 資料傳輸物件 (DTOs)
+
+在調用特定端點時使用到的內部紀錄結構：
+
+* **`AddCheckData` (Record)**
+* `code` (string): 帳戶代碼 (drwrAcctNo)。
+* `nCount` (int): 要新增的支票數量。
+
+
+
+---
+
+## 端點摘要
+
+| 動作 (Action) | 方法 | 路由 (Route) | 描述 |
+| --- | --- | --- | --- |
+| **GetCheckAccountInfoDBs** | `GET` | `.../GetCheckAccountInfoDBs` | 取得所有支票帳戶清單。 |
+| **GetCheckAccountInfoDB** | `GET` | `.../GetCheckAccountInfoDB/{id}` | 透過主鍵 ID 取得支票帳戶。 |
+| **GetCheckAccountInfoByAccountCode** | `GET` | `.../GetCheckAccountInfoByAccountCode/{code}` | 透過發票人帳號代碼取得支票帳戶。 |
+| **PullOneByAccountCode** | `GET` | `.../PullOneByAccountCode/{code}` | 取號：取得並保留該帳戶下一個可用支票號碼。 |
+| **AddMoreByAccountCodePending** | `POST` | `.../AddMoreByAccountCodePending` | **[審核流程]** 提交「新增可用支票數量」的申請。 |
+| **ApproveAddMoreByAccountCodePending** | `POST` | `.../ApproveAddMoreByAccountCodePending` | **[審核流程]** 批准「新增可用支票數量」的申請。 |
+| **DiscardAddMoreByAccountCodePending** | `POST` | `.../DiscardAddMoreByAccountCodePending` | **[審核流程]** 廢棄 (退回) 待處理的申請。 |
+| **GetAddMoreByAccountCodePending** | `POST` | `.../GetAddMoreByAccountCodePending` | **[審核流程]** 取得待批准清單。 |
+| **AddMoreByAccountCode** | `POST` | `.../AddMoreByAccountCode/{code}/{nCount}` | 直接增加指定帳戶的可用支票數量。 |
+| **PostCheckAccountInfoDB** | `POST` | `.../PostCheckAccountInfoDB` | 新增一筆支票帳戶資料。 |
+| **PutCheckAccountInfoDB** | `PUT` | `.../PutCheckAccountInfoDB/{id}` | 更新特定支票帳戶資料。 |
+| **DeleteCheckAccountInfoDB** | `DELETE` | `.../DeleteCheckAccountInfoDB/{id}` | 刪除特定支票帳戶資料。 |
+
+---
+
+## 詳細端點規格
+
+### 1. 資料查詢 (Read)
+
+#### `GetCheckAccountInfoDBs`
+
+* **方法：** `GET`
+* **描述：** 讀取所有支票帳號資訊，由於是純讀取，使用了 `.AsNoTracking()` 提升效能。
+* **回傳：** `200 OK` ( `IEnumerable<CheckAccountInfoDB>` )。
+
+#### `GetCheckAccountInfoDB`
+
+* **方法：** `GET`
+* **參數：** `id` (long) - 資料庫主鍵。
+* **回傳：** `200 OK` (對應實體) 或 `404 Not Found`。
+
+#### `GetCheckAccountInfoByAccountCode`
+
+* **方法：** `GET`
+* **參數：** `code` (string) - 發票人帳號 (`drwrAcctNo`)。
+* **回傳：** `200 OK` (對應實體)、`400 Bad Request` (缺少參數) 或 `404 Not Found`。
+
+---
+
+### 2. 業務邏輯：支票取號與數量異動
+
+#### `PullOneByAccountCode`
+
+* **方法：** `GET`
+* **描述：** 取得指定帳號代碼的下一個可用支票號碼，同時將剩餘可用數量 (`availCheckCount`) 減 1，並更新當前號碼 (`checkNoNow`)。此操作會修改資料庫。
+* **參數：** `code` (string) - 發票人帳號。
+* **回傳：**
+* `200 OK`: 完整的支票號碼字串 (前綴 `checkNoPrefix` + 補零後的 `checkNoNow`)。
+* `400 Bad Request`: 無可用數量或號碼格式錯誤。
+* `409 Conflict`: 發生資料庫並發 (Concurrency) 衝突。
+
+
+* **開發者備註：** 捕獲了 `DbUpdateConcurrencyException`，避免對外暴露例外細節。數值遞增時會保持原有字串長度（左邊自動補零）。
+
+#### `AddMoreByAccountCode`
+
+* **方法：** `POST`
+* **路由：** `{code}/{nCount:int}`
+* **描述：** 直接將指定數量的支票加入該帳戶的可用支票總數中。
+* **參數：**
+* `code` (string): 發票人帳號。
+* `nCount` (int): 欲新增的數量 (必須大於 0)。
+
+
+* **回傳：**
+* `200 OK`: `{ success = true, newCount = 新的總數 }`
+* `400 Bad Request`: `nCount` 無效或發生數值溢位。
+* `409 Conflict`: 發生資料庫並發衝突。
+
+
+* **開發者備註：** 實作了 Entity Framework 的**執行策略 (Execution Strategy)** 處理瞬態錯誤，並手動開啟 Transaction `BeginTransactionAsync()` 確保資料一致性。
+
+---
+
+### 3. 業務邏輯：審核流程 (Maker-Checker Flow)
+
+本區塊的 API 透過 `INIDictionaryService` (例如 Redis) 將動作暫存，等待主管/覆核人員批准後才實際生效。**所有請求皆掛載 `[Trace]` 進行稽核紀錄。**
+
+#### `AddMoreByAccountCodePending`
+
+* **方法：** `POST`
+* **描述：** 提交「新增可用支票數量」的申請，資料將被序列化並存入 Pending 佇列。
+* **Body (JSON)：** `AddCheckData` (包含 `code` 和 `nCount`)。
+* **回傳：** 成功則回傳 Base64 編碼的 JSON 字串 (包含待審核資料)，失敗回傳空字串。
+* **開發者備註：** 會將 `Pending_Result_Model` 轉為 JSON，再轉為 **Base64** 格式儲存。
+
+#### `ApproveAddMoreByAccountCodePending`
+
+* **方法：** `POST`
+* **描述：** 批准待處理的新增數量請求。
+* **Body (Text/JSON string)：** 由申請端點返回的 **Base64 編碼字串**。
+* **回傳：** 若驗證成功，將自動反解碼字串，並呼叫內部的 `AddMoreByAccountCode` 方法實際執行資料庫更新；若不在待核可清單內，回傳 `400 Bad Request`。
+
+#### `DiscardAddMoreByAccountCodePending`
+
+* **方法：** `POST`
+* **描述：** 廢棄/退回待處理的新增數量請求。
+* **Body (Text/JSON string)：** 申請時返回的 Base64 字串。
+* **回傳：** `Result_Model`，表示移除狀態。會從 Dictionary 服務的 Pending 清單中移除。
+
+#### `GetAddMoreByAccountCodePending`
+
+* **方法：** `POST`
+* **描述：** 檢索目前的待批准清單。
+* **參數 (Query/Body)：** `DateTimeRange dtRange`, `long nMode` (注意：程式碼中未實際使用這兩個參數進行過濾，而是全數拉取)。
+* **回傳：** `StringList_Result_Model`，其 `strList` 屬性包含所有待審核的 Base64 紀錄清單。
+
+---
+
+### 4. 資料修改 (Create, Update, Delete)
+
+#### `PostCheckAccountInfoDB`
+
+* **方法：** `POST`
+* **描述：** 新增一筆帳號資料至資料庫。
+* **Body：** `CheckAccountInfoDB` 物件。
+* **回傳：** `201 Created` 附帶新建的資源位置；若失敗則回傳 `400 Bad Request`。
+
+#### `PutCheckAccountInfoDB`
+
+* **方法：** `PUT`
+* **路由：** `{id:long}`
+* **描述：** 變更指定的帳號資料。
+* **Body：** `CheckAccountInfoDB` 物件。
+* **回傳：** `200 OK` (更新成功)、`400 Bad Request` (網址 ID 與 Body ID 不符) 或 `404 Not Found` (處理並發時發現找不到該筆資料)。
+
+#### `DeleteCheckAccountInfoDB`
+
+* **方法：** `DELETE`
+* **路由：** `{id:long}`
+* **描述：** 刪除指定 Id 的帳號資料。
+* **回傳：** `200 OK` 或 `404 Not Found`。</Custom_IdentityUser>

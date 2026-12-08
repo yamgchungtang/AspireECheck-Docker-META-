@@ -1,0 +1,210 @@
+services:
+  docker-compose-dashboard:
+    image: "mcr.microsoft.com/dotnet/nightly/aspire-dashboard:13.6"
+    ports:
+      - "18888"
+    expose:
+      - "18889"
+      - "18890"
+    networks:
+      - "aspire"
+    restart: "always"
+  cache:
+    image: "docker.io/library/redis:8.6"
+    command:
+      - "-c"
+      - "redis-server --requirepass $$REDIS_PASSWORD"
+    entrypoint:
+      - "/bin/sh"
+    environment:
+      REDIS_PASSWORD: "${CACHE_PASSWORD}"
+    expose:
+      - "6379"
+    networks:
+      - "aspire"
+  apiservice:
+    image: "${APISERVICE_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${APISERVICE_PORT}"
+      ConnectionStrings__cache: "cache:6379,password=${CACHE_PASSWORD}"
+      CACHE_HOST: "cache"
+      CACHE_PORT: "6379"
+      CACHE_PASSWORD: "${CACHE_PASSWORD}"
+      CACHE_URI: "redis://:${CACHE_PASSWORD}@cache:6379"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://docker-compose-dashboard:18889"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_SERVICE_NAME: "apiservice"
+    expose:
+      - "${APISERVICE_PORT}"
+    networks:
+      - "aspire"
+  niecheck-api:
+    image: "${NIECHECK_API_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${NIECHECK_API_PORT}"
+      ConnectionStrings__cache: "cache:6379,password=${CACHE_PASSWORD}"
+      CACHE_HOST: "cache"
+      CACHE_PORT: "6379"
+      CACHE_PASSWORD: "${CACHE_PASSWORD}"
+      CACHE_URI: "redis://:${CACHE_PASSWORD}@cache:6379"
+      NLOG_LOG_ROOT: "/tmp/nlog"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://docker-compose-dashboard:18889"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_SERVICE_NAME: "niecheck-api"
+    ports:
+      - "${NIECHECK_API_PORT}:${NIECHECK_API_PORT}"
+    depends_on:
+      cache:
+        condition: "service_started"
+    networks:
+      - "aspire"
+  nibank-api:
+    image: "${NIBANK_API_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${NIBANK_API_PORT}"
+      ConnectionStrings__cache: "cache:6379,password=${CACHE_PASSWORD}"
+      CACHE_HOST: "cache"
+      CACHE_PORT: "6379"
+      CACHE_PASSWORD: "${CACHE_PASSWORD}"
+      CACHE_URI: "redis://:${CACHE_PASSWORD}@cache:6379"
+      NIECHECK_API_HTTP: "http://niecheck-api:${NIECHECK_API_PORT}"
+      services__niecheck-api__http__0: "http://niecheck-api:${NIECHECK_API_PORT}"
+      NIECHECK_API_HTTPS: "https://niecheck-api:${NIECHECK_API_PORT}"
+      NIECheckIP: "http://niecheck-api:${NIECHECK_API_PORT}"
+      ExternalPlugInIP: "http://niecheck-api:${NIECHECK_API_PORT}"
+      NLOG_LOG_ROOT: "/tmp/nlog"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://docker-compose-dashboard:18889"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_SERVICE_NAME: "nibank-api"
+    ports:
+      - "${NIBANK_API_PORT}:${NIBANK_API_PORT}"
+    depends_on:
+      niecheck-api:
+        condition: "service_started"
+    networks:
+      - "aspire"
+  niadminv1-api:
+    image: "${NIADMINV1_API_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${NIADMINV1_API_PORT}"
+      ConnectionStrings__cache: "cache:6379,password=${CACHE_PASSWORD}"
+      CACHE_HOST: "cache"
+      CACHE_PORT: "6379"
+      CACHE_PASSWORD: "${CACHE_PASSWORD}"
+      CACHE_URI: "redis://:${CACHE_PASSWORD}@cache:6379"
+      APISERVICE_HTTP: "http://apiservice:${APISERVICE_PORT}"
+      services__apiservice__http__0: "http://apiservice:${APISERVICE_PORT}"
+      APISERVICE_HTTPS: "https://apiservice:${APISERVICE_PORT}"
+      NIECHECK_API_HTTP: "http://niecheck-api:${NIECHECK_API_PORT}"
+      services__niecheck-api__http__0: "http://niecheck-api:${NIECHECK_API_PORT}"
+      NIECHECK_API_HTTPS: "https://niecheck-api:${NIECHECK_API_PORT}"
+      NIBANK_API_HTTP: "http://nibank-api:${NIBANK_API_PORT}"
+      services__nibank-api__http__0: "http://nibank-api:${NIBANK_API_PORT}"
+      NIBANK_API_HTTPS: "https://nibank-api:${NIBANK_API_PORT}"
+      BankECheck__BaseUrl: "http://nibank-api:${NIBANK_API_PORT}"
+      NLOG_LOG_ROOT: "/tmp/nlog"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://docker-compose-dashboard:18889"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_SERVICE_NAME: "niadminv1-api"
+      Fido2__Origins__1: "http://localhost:8085"
+    ports:
+      - "${NIADMINV1_API_PORT}:${NIADMINV1_API_PORT}"
+    depends_on:
+      cache:
+        condition: "service_started"
+      apiservice:
+        condition: "service_started"
+      niecheck-api:
+        condition: "service_started"
+    networks:
+      - "aspire"
+  blazornicheck:
+    image: "${BLAZORNICHECK_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${BLAZORNICHECK_PORT}"
+      NIECHECK_API_HTTP: "http://niecheck-api:${NIECHECK_API_PORT}"
+      services__niecheck-api__http__0: "http://niecheck-api:${NIECHECK_API_PORT}"
+      NIECHECK_API_HTTPS: "https://niecheck-api:${NIECHECK_API_PORT}"
+      NIBANK_API_HTTP: "http://nibank-api:${NIBANK_API_PORT}"
+      services__nibank-api__http__0: "http://nibank-api:${NIBANK_API_PORT}"
+      NIBANK_API_HTTPS: "https://nibank-api:${NIBANK_API_PORT}"
+      ServerIp__Debug: "http://nibank-api:${NIBANK_API_PORT}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://docker-compose-dashboard:18889"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_SERVICE_NAME: "blazornicheck"
+    ports:
+      - "${BLAZORNICHECK_PORT}"
+    depends_on:
+      niecheck-api:
+        condition: "service_started"
+      nibank-api:
+        condition: "service_started"
+    networks:
+      - "aspire"
+  apitestclientblazor:
+    image: "${APITESTCLIENTBLAZOR_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${APITESTCLIENTBLAZOR_PORT}"
+      NIBANK_API_HTTP: "http://nibank-api:${NIBANK_API_PORT}"
+      services__nibank-api__http__0: "http://nibank-api:${NIBANK_API_PORT}"
+      NIBANK_API_HTTPS: "https://nibank-api:${NIBANK_API_PORT}"
+      NIADMINV1_API_HTTP: "http://niadminv1-api:${NIADMINV1_API_PORT}"
+      services__niadminv1-api__http__0: "http://niadminv1-api:${NIADMINV1_API_PORT}"
+      NIADMINV1_API_HTTPS: "https://niadminv1-api:${NIADMINV1_API_PORT}"
+      NIAdminV1: "http://niadminv1-api:${NIADMINV1_API_PORT}"
+      NIBankECheck: "http://nibank-api:${NIBANK_API_PORT}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://docker-compose-dashboard:18889"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_SERVICE_NAME: "apitestclientblazor"
+      GridAI__Ollama__Endpoint: "http://host.docker.internal:11434/v1"
+    ports:
+      - "${APITESTCLIENTBLAZOR_PORT}:${APITESTCLIENTBLAZOR_PORT}"
+    depends_on:
+      nibank-api:
+        condition: "service_started"
+      niadminv1-api:
+        condition: "service_started"
+    networks:
+      - "aspire"
+  webfrontend:
+    image: "${WEBFRONTEND_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${WEBFRONTEND_PORT}"
+      ConnectionStrings__cache: "cache:6379,password=${CACHE_PASSWORD}"
+      CACHE_HOST: "cache"
+      CACHE_PORT: "6379"
+      CACHE_PASSWORD: "${CACHE_PASSWORD}"
+      CACHE_URI: "redis://:${CACHE_PASSWORD}@cache:6379"
+      APISERVICE_HTTP: "http://apiservice:${APISERVICE_PORT}"
+      services__apiservice__http__0: "http://apiservice:${APISERVICE_PORT}"
+      APISERVICE_HTTPS: "https://apiservice:${APISERVICE_PORT}"
+      BLAZORNICHECK_HTTP: "http://blazornicheck:${BLAZORNICHECK_PORT}"
+      services__blazornicheck__http__0: "http://blazornicheck:${BLAZORNICHECK_PORT}"
+      BLAZORNICHECK_HTTPS: "https://blazornicheck:${BLAZORNICHECK_PORT}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://docker-compose-dashboard:18889"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_SERVICE_NAME: "webfrontend"
+    ports:
+      - "${WEBFRONTEND_PORT}"
+    depends_on:
+      apiservice:
+        condition: "service_started"
+    networks:
+      - "aspire"
+networks:
+  aspire:
+    driver: "bridge"

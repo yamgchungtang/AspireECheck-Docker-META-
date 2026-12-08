@@ -1,0 +1,128 @@
+﻿@page "/Send0"
+
+@rendermode InteractiveServer
+@using BlazorNICheck.Components.Shared
+@inject NavigationManager NavigationManager
+@inherits HomeButtonBase
+
+
+<TelerikRootComponent>
+<div class="demo-head">
+    <td align="left" valign="middle" style=" border:0px;">
+        <h2>
+            <font class="fontsize2">● 支 票 簽 發</font>
+        </h2>
+    </td>
+</div>
+
+ <div class="content-page-container inline-row">
+        <div class="content-header">
+            @* <HomeButton OnGoHome="@GoHome" /> *@
+            <HomeButton @ref="homeButtonRef"
+                        OnGoHome="@GoHome"
+                        OnMediaSizeChanged="@HandleMediaSizeChanged" />
+      
+        </div>
+
+      @*   <div>
+            <TelerikDropDownList @bind-Value="@Orientation" Data="@OrientationTypes"></TelerikDropDownList>
+        </div> *@
+
+
+    <hr />
+    </div>
+
+    <p>填寫相關資訊 </p>
+    <SendCheck @ref="sendCheckRef"></SendCheck>
+
+
+<TelerikWizard @bind-Value="@WizardValue">
+    <WizardSteps>
+            <WizardStep Label="填寫" Icon="@SvgIcon.Gear" OnChange="@OnChangeHandler1">
+            <Content>
+               <p>填寫相關資訊 </p>
+               <SendCheck @ref="sendCheckRef"></SendCheck>
+            </Content>
+        </WizardStep>
+            <WizardStep Label="查看" Icon="@SvgIcon.Pencil" OnChange="@OnChangeHandler1">
+            <Content>
+               <p>簽發填寫完成，查看電子支票資訊</p>
+               <SendCheck1 @ref="sendCheckRef1"></SendCheck1>
+            </Content>
+        </WizardStep>
+            <WizardStep Label="通知信件" Icon="SvgIcon.Check" OnChange="@OnChangeHandler1">
+            <Content>
+               <p>收到交易通知信件</p>
+            </Content>
+         </WizardStep>
+    </WizardSteps>
+</TelerikWizard>
+
+<p><strong>Wizard Value: @WizardValue</strong></p>
+</TelerikRootComponent>
+@code {
+    int WizardValue { get; set; }
+
+    public FormOrientation Orientation { get; set; }
+    public List<FormOrientation> OrientationTypes { get; set; } = new List<FormOrientation>()
+    {
+        FormOrientation.Horizontal,
+        FormOrientation.Vertical,
+    };
+
+    private HomeButton? homeButtonRef;
+    // 目前媒體大小（1=small, 2=medium, 3=large）
+    private int currentMediaSize = 2;
+    private int columnSize = 2;
+    private Task HandleMediaSizeChanged(int newSize)
+    {
+        currentMediaSize = newSize;
+
+        // 範例：依媒體大小調整欄位數
+        columnSize = currentMediaSize == 1 ? 1 : (currentMediaSize == 3 ? 2 : 1);
+
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+
+    private void GoHome()
+    {
+        // Navigate back to the Navigator page
+        NavigationManager.NavigateTo("/navigator");
+    }
+
+    //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    private SendCheck? sendCheckRef;
+    private SendCheck1? sendCheckRef1;
+    public int? TargetIndex { get; set; } = null;
+    async Task OnChangeHandler1(WizardStepChangeEventArgs args)
+    {
+        if (args.TargetIndex == 1) // 或用 args.CurrentIndex / args.TargetIndex 決定觸發時機
+        {
+            if (sendCheckRef != null)
+            {
+                await sendCheckRef.HandleValidSubmit();
+                // 如果你改為回傳 bool，可依結果決定是否允許跳步
+                // var ok = await sendCheckRef.HandleValidSubmitAsync();
+                // if (!ok) { args.IsCancelled = true; return; }
+            }
+            else
+            {
+                // 元件尚未 render，視情況等待或取消
+                // args.IsCancelled = true;
+            }
+        }
+        TargetIndex = args.TargetIndex;
+
+
+        
+    }
+    async Task OnChangeHandler2(WizardStepChangeEventArgs args)
+    {
+        args.IsCancelled = true;
+
+        // await Dialog.AlertAsync("Please complete step 2 first", "You cannot proceed");
+
+    }
+}

@@ -1,0 +1,815 @@
+﻿@page "/bankinfo-management"
+@using BlazorAdminV3.Services
+@using Telerik.Blazor.Components
+@using NIECheckCommon.Models
+@inject HttpClient Http
+@inject BankInfoService QueryService
+@inject ILogger<BankInfoCRUD> Logger
+
+<PageTitle>銀行資訊管理</PageTitle>
+
+<TelerikRootComponent>
+    <div class="container-fluid py-4" style="height: calc(100vh - 100px); overflow-y: auto;">
+        <!-- 查询区块 -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <TelerikSvgIcon Icon="@SvgIcon.Search" Class="me-2" />
+                    銀行查詢
+                </h5>
+            </div>
+            <div class="card-body">
+                <EditForm Model="@QueryModel" OnValidSubmit="@HandleQuery">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">銀行代號</label>
+                            <TelerikTextBox @bind-Value="@QueryModel.Code" 
+                                            Placeholder="例如: 0170089"
+                                            Width="100%" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">銀行名稱</label>
+                            <TelerikTextBox @bind-Value="@QueryModel.Name" 
+                                            Width="100%" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">日期時間</label>
+                            <TelerikDateTimePicker @bind-Value="@QueryModel.DateTimeCheck" 
+                                                   Width="100%" />
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end gap-2">
+                            <TelerikButton ButtonType="@ButtonType.Submit" 
+                                           ThemeColor="@ThemeConstants.Button.ThemeColor.Primary"
+                                           Icon="@SvgIcon.Search">
+                                查詢
+                            </TelerikButton>
+                            <TelerikButton OnClick="@ResetQuery" 
+                                           ButtonType="@ButtonType.Button"
+                                           ThemeColor="Light"
+                                           Icon="@SvgIcon.FilterClear">
+                                清除
+                            </TelerikButton>
+                        </div>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+
+        <!-- Grid 区块 -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <TelerikSvgIcon Icon="@SvgIcon.Grid" Class="me-2" />
+                    銀行列表 (共 @BankList.Count 筆)
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <TelerikGrid Data="@BankList"
+                             @ref="@GridRef"
+                             EditMode="@GridEditMode.Inline"
+                             Pageable="true"
+                             PageSize="20"
+                             Sortable="true"
+                             Groupable="true"
+                             FilterMode="@GridFilterMode.FilterMenu"
+                             Resizable="true"
+                             Height="600px"
+                             OnUpdate="@UpdateHandler"
+                             OnDelete="@DeleteHandler"
+                             OnCreate="@CreateHandler"
+                             ConfirmDelete="true">
+                    
+                    <GridToolBarTemplate>
+                        <TelerikButton OnClick="@OpenEditWindowHandler"
+                                       ButtonType="@ButtonType.Button"
+                                       Icon="@SvgIcon.Plus"
+                                       ThemeColor="@ThemeConstants.Button.ThemeColor.Success">
+                            新增銀行
+                        </TelerikButton>
+                    </GridToolBarTemplate>
+                    
+                    <GridColumns>
+                        <GridColumn Field="@nameof(BankInfoDB.Code)" Title="銀行代號" Width="120px" />
+                        <GridColumn Field="@nameof(BankInfoDB.Name)" Title="銀行名稱" Width="250px" />
+                        <GridColumn Field="@nameof(BankInfoDB.bankPlace)" Title="所在地" Width="100px">
+                            <Template>
+                                @{
+                                    var bank = context as BankInfoDB;
+                                    <span>@GetLocationName(bank!.bankPlace)</span>
+                                }
+                            </Template>
+                        </GridColumn>
+                        <GridColumn Field="@nameof(BankInfoDB.bankTel)" Title="電話" Width="150px" />
+                        <GridColumn Field="@nameof(BankInfoDB.WebIP)" Title="Web IP" Width="140px" />
+                        <GridColumn Title="別名數量" Width="100px" TextAlign="@ColumnTextAlign.Center">
+                            <Template>
+                                @{
+                                    var bank = context as BankInfoDB;
+                                    <span class="badge bg-info">@(bank!.listAliasDB?.Count ?? 0)</span>
+                                }
+                            </Template>
+                        </GridColumn>
+                        <GridCommandColumn Width="250px">
+                            <TelerikButton OnClick="@(() => OpenEditWindow(context as BankInfoDB))"
+                                           Icon="@SvgIcon.EditTools"
+                                           Size="@ThemeConstants.Button.Size.Small">
+                                編輯
+                            </TelerikButton>
+                            <GridCommandButton Command="Delete" Icon="@SvgIcon.Trash">刪除</GridCommandButton>
+                        </GridCommandColumn>
+                    </GridColumns>
+
+                    <DetailTemplate>
+                        @{
+                            var bank = context as BankInfoDB;
+                            <div class="p-4 bg-light">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <div class="card h-100">
+                                            <div class="card-header bg-info bg-opacity-10">
+                                                <h6 class="mb-0 text-info">網路資訊</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <table class="table table-sm table-borderless">
+                                                    <tr>
+                                                        <th style="width: 40%">Web IP:</th>
+                                                        <td>@(bank!.WebIP ?? "N/A")</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th>Mobile IP:</th>
+                                                        <td>@(bank.MobileIP ?? "N/A")</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th>Backup IP:</th>
+                                                        <td>@(bank.OtherIP ?? "N/A")</td>
+                                                    </tr>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="card h-100">
+                                            <div class="card-header bg-warning bg-opacity-10">
+                                                <h6 class="mb-0 text-warning">結算時間</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <table class="table table-sm table-borderless">
+                                                    <tr>
+                                                        <th style="width: 40%">開始:</th>
+                                                        <td>@(bank.CloseBegin?.ToString("yyyy-MM-dd HH:mm") ?? "N/A")</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th>結束:</th>
+                                                        <td>@(bank.CloseEnd?.ToString("yyyy-MM-dd HH:mm") ?? "N/A")</td>
+                                                    </tr>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="card h-100">
+                                            <div class="card-header bg-success bg-opacity-10">
+                                                <h6 class="mb-0 text-success">別名列表</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                @if (bank.listAliasDB != null && bank.listAliasDB.Any())
+                                                {
+                                                    <ul class="list-unstyled mb-0">
+                                                        @foreach (var alias in bank.listAliasDB)
+                                                        {
+                                                            <li class="mb-1">
+                                                                <TelerikSvgIcon Icon="@SvgIcon.File" Class="me-1" />
+                                                                @alias.Name
+                                                            </li>
+                                                        }
+                                                    </ul>
+                                                }
+                                                else
+                                                {
+                                                    <p class="text-muted mb-0">無別名</p>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </DetailTemplate>
+                </TelerikGrid>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑窗口 -->
+    <TelerikWindow @bind-Visible="@isEditWindowVisible"
+                   Modal="true"
+                   Width="900px"
+                   Height="80vh"
+                   Class="centered-window">
+        <WindowTitle>
+            <strong>@(currentBank?.Id == 0 ? "新增銀行" : "編輯銀行")</strong>
+        </WindowTitle>
+        <WindowContent>
+            @if (currentBank != null)
+            {
+                <EditForm Model="@currentBank" 
+                          OnValidSubmit="@SaveBank" 
+                          OnInvalidSubmit="@HandleInvalidSubmit"
+                          Context="formContext">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="alert alert-danger" />
+                    
+                    <div class="p-3">
+                        <TelerikTabStrip>
+                            <!-- Tab 1: 基本資訊 -->
+                            <TabStripTab Title="基本資訊">
+                                <Content>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold">
+                                                銀行代號 <span class="text-danger">*</span>
+                                            </label>
+                                            <TelerikTextBox @bind-Value="@currentBank.Code"
+                                                            Placeholder="例如: 0170089"
+                                                            MaxLength="7"
+                                                            Width="100%"
+                                                            Enabled="@(currentBank.Id == 0)" />
+                                            <ValidationMessage For="@(() => currentBank.Code)" class="text-danger small" />
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold">
+                                                銀行名稱 <span class="text-danger">*</span>
+                                            </label>
+                                            <TelerikTextBox @bind-Value="@currentBank.Name"
+                                                            Placeholder="例如: 台灣銀行埔里分行"
+                                                            MaxLength="80"
+                                                            Width="100%" />
+                                            <ValidationMessage For="@(() => currentBank.Name)" class="text-danger small" />
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold">銀行所在地</label>
+                                            <TelerikDropDownList Data="@LocationOptions"
+                                                                 TextField="@nameof(LocationOption.Text)"
+                                                                 ValueField="@nameof(LocationOption.Value)"
+                                                                 @bind-Value="@currentBank.bankPlace"
+                                                                 DefaultText="選擇所在地"
+                                                                 Width="100%"
+                                                                 Filterable="true">
+                                            </TelerikDropDownList>
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold">銀行電話</label>
+                                            <TelerikTextBox @bind-Value="@currentBank.bankTel"
+                                                            Placeholder="例如: 02-12345678"
+                                                            MaxLength="15"
+                                                            Width="100%" />
+                                        </div>
+                                    </div>
+                                </Content>
+                            </TabStripTab>
+
+                            <!-- Tab 2: 網路資訊 -->
+                            <TabStripTab Title="網路資訊">
+                                <Content>
+                                    <div class="row g-3">
+                                        <div class="col-md-12">
+                                            <label class="form-label fw-bold">Web 伺服器 IP</label>
+                                            <TelerikTextBox @bind-Value="@currentBank.WebIP"
+                                                            Placeholder="例如: 192.168.1.100"
+                                                            Width="100%" />
+                                        </div>
+
+                                        <div class="col-md-12">
+                                            <label class="form-label fw-bold">行動裝置 IP</label>
+                                            <TelerikTextBox @bind-Value="@currentBank.MobileIP"
+                                                            Placeholder="例如: 192.168.1.101"
+                                                            Width="100%" />
+                                        </div>
+
+                                        <div class="col-md-12">
+                                            <label class="form-label fw-bold">備用 IP</label>
+                                            <TelerikTextBox @bind-Value="@currentBank.OtherIP"
+                                                            Placeholder="例如: 192.168.1.102"
+                                                            Width="100%" />
+                                        </div>
+                                    </div>
+                                </Content>
+                            </TabStripTab>
+
+                            <!-- Tab 3: 結算時間 -->
+                            <TabStripTab Title="結算時間">
+                                <Content>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold">結算開始時間</label>
+                                            <TelerikDateTimePicker @bind-Value="@currentBank.CloseBegin"
+                                                                   Format="yyyy-MM-dd HH:mm"
+                                                                   Width="100%" />
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold">結算結束時間</label>
+                                            <TelerikDateTimePicker @bind-Value="@currentBank.CloseEnd"
+                                                                   Format="yyyy-MM-dd HH:mm"
+                                                                   Width="100%" />
+                                        </div>
+                                    </div>
+                                </Content>
+                            </TabStripTab>
+
+                            <!-- Tab 4: 別名管理 -->
+                            <TabStripTab Title="別名管理">
+                                <Content>
+                                    <div class="mb-3 d-flex justify-content-between align-items-center">
+                                        <TelerikButton OnClick="@(() => AddAlias(currentBank))"
+                                                       ButtonType="@ButtonType.Button"
+                                                       Icon="@SvgIcon.Plus"
+                                                       ThemeColor="@ThemeConstants.Button.ThemeColor.Success">
+                                            新增別名
+                                        </TelerikButton>
+                                        <span class="text-muted">
+                                            當前別名數量: @(currentBank?.listAliasDB?.Count ?? 0)
+                                        </span>
+                                    </div>
+
+                                    @if (currentBank.listAliasDB == null || !currentBank.listAliasDB.Any())
+                                    {
+                                        <div class="alert alert-info">
+                                            <TelerikSvgIcon Icon="@SvgIcon.InfoCircle" Class="me-2" />
+                                            目前沒有別名，點擊「新增別名」按鈕新增
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="table-responsive">
+                                            <table class="table table-bordered table-striped">
+                                                <thead class="table-primary">
+                                                    <tr>
+                                                        <th style="width: 70%">別名</th>
+                                                        <th style="width: 30%" class="text-center">操作</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach (var alias in currentBank.listAliasDB)
+                                                    {
+                                                        <tr>
+                                                            <td>
+                                                                <TelerikTextBox @bind-Value="@alias.Name"
+                                                                                Placeholder="請輸入別名"
+                                                                                MaxLength="50"
+                                                                                Width="100%" />
+                                                            </td>
+                                                            <td class="text-center">
+                                                                <TelerikButton OnClick="@(() => RemoveAlias(currentBank, alias))"
+                                                                               Icon="@SvgIcon.Trash"
+                                                                               Size="@ThemeConstants.Button.Size.Small"
+                                                                               ThemeColor="@ThemeConstants.Button.ThemeColor.Error"
+                                                                               ButtonType="@ButtonType.Button">
+                                                                    刪除
+                                                                </TelerikButton>
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    }
+                                </Content>
+                            </TabStripTab>
+                        </TelerikTabStrip>
+                        
+                        <!-- 表单按钮 -->
+                        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                            <TelerikButton OnClick="@(() => isEditWindowVisible = false)"
+                                           ButtonType="@ButtonType.Button"
+                                           Icon="@SvgIcon.Cancel"
+                                           ThemeColor="@ThemeConstants.Button.ThemeColor.Base">
+                                取消
+                            </TelerikButton>
+                            <TelerikButton ButtonType="@ButtonType.Submit"
+                                           Icon="@SvgIcon.Save"
+                                           ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">
+                                @(currentBank.Id == 0 ? "新增" : "更新")
+                            </TelerikButton>
+                        </div>
+                    </div>
+                </EditForm>
+            }
+        </WindowContent>
+        <WindowActions>
+            <WindowAction Name="Close" />
+        </WindowActions>
+    </TelerikWindow>
+
+    <TelerikNotification @ref="@NotificationRef" />
+</TelerikRootComponent>
+
+<style>
+    .centered-window.k-window {
+        top: 50% !important;
+        left: 50% !important;
+        transform: translate(-50%, -50%) !important;
+    }
+    
+    .bg-info.bg-opacity-10 {
+        background-color: rgba(13, 202, 240, 0.1) !important;
+    }
+
+    .bg-warning.bg-opacity-10 {
+        background-color: rgba(255, 193, 7, 0.1) !important;
+    }
+
+    .bg-success.bg-opacity-10 {
+        background-color: rgba(25, 135, 84, 0.1) !important;
+    }
+</style>
+
+@code {
+    private TelerikGrid<BankInfoDB>? GridRef { get; set; }
+    private TelerikNotification? NotificationRef { get; set; }
+    private List<BankInfoDB> BankList { get; set; } = new();
+
+    // ✅ 修正 Problem 2-5：使用 BankInfoQuery 而不是 BankInfoDB
+    private BankInfoQuery QueryModel { get; set; } = new();
+
+    // 编辑窗口状态
+    private bool isEditWindowVisible { get; set; } = false;
+    private BankInfoDB? currentBank { get; set; } = null;
+
+    // ✅ 修正 Problem 14-19：定义 LocationOption 类
+    private class LocationOption
+    {
+        public string Value { get; set; } = "";
+        public string Text { get; set; } = "";
+    }
+
+    private List<LocationOption> LocationOptions { get; set; } = new()
+    {
+        new LocationOption { Value = "63000", Text = "臺北市" },
+        new LocationOption { Value = "64000", Text = "高雄市" },
+        new LocationOption { Value = "65000", Text = "新北市" },
+        new LocationOption { Value = "66000", Text = "臺中市" },
+        new LocationOption { Value = "67000", Text = "臺南市" },
+        new LocationOption { Value = "68000", Text = "桃園市" },
+        new LocationOption { Value = "10002", Text = "宜蘭縣" },
+        new LocationOption { Value = "10004", Text = "新竹縣" },
+        new LocationOption { Value = "10005", Text = "苗栗縣" },
+        new LocationOption { Value = "10007", Text = "彰化縣" },
+        new LocationOption { Value = "10008", Text = "南投縣" },
+        new LocationOption { Value = "10009", Text = "雲林縣" },
+        new LocationOption { Value = "10010", Text = "嘉義縣" },
+        new LocationOption { Value = "10013", Text = "屏東縣" },
+        new LocationOption { Value = "10014", Text = "臺東縣" },
+        new LocationOption { Value = "10015", Text = "花蓮縣" },
+        new LocationOption { Value = "10016", Text = "澎湖縣" },
+        new LocationOption { Value = "10017", Text = "基隆市" },
+        new LocationOption { Value = "10018", Text = "新竹市" },
+        new LocationOption { Value = "10020", Text = "嘉義市" },
+        new LocationOption { Value = "09007", Text = "連江縣" },
+        new LocationOption { Value = "09020", Text = "金門縣" }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await HandleQuery();
+    }
+
+    private async Task HandleQuery()
+    {
+        try
+        {
+            await QueryService.CreateAsync();
+            BankList = await QueryService.QueryBankInfoAsync(QueryModel);
+            Logger.LogInformation("Successfully retrieved {Count} bank records", BankList?.Count ?? 0);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            Logger.LogWarning(ex, "Unauthorized access");
+            ShowNotification("錯誤", "未授權，請先登入", "error");
+            BankList = new List<BankInfoDB>();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error querying bank info");
+            ShowNotification("錯誤", "查詢失敗: " + ex.Message, "error");
+            BankList = new List<BankInfoDB>();
+        }
+    }
+
+    private void ResetQuery()
+    {
+        QueryModel = new BankInfoQuery();
+        Logger.LogInformation("Query criteria reset");
+    }
+
+    // ✅ 修正 Problem 12：添加 OpenEditWindow 方法
+    private void OpenEditWindow(BankInfoDB? bank)
+    {
+        Logger.LogInformation("OpenEditWindow called with bank: {BankId}", bank?.Id ?? 0);
+        
+        if (bank == null)
+        {
+            currentBank = new BankInfoDB
+            {
+                Id = 0,
+                Code = "",
+                Name = "",
+                listAliasDB = new List<AliasDB>()
+            };
+        }
+        else
+        {
+            currentBank = new BankInfoDB
+            {
+                Id = bank.Id,
+                Code = bank.Code,
+                Name = bank.Name,
+                bankPlace = bank.bankPlace,
+                bankTel = bank.bankTel,
+                WebIP = bank.WebIP,
+                MobileIP = bank.MobileIP,
+                OtherIP = bank.OtherIP,
+                CloseBegin = bank.CloseBegin,
+                CloseEnd = bank.CloseEnd,
+                listAliasDB = bank.listAliasDB?.Select(a => new AliasDB 
+                { 
+                    Id = a.Id, 
+                    Name = a.Name 
+                }).ToList() ?? new List<AliasDB>()
+            };
+        }
+        
+        isEditWindowVisible = true;
+        StateHasChanged();
+    }
+
+    private void OpenEditWindowHandler()
+    {
+        Logger.LogInformation("OpenEditWindowHandler called");
+        OpenEditWindow(null);
+    }
+
+    private async Task SaveBank()
+    {
+        // ✅ 添加：入口日志
+        Logger.LogInformation("SaveBank called! CurrentBank Id: {Id}, Code: {Code}, Name: {Name}", 
+            currentBank?.Id ?? -1, currentBank?.Code ?? "null", currentBank?.Name ?? "null");
+    
+        if (currentBank == null)
+        {
+            Logger.LogWarning("SaveBank: currentBank is null");
+            return;
+        }
+
+        // ✅ 添加：验证检查
+        if (string.IsNullOrWhiteSpace(currentBank.Code))
+        {
+            Logger.LogWarning("SaveBank: Code is empty");
+            ShowNotification("驗證失敗", "銀行代號不可為空", "error");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(currentBank.Name))
+        {
+            Logger.LogWarning("SaveBank: Name is empty");
+            ShowNotification("驗證失敗", "銀行名稱不可為空", "error");
+            return;
+        }
+
+        try
+        {
+            if (currentBank.Id == 0)
+            {
+                // 新增
+                Logger.LogInformation("Calling AddBankInfoDetailedAsync...");
+                await QueryService.CreateAsync();
+                var result = await QueryService.AddBankInfoDetailedAsync(currentBank);
+                Logger.LogInformation("AddBankInfoDetailedAsync returned. IsSuccess: {Success}", result.IsSuccess);
+                
+                if (result.IsSuccess)
+                {
+                    Logger.LogInformation("Bank created successfully. Code: {Code}", currentBank.Code);
+                    ShowNotification("成功", "銀行資訊新增成功", "success");
+                    isEditWindowVisible = false;
+                    await HandleQuery();
+                }
+                else
+                {
+                    Logger.LogWarning("Bank creation failed: {Message}", result.Message);
+                    ShowNotification("失敗", result.Message ?? "新增失敗", "error");
+                }
+            }
+            else
+            {
+                // 更新
+                Logger.LogInformation("Calling UpdateBankInfoAsync...");
+                await QueryService.CreateAsync();
+                bool success = await QueryService.UpdateBankInfoAsync(currentBank.Id, currentBank);
+                Logger.LogInformation("UpdateBankInfoAsync returned. Success: {Success}", success);
+                
+                if (success)
+                {
+                    Logger.LogInformation("Bank updated successfully. Id: {Id}", currentBank.Id);
+                    ShowNotification("成功", "銀行資訊更新成功", "success");
+                    isEditWindowVisible = false;
+                    await HandleQuery();
+                }
+                else
+                {
+                    Logger.LogWarning("Bank update failed");
+                    ShowNotification("失敗", "更新失敗", "error");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Exception in SaveBank");
+            ShowNotification("錯誤", "儲存失敗: " + ex.Message, "error");
+        }
+        
+        Logger.LogInformation("SaveBank completed");
+    }
+
+    // ✅ 修正 Problem 6-8, 20-22：使用正确的事件参数类型
+    private void CreateHandler(GridCommandEventArgs args)
+    {
+        var item = (BankInfoDB)args.Item;
+        
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                item.listAliasDB ??= new List<AliasDB>();
+                await QueryService.CreateAsync();
+                var result = await QueryService.AddBankInfoDetailedAsync(item);
+                
+                if (result.IsSuccess)
+                {
+                    Logger.LogInformation("Bank created. Code: {Code}", item.Code);
+                    ShowNotification("成功", "銀行資訊新增成功", "success");
+                    await HandleQuery();
+                }
+                else
+                {
+                    ShowNotification("失敗", result.Message ?? "新增失敗", "error");
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Error creating bank");
+                ShowNotification("錯誤", "發生錯誤: " + ex.Message, "error");
+            }
+        });
+    }
+
+    private void UpdateHandler(GridCommandEventArgs args)
+    {
+        var item = (BankInfoDB)args.Item;
+        
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await QueryService.CreateAsync();
+                bool success = await QueryService.UpdateBankInfoAsync(item.Id, item);
+                
+                if (success)
+                {
+                    Logger.LogInformation("Bank updated. Id: {Id}", item.Id);
+                    ShowNotification("成功", "銀行資訊更新成功", "success");
+                    await HandleQuery();
+                }
+                else
+                {
+                    ShowNotification("失敗", "更新失敗", "error");
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Error updating bank. Id: {Id}", item.Id);
+                ShowNotification("錯誤", "發生錯誤: " + ex.Message, "error");
+            }
+        });
+    }
+
+    private void DeleteHandler(GridCommandEventArgs args)
+    {
+        var item = (BankInfoDB)args.Item;
+        
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await QueryService.CreateAsync();
+                bool success = await QueryService.DeleteBankInfoAsync(item.Id);
+                
+                if (success)
+                {
+                    Logger.LogInformation("Bank deleted. Id: {Id}", item.Id);
+                    ShowNotification("成功", "銀行資訊刪除成功", "success");
+                    await HandleQuery();
+                }
+                else
+                {
+                    ShowNotification("失敗", "刪除失敗", "error");
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Error deleting bank. Id: {Id}", item.Id);
+                ShowNotification("錯誤", "發生錯誤: " + ex.Message, "error");
+            }
+        });
+    }
+
+    // ✅ Alias 管理方法
+    private void AddAlias(BankInfoDB bank)
+    {
+        Logger.LogInformation("AddAlias called. Bank: {Code}, Current aliases: {Count}", 
+            bank?.Code ?? "null", bank?.listAliasDB?.Count ?? 0);
+        
+        if (bank == null)
+        {
+            Logger.LogWarning("AddAlias called with null bank");
+            return;
+        }
+        
+        bank.listAliasDB ??= new List<AliasDB>();
+        
+        var newAlias = new AliasDB 
+        { 
+            Id = 0, 
+            Name = $"新別名 {bank.listAliasDB.Count + 1}"
+        };
+        
+        bank.listAliasDB.Add(newAlias);
+        
+        Logger.LogInformation("Alias added: {Name}. New count: {Count}", 
+            newAlias.Name, bank.listAliasDB.Count);
+        
+        // ✅ 创建新列表实例（强制 Blazor 检测变化）
+        bank.listAliasDB = new List<AliasDB>(bank.listAliasDB);
+        
+        if (currentBank != null && currentBank.Code == bank.Code)
+        {
+            currentBank.listAliasDB = new List<AliasDB>(bank.listAliasDB);
+        }
+        
+        StateHasChanged();
+        Logger.LogInformation("StateHasChanged completed");
+    }
+
+    private void RemoveAlias(BankInfoDB bank, AliasDB alias)
+    {
+        Logger.LogInformation("RemoveAlias called. Bank: {Code}, Alias: {AliasName}", 
+            bank?.Code, alias?.Name);
+        
+        if (bank?.listAliasDB == null || alias == null)
+        {
+            return;
+        }
+        
+        bank.listAliasDB.Remove(alias);
+        bank.listAliasDB = new List<AliasDB>(bank.listAliasDB);
+        
+        if (currentBank != null && currentBank.Code == bank.Code)
+        {
+            currentBank.listAliasDB = new List<AliasDB>(bank.listAliasDB);
+        }
+        
+        StateHasChanged();
+        Logger.LogInformation("Alias removed. Remaining count: {Count}", bank.listAliasDB.Count);
+    }
+
+    // ✅ 修正 Problem 10：添加 GetLocationName 方法
+    private string GetLocationName(string? code)
+    {
+        if (string.IsNullOrEmpty(code))
+            return "N/A";
+
+        var location = LocationOptions.FirstOrDefault(x => x.Value == code);
+        return location?.Text ?? code;
+    }
+
+    private void ShowNotification(string title, string message, string type)
+    {
+        if (NotificationRef != null)
+        {
+            NotificationRef.Show(new NotificationModel
+            {
+                Text = $"<strong>{title}</strong><br/>{message}",
+                ThemeColor = type == "success" ? "success" : type == "error" ? "error" : "info",
+                CloseAfter = 4000
+            });
+        }
+    }
+
+    private void HandleInvalidSubmit()
+    {
+        Logger.LogWarning("Form validation failed!");
+        ShowNotification("驗證失敗", "請檢查必填欄位是否已填寫", "error");
+    }
+}

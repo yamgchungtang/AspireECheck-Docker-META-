@@ -1,0 +1,568 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CollectionSyncHelper - EF 集合同步工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; 
+            line-height: 1.6; 
+            background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
+            padding: 15px;
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            border-radius: 10px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        header { 
+            background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%); 
+            color: white; 
+            padding: 30px; 
+            text-align: center; 
+        }
+        header h1 { font-size: 2em; margin-bottom: 5px; }
+        .subtitle { opacity: 0.9; font-size: 1.1em; }
+        .meta { 
+            background: #f8f9fa; 
+            padding: 15px 30px; 
+            border-bottom: 3px solid #00c6ff;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .meta-item { display: flex; gap: 8px; }
+        .meta-label { font-weight: bold; color: #0072ff; }
+        .content { padding: 30px; }
+        h2 { 
+            color: #0072ff; 
+            border-bottom: 2px solid #00c6ff; 
+            padding-bottom: 8px; 
+            margin: 30px 0 15px 0; 
+        }
+        h3 { color: #00c6ff; margin: 20px 0 10px 0; font-size: 1.2em; }
+        .method { 
+            background: #e3f5ff; 
+            border-left: 4px solid #0072ff; 
+            padding: 15px; 
+            margin: 15px 0; 
+            border-radius: 4px; 
+        }
+        .method:hover { box-shadow: 0 2px 8px rgba(0,114,255,0.2); }
+        .badge { 
+            display: inline-block; 
+            padding: 3px 8px; 
+            border-radius: 4px; 
+            font-size: 0.8em; 
+            margin-right: 5px; 
+            font-weight: 600;
+        }
+        .badge-ef { background: #d1ecf1; color: #0c5460; }
+        .badge-extension { background: #d4edda; color: #155724; }
+        .badge-reflection { background: #fff3cd; color: #856404; }
+        code { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 2px 6px; 
+            border-radius: 3px; 
+            font-family: 'Consolas', monospace; 
+        }
+        pre { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 15px; 
+            border-radius: 5px; 
+            overflow-x: auto; 
+            margin: 10px 0; 
+            font-size: 0.9em;
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin: 15px 0; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        thead { background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%); color: white; }
+        th, td { padding: 10px; text-align: left; }
+        td { border-bottom: 1px solid #e0e0e0; }
+        tbody tr:hover { background: #e3f5ff; }
+        .alert { 
+            padding: 12px 15px; 
+            border-radius: 5px; 
+            margin: 15px 0; 
+            border-left: 4px solid;
+        }
+        .alert-info { background: #d1ecf1; border-color: #17a2b8; color: #0c5460; }
+        .alert-success { background: #d4edda; border-color: #28a745; color: #155724; }
+        .alert-warning { background: #fff3cd; border-color: #ffc107; color: #856404; }
+        .alert-danger { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+        footer { 
+            background: #2d2d2d; 
+            color: white; 
+            text-align: center; 
+            padding: 20px; 
+            margin-top: 30px; 
+        }
+        .toc { 
+            background: #e3f5ff; 
+            border-radius: 6px; 
+            padding: 15px; 
+            margin-bottom: 20px; 
+            border: 2px solid #00c6ff;
+        }
+        .toc ul { list-style: none; }
+        .toc li { padding: 5px 0; }
+        .toc a { color: #0072ff; text-decoration: none; }
+        .toc a:hover { color: #00c6ff; text-decoration: underline; }
+        .flow-diagram {
+            background: #f8f9fa;
+            border: 2px solid #00c6ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .flow-step {
+            background: white;
+            border: 2px solid #0072ff;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 10px 0;
+            text-align: center;
+        }
+        .arrow {
+            text-align: center;
+            color: #0072ff;
+            font-size: 1.5em;
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔄 CollectionSyncHelper</h1>
+            <p class="subtitle">Entity Framework 集合自動同步工具</p>
+            <p style="margin-top: 8px; font-size: 0.9em;">NIECheckCommon v1.0 | .NET 9.0 + EF Core</p>
+        </header>
+
+        <div class="meta">
+            <div class="meta-item">
+                <span class="meta-label">命名空間:</span>
+                <code>NIECheckCommon.Common</code>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">類別:</span>
+                <span>靜態擴充方法類別</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">公開方法:</span>
+                <span>1 個 (SyncChildCollections)</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">依賴:</span>
+                <code>Microsoft.EntityFrameworkCore</code>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- TOC -->
+            <div class="toc">
+                <h3 style="color: #0072ff; margin-top: 0;">📑 快速導航</h3>
+                <ul>
+                    <li><a href="#overview">📋 類別概述</a></li>
+                    <li><a href="#method">🔧 SyncChildCollections 方法</a></li>
+                    <li><a href="#flow">🔄 同步流程</a></li>
+                    <li><a href="#examples">💡 使用範例</a></li>
+                    <li><a href="#warnings">⚠️ 注意事項</a></li>
+                </ul>
+            </div>
+
+            <!-- Overview -->
+            <h2 id="overview">📋 類別概述</h2>
+            <p><strong>CollectionSyncHelper</strong> 是 Entity Framework Core 的擴充方法，自動處理父實體子集合的<strong>新增、更新、刪除</strong>操作。</p>
+            
+            <div class="alert alert-success">
+                <strong>✅ 核心功能：</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ 自動比對子實體的 Id 欄位</li>
+                    <li>✅ 更新現有子實體的純量屬性</li>
+                    <li>✅ 新增 Id 為預設值（0, null）的子實體</li>
+                    <li>✅ 刪除不在新集合中的子實體</li>
+                    <li>✅ 自動設定外鍵欄位</li>
+                    <li>✅ 使用反射掃描所有集合屬性</li>
+                </ul>
+            </div>
+
+            <h3>解決的問題</h3>
+            <table>
+                <thead>
+                    <tr><th>傳統做法</th><th>CollectionSyncHelper</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>手動遍歷每個集合</td>
+                        <td>✅ 自動掃描所有集合</td>
+                    </tr>
+                    <tr>
+                        <td>手動判斷新增/更新/刪除</td>
+                        <td>✅ 自動比對 Id 判斷</td>
+                    </tr>
+                    <tr>
+                        <td>手動設定外鍵</td>
+                        <td>✅ 自動設定常見外鍵</td>
+                    </tr>
+                    <tr>
+                        <td>容易遺漏刪除舊記錄</td>
+                        <td>✅ 自動刪除不存在的項目</td>
+                    </tr>
+                    <tr>
+                        <td>複雜的條件邏輯</td>
+                        <td>✅ 一行程式碼完成</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Main Method -->
+            <h2 id="method">🔧 SyncChildCollections 方法</h2>
+
+            <div class="method">
+                <h3>SyncChildCollections&lt;TParent&gt;(...)</h3>
+                <p>
+                    <span class="badge badge-ef">EF Core</span> 
+                    <span class="badge badge-extension">擴充方法</span>
+                    <span class="badge badge-reflection">反射</span>
+                </p>
+                
+                <h4>方法簽名</h4>
+                <pre>public static void SyncChildCollections&lt;TParent&gt;(
+    this DbContext context, 
+    TParent existing, 
+    TParent incoming, 
+    string listPrefix = "list"
+) where TParent : class</pre>
+
+                <h4>參數</h4>
+                <table>
+                    <thead>
+                        <tr><th>參數</th><th>型別</th><th>說明</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>context</code></td>
+                            <td><code>DbContext</code></td>
+                            <td>EF Core 資料庫上下文（擴充方法）</td>
+                        </tr>
+                        <tr>
+                            <td><code>existing</code></td>
+                            <td><code>TParent</code></td>
+                            <td>現有的父實體（從資料庫載入，<strong>必須 Include 子集合</strong>）</td>
+                        </tr>
+                        <tr>
+                            <td><code>incoming</code></td>
+                            <td><code>TParent</code></td>
+                            <td>新的父實體（通常來自 API 請求 DTO）</td>
+                        </tr>
+                        <tr>
+                            <td><code>listPrefix</code></td>
+                            <td><code>string</code></td>
+                            <td>集合屬性名稱前綴（預設 "list"，不區分大小寫）</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4>必要條件</h4>
+                <div class="alert alert-warning">
+                    <strong>⚠️ 使用前提：</strong>
+                    <ul style="margin: 8px 0 0 20px;">
+                        <li>✅ 子實體必須有 <code>Id</code> 屬性</li>
+                        <li>✅ existing 必須用 <code>Include()</code> 載入子集合</li>
+                        <li>✅ 集合屬性名稱以指定前綴開頭（預設 "list"）</li>
+                        <li>✅ 集合型別必須是 <code>List&lt;T&gt;</code></li>
+                        <li>✅ 外鍵命名遵循慣例：<code>{ParentTypeName}Id</code> 或 <code>CheckInfoDBId</code></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Flow Diagram -->
+            <h2 id="flow">🔄 同步流程</h2>
+            <div class="flow-diagram">
+                <div class="flow-step">
+                    <strong>1️⃣ 掃描集合屬性</strong><br>
+                    尋找所有 List&lt;T&gt; 且名稱以 "list" 開頭的屬性
+                </div>
+                <div class="arrow">⬇️</div>
+                <div class="flow-step">
+                    <strong>2️⃣ 建立映射表</strong><br>
+                    建立 existing 的 Id → 實體的 Dictionary
+                </div>
+                <div class="arrow">⬇️</div>
+                <div class="flow-step">
+                    <strong>3️⃣ 處理 incoming 集合</strong><br>
+                    遍歷每個 incoming 項目
+                </div>
+                <div class="arrow">⬇️</div>
+                <div class="flow-step" style="background: #d4edda;">
+                    <strong>3a. Id = 0 或 null → 新增</strong><br>
+                    設定外鍵，加入 existing 集合
+                </div>
+                <div class="flow-step" style="background: #d1ecf1;">
+                    <strong>3b. Id 存在於 existing → 更新</strong><br>
+                    使用 SetValues 更新純量屬性
+                </div>
+                <div class="flow-step" style="background: #fff3cd;">
+                    <strong>3c. Id 有值但不在 existing → 附加</strong><br>
+                    設定外鍵，加入 existing（EF 會追蹤）
+                </div>
+                <div class="arrow">⬇️</div>
+                <div class="flow-step" style="background: #f8d7da;">
+                    <strong>4️⃣ 刪除不存在的項目</strong><br>
+                    existing 中不在 incoming 的項目呼叫 context.Remove
+                </div>
+                <div class="arrow">⬇️</div>
+                <div class="flow-step" style="background: #d4edda; border-color: #28a745;">
+                    <strong>✅ 完成</strong><br>
+                    呼叫 SaveChangesAsync() 儲存變更
+                </div>
+            </div>
+
+            <!-- Examples -->
+            <h2 id="examples">💡 使用範例</h2>
+
+            <div class="method">
+                <h3>範例 1: 基本使用（API PATCH 操作）</h3>
+                <pre>[HttpPatch("{id}")]
+public async Task&lt;IActionResult&gt; PatchOrder(int id, OrderDto dto)
+{
+    // 1. 載入現有實體（必須 Include 子集合）
+    var existing = await _context.Orders
+        .Include(o => o.listOrderItems)  // ✅ 必須 Include
+        .FirstOrDefaultAsync(o => o.Id == id);
+    
+    if (existing == null) return NotFound();
+    
+    // 2. 更新父實體基本屬性
+    _context.Entry(existing).CurrentValues.SetValues(dto);
+    
+    // 3. 自動同步子集合（一行搞定）
+    _context.SyncChildCollections(existing, dto);
+    
+    // 4. 儲存變更
+    await _context.SaveChangesAsync();
+    
+    return Ok(existing);
+}</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 2: 實體結構</h3>
+                <pre>// 父實體
+public class Order
+{
+    public int Id { get; set; }
+    public string OrderNumber { get; set; }
+    public List&lt;OrderItem&gt; listOrderItems { get; set; } // ✅ 名稱以 "list" 開頭
+}
+
+// 子實體
+public class OrderItem
+{
+    public int Id { get; set; }      // ✅ 必須有 Id
+    public int OrderId { get; set; } // ✅ 外鍵（自動設定）
+    public string ProductName { get; set; }
+    public int Quantity { get; set; }
+}</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 3: 新增、更新、刪除示範</h3>
+                <pre>// 假設資料庫中的 existing.listOrderItems:
+// - Id=10, ProductName="A", Quantity=1
+// - Id=11, ProductName="B", Quantity=2
+// - Id=12, ProductName="C", Quantity=3
+
+var dto = new OrderDto
+{
+    Id = 1,
+    listOrderItems = new List&lt;OrderItem&gt;
+    {
+        new OrderItem { Id = 0, ProductName = "New", Quantity = 5 },    // ✅ 新增（Id=0）
+        new OrderItem { Id = 10, ProductName = "A+", Quantity = 10 },   // ✅ 更新（Id存在）
+        new OrderItem { Id = 11, ProductName = "B+", Quantity = 20 }    // ✅ 更新（Id存在）
+        // ❌ Id=12 不在此列表 → 會被刪除
+    }
+};
+
+_context.SyncChildCollections(existing, dto);
+await _context.SaveChangesAsync();
+
+// 結果：
+// - Id=10: ProductName="A+", Quantity=10 (更新)
+// - Id=11: ProductName="B+", Quantity=20 (更新)
+// - Id=13: ProductName="New", Quantity=5 (新增，EF分配新Id)
+// - Id=12: 已被刪除</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 4: 多層級集合同步</h3>
+                <pre>[HttpPatch("{id}")]
+public async Task&lt;IActionResult&gt; PatchCustomer(int id, CustomerDto dto)
+{
+    var existing = await _context.Customers
+        .Include(c => c.listOrders)
+            .ThenInclude(o => o.listOrderItems)  // ✅ 多層 Include
+        .Include(c => c.listAddresses)
+        .FirstOrDefaultAsync(c => c.Id == id);
+    
+    if (existing == null) return NotFound();
+    
+    // 更新客戶基本資料
+    _context.Entry(existing).CurrentValues.SetValues(dto);
+    
+    // 自動同步所有 "list" 開頭的集合
+    // ✅ listOrders 會被同步
+    // ✅ listAddresses 會被同步
+    _context.SyncChildCollections(existing, dto);
+    
+    // ⚠️ 但 listOrderItems 需要另外處理（巢狀集合）
+    foreach (var existingOrder in existing.listOrders)
+    {
+        var incomingOrder = dto.listOrders.FirstOrDefault(o => o.Id == existingOrder.Id);
+        if (incomingOrder != null)
+        {
+            _context.SyncChildCollections(existingOrder, incomingOrder);
+        }
+    }
+    
+    await _context.SaveChangesAsync();
+    return Ok(existing);
+}</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 5: 自訂前綴</h3>
+                <pre>// 假設集合命名為：itemsProducts, itemsCategories
+public class Catalog
+{
+    public int Id { get; set; }
+    public List&lt;Product&gt; itemsProducts { get; set; }   // ✅ 前綴 "items"
+    public List&lt;Category&gt; itemsCategories { get; set; } // ✅ 前綴 "items"
+}
+
+// 使用自訂前綴
+_context.SyncChildCollections(existing, dto, "items");</pre>
+            </div>
+
+            <!-- Warnings -->
+            <h2 id="warnings">⚠️ 重要注意事項</h2>
+
+            <div class="alert alert-danger">
+                <strong>1. 必須 Include 子集合</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>❌ 未 Include 會導致刪除判斷錯誤</li>
+                    <li>✅ 使用 <code>.Include(o => o.listOrderItems)</code></li>
+                    <li>✅ 多層級使用 <code>.ThenInclude()</code></li>
+                </ul>
+            </div>
+
+            <div class="alert alert-warning">
+                <strong>2. 命名慣例</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ 集合屬性必須以前綴開頭（預設 "list"）</li>
+                    <li>✅ 子實體必須有 <code>Id</code> 屬性</li>
+                    <li>✅ 外鍵命名：<code>{ParentTypeName}Id</code> 或 <code>CheckInfoDBId</code></li>
+                    <li>⚠️ 不符合慣例的外鍵需手動設定</li>
+                </ul>
+            </div>
+
+            <div class="alert alert-warning">
+                <strong>3. Id 判斷規則</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li><strong>Id = 0 或 null</strong> → 視為新增</li>
+                    <li><strong>Id 存在於 existing</strong> → 視為更新</li>
+                    <li><strong>Id 有值但不在 existing</strong> → 視為附加（可能是延遲載入）</li>
+                    <li><strong>existing 中的 Id 不在 incoming</strong> → 視為刪除</li>
+                </ul>
+            </div>
+
+            <div class="alert alert-info">
+                <strong>4. 更新行為</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ 使用 <code>SetValues</code> 更新純量屬性</li>
+                    <li>❌ 不更新導覽屬性（需要單獨處理）</li>
+                    <li>❌ 不處理多對多關聯</li>
+                    <li>❌ 不處理循環參照</li>
+                </ul>
+            </div>
+
+            <div class="alert alert-warning">
+                <strong>5. 效能考量</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>⚠️ 使用反射，對大量集合可能較慢</li>
+                    <li>⚠️ 每個集合項目都會查詢映射表</li>
+                    <li>💡 建議：批次操作時考慮手動處理</li>
+                </ul>
+            </div>
+
+            <!-- Best Practices -->
+            <h2>✅ 最佳實踐</h2>
+            <table>
+                <thead>
+                    <tr><th>場景</th><th>建議做法</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>API PATCH/PUT</td>
+                        <td>✅ 先 SetValues 父實體，再 SyncChildCollections</td>
+                    </tr>
+                    <tr>
+                        <td>多層級集合</td>
+                        <td>✅ 遞迴呼叫 SyncChildCollections</td>
+                    </tr>
+                    <tr>
+                        <td>自訂外鍵</td>
+                        <td>⚠️ 使用 listPrefix 或手動設定</td>
+                    </tr>
+                    <tr>
+                        <td>效能優化</td>
+                        <td>💡 大量資料使用 Bulk 操作</td>
+                    </tr>
+                    <tr>
+                        <td>交易處理</td>
+                        <td>✅ 在 transaction 中使用</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>📚 快速參考</h3>
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; font-family: 'Consolas', monospace;">
+                <pre style="background: transparent; padding: 0; margin: 0;">// 💡 基本模式
+
+// 1. Include 子集合
+var existing = await _context.Orders
+    .Include(o => o.listOrderItems)
+    .FirstAsync(o => o.Id == id);
+
+// 2. 更新父實體
+_context.Entry(existing).CurrentValues.SetValues(dto);
+
+// 3. 同步子集合
+_context.SyncChildCollections(existing, dto);
+
+// 4. 儲存
+await _context.SaveChangesAsync();</pre>
+            </div>
+        </div>
+
+        <footer>
+            <p><strong>🔄 NIECheckCommon.Common.CollectionSyncHelper</strong></p>
+            <p>Entity Framework 集合自動同步工具 | .NET 9.0 + EF Core</p>
+            <p style="margin-top: 10px; opacity: 0.8;">文件產生時間: 2026-01-09 | 版本 1.0</p>
+            <p style="font-size: 0.9em; margin-top: 5px;">© NIECheckCommon - GitHub Copilot 自動生成</p>
+        </footer>
+    </div>
+</body>
+</html>

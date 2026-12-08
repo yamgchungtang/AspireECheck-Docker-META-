@@ -1,0 +1,142 @@
+﻿/* ══════════════════════════════════════════
+   Swagger UI 深色主題 — 黑底白字
+   ══════════════════════════════════════════ */
+
+/* ── 全域背景 — 黑色 ── */
+body,
+.swagger-ui,
+.swagger-ui .wrapper,
+.swagger-ui .opblock-tag-section,
+.swagger-ui .info,
+.swagger-ui .scheme-container,
+.swagger-ui .models,
+.swagger-ui section.models,
+.swagger-ui .filter-container {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+}
+
+/* ── 全域文字 — 白色 ── */
+.swagger-ui *,
+.swagger-ui p,
+.swagger-ui span,
+.swagger-ui div,
+.swagger-ui label,
+.swagger-ui td,
+.swagger-ui th,
+.swagger-ui li,
+.swagger-ui h1,
+.swagger-ui h2,
+.swagger-ui h3,
+.swagger-ui h4,
+.swagger-ui h5,
+.swagger-ui a {
+    color: #ffffff !important;
+}
+
+/* ── 頂部 Bar ── */
+.swagger-ui .topbar {
+    background-color: #111111 !important;
+}
+
+/* ── Controller 名稱（tag 標題）— 白色粗體 ── */
+.swagger-ui .opblock-tag,
+.swagger-ui .opblock-tag a,
+.swagger-ui .opblock-tag span,
+.swagger-ui .opblock-tag small,
+.swagger-ui .opblock-tag .renderedMarkdown p {
+    color: #ffffff !important;
+    font-weight: bold !important;
+    background-color: #000000 !important;
+    border-bottom-color: #444444 !important;
+}
+
+/* ── Endpoint 區塊 ── */
+.swagger-ui .opblock {
+    background-color: #1a1a1a !important;
+    border-color: #444444 !important;
+}
+
+.swagger-ui .opblock .opblock-body,
+.swagger-ui .opblock .opblock-section-header {
+    background-color: #1a1a1a !important;
+}
+
+.swagger-ui .opblock.opblock-get    { border-color: #4a90d9 !important; }
+.swagger-ui .opblock.opblock-post   { border-color: #49cc90 !important; }
+.swagger-ui .opblock.opblock-put    { border-color: #fca130 !important; }
+.swagger-ui .opblock.opblock-delete { border-color: #f93e3e !important; }
+.swagger-ui .opblock.opblock-patch  { border-color: #50e3c2 !important; }
+
+/* Endpoint 摘要標題列 */
+.swagger-ui .opblock-summary {
+    background-color: #1a1a1a !important;
+}
+
+.swagger-ui .opblock-summary-path,
+.swagger-ui .opblock-summary-description,
+.swagger-ui .opblock-summary-path__deprecated {
+    color: #ffffff !important;
+}
+
+/* ── Editor / Textarea / CodeMirror ── */
+.swagger-ui textarea,
+.swagger-ui .body-param textarea,
+.swagger-ui input[type="text"],
+.swagger-ui input[type="email"],
+.swagger-ui input[type="password"],
+.swagger-ui select {
+    background-color: #1e1e1e !important;
+    color: #ffffff !important;
+    border-color: #555555 !important;
+}
+
+.swagger-ui .CodeMirror,
+.swagger-ui .CodeMirror-scroll,
+.swagger-ui .CodeMirror-gutters {
+    background-color: #1e1e1e !important;
+    color: #ffffff !important;
+}
+
+/* ── Response / Example / Highlight ── */
+.swagger-ui .highlight-code,
+.swagger-ui .highlight-code > .microlight,
+.swagger-ui .responses-inner,
+.swagger-ui .response-col_description,
+.swagger-ui .example {
+    background-color: #1e1e1e !important;
+    color: #ffffff !important;
+}
+
+/* ── Schema / Model 區塊 ── */
+.swagger-ui .model-box,
+.swagger-ui .model-container,
+.swagger-ui .model,
+.swagger-ui section.models .model-container {
+    background-color: #1e1e1e !important;
+    color: #ffffff !important;
+}
+
+/* ── Table ── */
+.swagger-ui table thead tr,
+.swagger-ui table tbody tr td,
+.swagger-ui table tbody tr:nth-child(even) {
+    background-color: #1a1a1a !important;
+    color: #ffffff !important;
+}
+
+/* ── Authorize / Button ── */
+.swagger-ui .btn,
+.swagger-ui .btn.authorize {
+    background-color: #333333 !important;
+    color: #ffffff !important;
+    border-color: #666666 !important;
+}
+
+/* ── Dialog / Modal ── */
+.swagger-ui .dialog-ux .modal-ux,
+.swagger-ui .dialog-ux .modal-ux-content,
+.swagger-ui .dialog-ux .modal-ux-header {
+    background-color: #1a1a1a !important;
+    color: #ffffff !important;
+}

@@ -1,0 +1,15 @@
+﻿1. api/PlugIn/HoldersCheck Result_Model HoldersCheck(HoldersCheckRequest<ECheck.Models.API08.UserUnsignedData> request)   API08 In
+2. api/PlugIn/DepAccount  Result_Model DepAccountNotice(CheckDBEx check)   API02 In
+3.1 api/PlugIn/SendCheck  Result_Model ECheckTransferNotice(ECheckTransferRequest<ECheck.Models.API01.UserUnsignedData> request)   API01 Out 
+3.2 api/PlugIn/EndorseCheck  Result_Model ECheckTransferNotice(ECheckTransferRequest<ECheck.Models.API01.UserUnsignedData> request)   API01  In
+3.3 api/PlugIn/DepositCheck  Result_Model ECheckTransferNotice(ECheckTransferRequest<ECheck.Models.API01.UserUnsignedData> request)   API01  In
+
+4. api/PlugIn/PrsnClrgReq  Result_Model PrsnClrgReqNotice(PrsnClrgReqRequest<ECheck.Models.API09.UserUnsignedData>)  API09 In
+5. api/PlugIn/PaidInfoReq  Result_Model PaidInfoReqNotice(PaidInfoReqRequest<ECheck.Models.API11.UserUnsignedData>)  API11 Out
+6. api/PlugIn/MsgECheck  Result_Model MsgECheckNotice(ECheck.Models.API05.UserUnsignedData userUnsignedData)  API05 Out
+7. api/PlugIn/ReceiveCenterClose  Result_Model ReceiveCenterCloseNotice(NoticeRequest<ECheck.Models.API12.UserUnsignedData> request)   API 12.1 In
+8. api/PlugIn/QryTxResult  PullOneByAccountCode(string code) QryTxResultNotice(PrsnClrgReqRequest<ECheck.Models.API03.UserUnsignedData>)  API03 In
+
+9. api/PlugIn/PullOneCheck  Result_Model PullOneByAccountCode(string drwrAcctNo, string payingBkCod)  for API01   空白支票 ExternalPlugInMode_CheckAccountInfoDBsController
+10. api/PlugIn/ReadNextCheckNo  Result_Model ReadNextCheckNo(string drwrAcctNo, string payingBkCod)  for API01 Out  空白支票 ExternalPlugInMode_CheckAccountInfoDBsController
+11. api/PlugIn/GetCheckAccountInfo  Result_Model GetCheckAccountInfoByAccountCode(string drwrAcctNo, string payingBkCod)for API01 Out  支票 ExternalPlugInMode_CheckAccountInfoDBsController

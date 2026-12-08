@@ -1,0 +1,624 @@
+﻿@using BlazorAdminV3.Services
+@using System.Security.Cryptography.X509Certificates
+@using NIECheckCommon.Common
+@inject BankCredentialService CredentialService
+@inject ILogger<UserSign> Logger
+@inject NavigationManager Navigation
+
+<PageTitle>設定銀行憑證</PageTitle>
+
+<div class="container-fluid py-4">
+    <!-- 頁面標題 -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="d-flex align-items-center">
+                <i class="bi bi-shield-lock-fill me-2 text-primary"></i>
+                設定銀行憑證 (OutGoing)
+            </h2>
+            <p class="text-muted">配置付款銀行的數位憑證用於簽章和加密</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <strong>錯誤：</strong> @errorMessage
+            <button type="button" class="btn-close" @onclick="ClearError"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(successMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <strong>成功：</strong> @successMessage
+            <button type="button" class="btn-close" @onclick="ClearSuccess"></button>
+        </div>
+    }
+
+    <!-- 憑證類型選擇 -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="bi bi-gear-fill me-2"></i>
+                選擇憑證類型
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="btn-group w-100" role="group">
+                <input type="radio" class="btn-check" name="credentialType" id="typeA"
+                       checked="@(selectedType == CredentialType.PFX)"
+                       @onchange="@(() => SelectType(CredentialType.PFX))">
+                    <label class="btn btn-outline-primary" for="typeA">
+                        <i class="bi bi-file-earmark-lock me-2"></i>
+                        <strong>PFX 憑證檔案</strong>
+                        <small class="d-block text-muted">使用 .pfx 或 .p12 檔案</small>
+                    </label>
+
+                    <input type="radio" class="btn-check" name="credentialType" id="typeB"
+                           checked="@(selectedType == CredentialType.Store)"
+                           @onchange="@(() => SelectType(CredentialType.Store))">
+                        <label class="btn btn-outline-primary" for="typeB">
+                            <i class="bi bi-box-seam me-2"></i>
+                            <strong>憑證儲存區</strong>
+                            <small class="d-block text-muted">使用系統憑證儲存區</small>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PFX 憑證設定 -->
+            @if (selectedType == CredentialType.PFX)
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-file-earmark-lock-fill me-2"></i>
+                            PFX 憑證設定
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <EditForm Model="@credentialA" OnValidSubmit="@HandleSubmit">
+                            <DataAnnotationsValidator />
+
+                            <!-- 憑證檔案上傳 -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="bi bi-upload me-2"></i>
+                                    憑證檔案 (PFX/P12) <span class="text-danger">*</span>
+                                </label>
+                                <InputFile OnChange="@HandlePfxFileSelected"
+                                           class="form-control"
+                                           accept=".pfx,.p12" />
+                                <small class="form-text text-muted">
+                                    支援 .pfx 或 .p12 格式，檔案大小限制 10MB
+                                </small>
+                                @if (pfxFileName != null)
+                                {
+                                    <div class="mt-2">
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-check-circle me-1"></i>
+                                            已選擇: @pfxFileName (@pfxFileSize KB)
+                                        </span>
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- 憑證密碼 -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="bi bi-key-fill me-2"></i>
+                                    憑證密碼 <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <InputText type="@(showPassword ? "text" : "password")"
+                                               @bind-Value="credentialA.pfxPassword"
+                                               class="form-control"
+                                               placeholder="請輸入憑證密碼" />
+                                    <button class="btn btn-outline-secondary"
+                                            type="button"
+                                            @onclick="TogglePasswordVisibility">
+                                        <i class="bi @(showPassword ? "bi-eye-slash" : "bi-eye")"></i>
+                                    </button>
+                                </div>
+                                <ValidationMessage For="@(() => credentialA.pfxPassword)" />
+                            </div>
+
+                            <!-- 進階設定 -->
+                            <div class="card bg-light mb-4">
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        <i class="bi bi-sliders me-2"></i>
+                                        進階設定
+                                    </h6>
+
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check form-switch">
+                                                <InputCheckbox @bind-Value="credentialA.detached"
+                                                               class="form-check-input"
+                                                               id="detachedA" />
+                                                <label class="form-check-label" for="detachedA">
+                                                    分離式簽章 (Detached)
+                                                </label>
+                                                <small class="form-text text-muted d-block">
+                                                    簽章資料與原始資料分離
+                                                </small>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">雜湊演算法 OID</label>
+                                            <InputText @bind-Value="credentialA.digestOid"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="2.16.840.1.101.3.4.2.1" />
+                                            <small class="form-text text-muted">
+                                                預設: SHA-256 (2.16.840.1.101.3.4.2.1)
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 驗證憑證按鈕 -->
+                            <div class="mb-4">
+                                <button type="button"
+                                        class="btn btn-outline-info"
+                                        @onclick="ValidatePfxCertificate"
+                                        disabled="@(credentialA.pfxBytes == null || string.IsNullOrEmpty(credentialA.pfxPassword))">
+                                    <i class="bi bi-check2-circle me-2"></i>
+                                    驗證憑證
+                                </button>
+                                @if (pfxValidationResult != null)
+                                {
+                                    <span class="ms-2 badge @(pfxValidationResult.Value ? "bg-success" : "bg-danger")">
+                                        @(pfxValidationResult.Value ? "✓ 憑證有效" : "✗ 憑證無效")
+                                    </span>
+                                }
+                            </div>
+
+                            <!-- 提交按鈕 -->
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button type="button" class="btn btn-secondary" @onclick="CancelAndGoBack">
+                                    <i class="bi bi-x-circle me-2"></i>
+                                    取消
+                                </button>
+                                <button type="submit"
+                                        class="btn btn-primary"
+                                        disabled="@(isSubmitting || credentialA.pfxBytes == null)">
+                                    @if (isSubmitting)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                        <span>設定中...</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-save me-2"></i>
+                                        <span>設定憑證</span>
+                                    }
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            }
+
+            <!-- 憑證儲存區設定 -->
+            @if (selectedType == CredentialType.Store)
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0">
+                            <i class="bi bi-box-seam-fill me-2"></i>
+                            憑證儲存區設定
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <EditForm Model="@credentialB" OnValidSubmit="@HandleSubmit">
+                            <DataAnnotationsValidator />
+
+                            <!-- 憑證指紋 -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="bi bi-fingerprint me-2"></i>
+                                    憑證指紋 (Thumbprint) <span class="text-danger">*</span>
+                                </label>
+                                <InputText @bind-Value="credentialB.certThumbprint"
+                                           class="form-control font-monospace"
+                                           placeholder="例如: A1B2C3D4E5F6789012345678901234567890ABCD" />
+                                <small class="form-text text-muted">
+                                    40 個字元的十六進位字串，可在憑證內容中查看
+                                </small>
+                                <ValidationMessage For="@(() => credentialB.certThumbprint)" />
+                            </div>
+
+                            <!-- 儲存區名稱 -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="bi bi-archive me-2"></i>
+                                    儲存區名稱 (Store Name)
+                                </label>
+                                <InputSelect @bind-Value="credentialB.storeName" class="form-select">
+                                    <option value="@StoreName.My">My (個人)</option>
+                                    <option value="@StoreName.Root">Root (受信任的根憑證授權單位)</option>
+                                    <option value="@StoreName.CertificateAuthority">CertificateAuthority (中繼憑證授權單位)</option>
+                                    <option value="@StoreName.TrustedPeople">TrustedPeople (受信任的人)</option>
+                                    <option value="@StoreName.TrustedPublisher">TrustedPublisher (受信任的發行者)</option>
+                                </InputSelect>
+                                <small class="form-text text-muted">
+                                    通常使用 "My" 儲存個人憑證
+                                </small>
+                            </div>
+
+                            <!-- 儲存區位置 -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="bi bi-geo-alt me-2"></i>
+                                    儲存區位置 (Store Location)
+                                </label>
+                                <InputSelect @bind-Value="credentialB.storeLocation" class="form-select">
+                                    <option value="@StoreLocation.CurrentUser">CurrentUser (目前使用者)</option>
+                                    <option value="@StoreLocation.LocalMachine">LocalMachine (本機電腦)</option>
+                                </InputSelect>
+                                <small class="form-text text-muted">
+                                    CurrentUser: 僅目前登入使用者可用<br>
+                                    LocalMachine: 所有使用者可用（需要系統管理員權限）
+                                </small>
+                            </div>
+
+                            <!-- 進階設定 -->
+                            <div class="card bg-light mb-4">
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        <i class="bi bi-sliders me-2"></i>
+                                        進階設定
+                                    </h6>
+
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check form-switch">
+                                                <InputCheckbox @bind-Value="credentialB.detached"
+                                                               class="form-check-input"
+                                                               id="detachedB" />
+                                                <label class="form-check-label" for="detachedB">
+                                                    分離式簽章 (Detached)
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">雜湊演算法 OID</label>
+                                            <InputText @bind-Value="credentialB.digestOid"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="2.16.840.1.101.3.4.2.1" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 驗證憑證按鈕 -->
+                            <div class="mb-4">
+                                <button type="button"
+                                        class="btn btn-outline-info"
+                                        @onclick="ValidateStoreCertificate"
+                                        disabled="@(string.IsNullOrEmpty(credentialB.certThumbprint))">
+                                    <i class="bi bi-check2-circle me-2"></i>
+                                    驗證憑證
+                                </button>
+                                @if (storeValidationResult != null)
+                                {
+                                    <span class="ms-2 badge @(storeValidationResult.Value ? "bg-success" : "bg-danger")">
+                                        @(storeValidationResult.Value ? "✓ 憑證存在" : "✗ 憑證不存在")
+                                    </span>
+                                }
+                            </div>
+
+                            <!-- 提交按鈕 -->
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button type="button" class="btn btn-secondary" @onclick="CancelAndGoBack">
+                                    <i class="bi bi-x-circle me-2"></i>
+                                    取消
+                                </button>
+                                <button type="submit"
+                                        class="btn btn-warning text-dark"
+                                        disabled="@(isSubmitting || string.IsNullOrEmpty(credentialB.certThumbprint))">
+                                    @if (isSubmitting)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                        <span>設定中...</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-save me-2"></i>
+                                        <span>設定憑證</span>
+                                    }
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            }
+
+            <!-- 說明資訊 -->
+            <div class="card shadow-sm border-info">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">
+                        <i class="bi bi-info-circle-fill me-2"></i>
+                        使用說明
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <h6>PFX 憑證檔案：</h6>
+                    <ul>
+                        <li>適用於已有 .pfx 或 .p12 憑證檔案的情況</li>
+                        <li>需要提供憑證密碼才能匯入</li>
+                        <li>憑證檔案會被上傳並儲存在系統中</li>
+                    </ul>
+
+                    <h6 class="mt-3">憑證儲存區：</h6>
+                    <ul>
+                        <li>適用於憑證已安裝在 Windows 憑證儲存區的情況</li>
+                        <li>只需提供憑證指紋 (Thumbprint) 即可使用</li>
+                        <li>不需要上傳憑證檔案，更安全</li>
+                    </ul>
+
+                    <h6 class="mt-3">如何查看憑證指紋：</h6>
+                    <ol>
+                        <li>按 <kbd>Win + R</kbd> 執行 <code>certmgr.msc</code></li>
+                        <li>找到您的憑證並雙擊開啟</li>
+                        <li>切換到「詳細資料」標籤</li>
+                        <li>向下捲動找到「指紋」欄位並複製</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+@code {
+    [Parameter]
+    public string  base64ToSign { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnSigned { get; set; }
+
+
+    private enum CredentialType { PFX, Store }
+
+    private CredentialType selectedType = CredentialType.PFX;
+    private BankCredentialA credentialA = new();
+    private BankCredentialB credentialB = new();
+
+    private string? pfxFileName;
+    private long pfxFileSize;
+    private bool showPassword = false;
+    private bool? pfxValidationResult;
+    private bool? storeValidationResult;
+
+    private bool isSubmitting = false;
+    private string? errorMessage;
+    private string? successMessage;
+
+    protected override void OnInitialized()
+    {
+        // 初始化預設值
+        credentialA = new BankCredentialA
+        {
+            pfxBytes = Array.Empty<byte>(),
+            pfxPassword = string.Empty,
+            detached = true,
+            digestOid = "2.16.840.1.101.3.4.2.3"
+        };
+
+        credentialB = new BankCredentialB
+        {
+            certThumbprint = string.Empty,
+            storeName = StoreName.My,
+            storeLocation = StoreLocation.CurrentUser,
+            detached = true,
+            digestOid = "2.16.840.1.101.3.4.2.3"
+        };
+    }
+
+    private void SelectType(CredentialType type)
+    {
+        selectedType = type;
+        ClearMessages();
+        pfxValidationResult = null;
+        storeValidationResult = null;
+    }
+
+    private async Task HandlePfxFileSelected(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            var file = e.File;
+            if (file.Size > 10 * 1024 * 1024) // 10MB limit
+            {
+                errorMessage = "檔案大小超過 10MB 限制";
+                return;
+            }
+
+            using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            using var memoryStream = new MemoryStream();
+            await stream.CopyToAsync(memoryStream);
+
+            credentialA.pfxBytes = memoryStream.ToArray();
+            pfxFileName = file.Name;
+            pfxFileSize = file.Size / 1024; // Convert to KB
+
+            pfxValidationResult = null;
+            ClearMessages();
+
+            Logger.LogInformation("PFX file selected: {FileName} ({Size} KB)", pfxFileName, pfxFileSize);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"檔案讀取失敗: {ex.Message}";
+            Logger.LogError(ex, "Error reading PFX file");
+        }
+    }
+
+    private void TogglePasswordVisibility()
+    {
+        showPassword = !showPassword;
+    }
+
+    private void ValidatePfxCertificate()
+    {
+        try
+        {
+            pfxValidationResult = CredentialService.ValidatePfxCertificate(
+                credentialA.pfxBytes,
+                credentialA.pfxPassword
+            );
+
+            if (pfxValidationResult == true)
+            {
+                successMessage = "憑證驗證成功！憑證有效且包含私鑰。";
+            }
+            else
+            {
+                errorMessage = "憑證驗證失敗！請檢查密碼是否正確。";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"驗證過程發生錯誤: {ex.Message}";
+            pfxValidationResult = false;
+        }
+    }
+
+    private void ValidateStoreCertificate()
+    {
+        try
+        {
+            storeValidationResult = CredentialService.ValidateCertificateThumbprint(
+                credentialB.certThumbprint,
+                credentialB.storeName,
+                credentialB.storeLocation
+            );
+
+            if (storeValidationResult == true)
+            {
+                successMessage = "找到憑證！憑證存在於指定的儲存區中。";
+            }
+            else
+            {
+                errorMessage = "找不到憑證！請檢查指紋、儲存區名稱和位置是否正確。";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"驗證過程發生錯誤: {ex.Message}";
+            storeValidationResult = false;
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        isSubmitting = true;
+        ClearMessages();
+
+        try
+        {
+            var bankCredential = new BankCredential();
+
+            if (selectedType == CredentialType.PFX)
+            {
+                if (credentialA.pfxBytes == null || credentialA.pfxBytes.Length == 0)
+                {
+                    errorMessage = "請選擇 PFX 憑證檔案";
+                    return;
+                }
+
+                if (string.IsNullOrEmpty(credentialA.pfxPassword))
+                {
+                    errorMessage = "請輸入憑證密碼";
+                    return;
+                }
+
+                bankCredential.bankCredentialA = credentialA;
+                Logger.LogInformation("Submitting PFX credential");
+
+                string signed = Pkcs7Signer.SignBase64(base64ToSign, credentialA.pfxBytes, credentialA.pfxPassword, credentialA.detached, credentialA.digestOid);
+                try
+                {
+                    await OnSigned.InvokeAsync(signed);
+                }
+                catch
+                {
+                    // 忽略 callback 中的例外以避免破壞子元件邏輯
+                }
+            }
+            else
+            {
+                if (string.IsNullOrEmpty(credentialB.certThumbprint))
+                {
+                    errorMessage = "請輸入憑證指紋";
+                    return;
+                }
+
+                bankCredential.bankCredentialB = credentialB;
+                Logger.LogInformation("Submitting Store credential with thumbprint: {Thumbprint}",
+                    credentialB.certThumbprint);
+
+                string signed = Pkcs7Signer.SignBase64WithCertificateFromStore(base64ToSign, credentialB.certThumbprint, credentialB.storeName, credentialB.storeLocation, credentialB.detached, credentialB.digestOid);
+                try
+                {
+                    await OnSigned.InvokeAsync(signed);
+                }
+                catch
+                {
+                    // 忽略 callback 中的例外以避免破壞子元件邏輯
+                }
+            }
+
+            // var result = await CredentialService.SetBankCredentialAsync(bankCredential);
+
+            // if (result.ErrorCode == "0")
+            // {
+            //     successMessage = "銀行憑證設定成功！";
+            //     Logger.LogInformation("Bank credential set successfully");
+
+            //     // 延遲後導航到其他頁面
+            //     await Task.Delay(2000);
+            //     Navigation.NavigateTo("/");
+            // }
+            // else
+            // {
+            //     errorMessage = $"設定失敗: {result.message}";
+            //     Logger.LogWarning("Failed to set bank credential: {Message}", result.message);
+            // }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"發生錯誤: {ex.Message}";
+            Logger.LogError(ex, "Error submitting bank credential");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private void CancelAndGoBack()
+    {
+        Navigation.NavigateTo("/");
+    }
+
+    private void ClearError()
+    {
+        errorMessage = null;
+    }
+
+    private void ClearSuccess()
+    {
+        successMessage = null;
+    }
+
+    private void ClearMessages()
+    {
+        errorMessage = null;
+        successMessage = null;
+    }
+}

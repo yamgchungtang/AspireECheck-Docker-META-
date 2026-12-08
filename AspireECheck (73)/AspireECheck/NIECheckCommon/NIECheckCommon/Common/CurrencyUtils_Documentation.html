@@ -1,0 +1,644 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CurrencyUtils - 新台幣格式化工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; 
+            line-height: 1.6; 
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 15px;
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            border-radius: 10px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        header { 
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); 
+            color: white; 
+            padding: 30px; 
+            text-align: center; 
+        }
+        header h1 { font-size: 2em; margin-bottom: 5px; }
+        .subtitle { opacity: 0.9; font-size: 1.1em; }
+        .meta { 
+            background: #f8f9fa; 
+            padding: 15px 30px; 
+            border-bottom: 3px solid #f093fb;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .meta-item { display: flex; gap: 8px; }
+        .meta-label { font-weight: bold; color: #f5576c; }
+        .content { padding: 30px; }
+        h2 { 
+            color: #f5576c; 
+            border-bottom: 2px solid #f093fb; 
+            padding-bottom: 8px; 
+            margin: 30px 0 15px 0; 
+        }
+        h3 { color: #f093fb; margin: 20px 0 10px 0; font-size: 1.2em; }
+        .method { 
+            background: #fff5f7; 
+            border-left: 4px solid #f5576c; 
+            padding: 15px; 
+            margin: 15px 0; 
+            border-radius: 4px; 
+        }
+        .method:hover { box-shadow: 0 2px 8px rgba(245,87,108,0.2); }
+        .badge { 
+            display: inline-block; 
+            padding: 3px 8px; 
+            border-radius: 4px; 
+            font-size: 0.8em; 
+            margin-right: 5px; 
+            font-weight: 600;
+        }
+        .badge-static { background: #d1ecf1; color: #0c5460; }
+        .badge-extension { background: #d4edda; color: #155724; }
+        .badge-nullable { background: #fff3cd; color: #856404; }
+        code { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 2px 6px; 
+            border-radius: 3px; 
+            font-family: 'Consolas', monospace; 
+        }
+        pre { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 15px; 
+            border-radius: 5px; 
+            overflow-x: auto; 
+            margin: 10px 0; 
+            font-size: 0.9em;
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin: 15px 0; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        thead { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        th, td { padding: 10px; text-align: left; }
+        td { border-bottom: 1px solid #e0e0e0; }
+        tbody tr:hover { background: #fff5f7; }
+        .alert { 
+            padding: 12px 15px; 
+            border-radius: 5px; 
+            margin: 15px 0; 
+            border-left: 4px solid;
+        }
+        .alert-info { background: #d1ecf1; border-color: #17a2b8; color: #0c5460; }
+        .alert-success { background: #d4edda; border-color: #28a745; color: #155724; }
+        .alert-warning { background: #fff3cd; border-color: #ffc107; color: #856404; }
+        .demo-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); 
+            gap: 15px; 
+            margin: 15px 0; 
+        }
+        .demo-card { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .demo-input { font-size: 1.1em; opacity: 0.9; margin-bottom: 10px; }
+        .demo-output { font-size: 1.6em; font-weight: bold; margin-top: 10px; }
+        footer { 
+            background: #2d2d2d; 
+            color: white; 
+            text-align: center; 
+            padding: 20px; 
+            margin-top: 30px; 
+        }
+        .toc { 
+            background: #fff5f7; 
+            border-radius: 6px; 
+            padding: 15px; 
+            margin-bottom: 20px; 
+            border: 2px solid #f093fb;
+        }
+        .toc ul { list-style: none; }
+        .toc li { padding: 5px 0; }
+        .toc a { color: #f5576c; text-decoration: none; }
+        .toc a:hover { color: #f093fb; text-decoration: underline; }
+        .feature-list { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 10px; 
+            margin: 15px 0; 
+        }
+        .feature-item { 
+            background: #f8f9fa; 
+            padding: 12px; 
+            border-radius: 6px; 
+            border-left: 3px solid #f5576c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💰 CurrencyUtils</h1>
+            <p class="subtitle">新台幣金額格式化工具 - 擴充方法類別</p>
+            <p style="margin-top: 8px; font-size: 0.9em;">BlazorNICheck.Common v1.0 | .NET 9.0</p>
+        </header>
+
+        <div class="meta">
+            <div class="meta-item">
+                <span class="meta-label">命名空間:</span>
+                <code>BlazorNICheck.Common</code>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">類別:</span>
+                <span>靜態擴充方法類別</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">方法數:</span>
+                <span>2 個擴充方法</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">文化設定:</span>
+                <code>zh-TW</code>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- TOC -->
+            <div class="toc">
+                <h3 style="color: #f5576c; margin-top: 0;">📑 快速導航</h3>
+                <ul>
+                    <li><a href="#overview">📋 類別概述</a></li>
+                    <li><a href="#features">✨ 核心功能</a></li>
+                    <li><a href="#demos">🎨 互動示範</a></li>
+                    <li><a href="#methods">📖 方法說明</a></li>
+                    <li><a href="#examples">💡 使用範例</a></li>
+                    <li><a href="#scenarios">🎯 使用場景</a></li>
+                </ul>
+            </div>
+
+            <!-- Overview -->
+            <h2 id="overview">📋 類別概述</h2>
+            <p><strong>CurrencyUtils</strong> 是一個簡潔的靜態工具類別，提供將整數金額格式化為新台幣顯示格式的擴充方法。</p>
+            
+            <div class="alert alert-success">
+                <strong>✅ 設計特點：</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ 擴充方法設計，可直接在 <code>int</code> 和 <code>int?</code> 上呼叫</li>
+                    <li>✅ 使用台灣文化設定 (zh-TW)</li>
+                    <li>✅ 執行緒安全 (readonly static 文化設定)</li>
+                    <li>✅ 支援 Nullable 型別，安全處理 null 值</li>
+                    <li>✅ 零依賴，僅使用 .NET 內建功能</li>
+                </ul>
+            </div>
+
+            <!-- Features -->
+            <h2 id="features">✨ 核心功能</h2>
+            <div class="feature-list">
+                <div class="feature-item">
+                    <strong>🔢 千分位符號</strong><br>
+                    自動添加逗號分隔符<br>
+                    <code>1234567 → 1,234,567</code>
+                </div>
+                <div class="feature-item">
+                    <strong>💵 貨幣符號</strong><br>
+                    可選 NT$ 前綴<br>
+                    <code>→ NT$1,234,567</code>
+                </div>
+                <div class="feature-item">
+                    <strong>🀄 中文單位</strong><br>
+                    可選「元」後綴<br>
+                    <code>→ 1,234,567 元</code>
+                </div>
+                <div class="feature-item">
+                    <strong>🛡️ Null 安全</strong><br>
+                    支援 Nullable 型別<br>
+                    <code>null → ""</code>
+                </div>
+            </div>
+
+            <!-- Interactive Demo -->
+            <h2 id="demos">🎨 格式化示範</h2>
+            <div class="demo-grid">
+                <div class="demo-card">
+                    <div class="demo-input">輸入: 1234567</div>
+                    <div style="opacity: 0.7; margin: 5px 0;">預設格式 ↓</div>
+                    <div class="demo-output">NT$1,234,567</div>
+                </div>
+                <div class="demo-card">
+                    <div class="demo-input">輸入: 1234567</div>
+                    <div style="opacity: 0.7; margin: 5px 0;">無符號 ↓</div>
+                    <div class="demo-output">1,234,567</div>
+                </div>
+                <div class="demo-card">
+                    <div class="demo-input">輸入: 1234567</div>
+                    <div style="opacity: 0.7; margin: 5px 0;">中文單位 ↓</div>
+                    <div class="demo-output">1,234,567 元</div>
+                </div>
+                <div class="demo-card">
+                    <div class="demo-input">輸入: null</div>
+                    <div style="opacity: 0.7; margin: 5px 0;">Nullable ↓</div>
+                    <div class="demo-output">(空字串)</div>
+                </div>
+            </div>
+
+            <!-- Methods -->
+            <h2 id="methods">📖 方法說明</h2>
+
+            <div class="method">
+                <h3>ToTaiwanDollar(int, bool, bool)</h3>
+                <p>
+                    <span class="badge badge-static">靜態</span> 
+                    <span class="badge badge-extension">擴充方法</span>
+                </p>
+                
+                <h4>方法簽名</h4>
+                <pre>public static string ToTaiwanDollar(
+    this int amount, 
+    bool withCurrencySymbol = true, 
+    bool withChineseSuffix = false
+)</pre>
+
+                <h4>參數說明</h4>
+                <table>
+                    <thead>
+                        <tr><th>參數</th><th>型別</th><th>預設值</th><th>說明</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>amount</code></td>
+                            <td><code>int</code></td>
+                            <td>-</td>
+                            <td>要格式化的整數金額</td>
+                        </tr>
+                        <tr>
+                            <td><code>withCurrencySymbol</code></td>
+                            <td><code>bool</code></td>
+                            <td><code>true</code></td>
+                            <td>是否加上 "NT$" 前綴</td>
+                        </tr>
+                        <tr>
+                            <td><code>withChineseSuffix</code></td>
+                            <td><code>bool</code></td>
+                            <td><code>false</code></td>
+                            <td>是否加上「元」後綴</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4>回傳格式</h4>
+                <table>
+                    <thead>
+                        <tr><th>條件</th><th>輸出範例</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>withCurrencySymbol = true</code></td>
+                            <td><code>"NT$1,234,567"</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>withChineseSuffix = true</code></td>
+                            <td><code>"1,234,567 元"</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>兩者皆 false</code></td>
+                            <td><code>"1,234,567"</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="alert alert-info">
+                    <strong>💡 參數優先級：</strong> 當同時設定 <code>withCurrencySymbol=true</code> 和 <code>withChineseSuffix=true</code> 時，只有 <code>withCurrencySymbol</code> 生效。
+                </div>
+
+                <h4>使用範例</h4>
+                <pre>// 範例 1: 預設格式 (NT$ 前綴)
+int amount = 1234567;
+string result1 = amount.ToTaiwanDollar();
+// 輸出: "NT$1,234,567"
+
+// 範例 2: 無符號格式
+string result2 = amount.ToTaiwanDollar(false, false);
+// 輸出: "1,234,567"
+
+// 範例 3: 中文單位
+string result3 = amount.ToTaiwanDollar(false, true);
+// 輸出: "1,234,567 元"
+
+// 範例 4: 負數處理
+int negative = -5000;
+string result4 = negative.ToTaiwanDollar();
+// 輸出: "NT$-5,000"
+
+// 範例 5: 零金額
+int zero = 0;
+string result5 = zero.ToTaiwanDollar();
+// 輸出: "NT$0"</pre>
+            </div>
+
+            <div class="method">
+                <h3>ToTaiwanDollar(int?, bool, bool)</h3>
+                <p>
+                    <span class="badge badge-static">靜態</span> 
+                    <span class="badge badge-extension">擴充方法</span>
+                    <span class="badge badge-nullable">Nullable</span>
+                </p>
+                
+                <h4>方法簽名</h4>
+                <pre>public static string ToTaiwanDollar(
+    this int? amount, 
+    bool withCurrencySymbol = true, 
+    bool withChineseSuffix = false
+)</pre>
+
+                <h4>用途</h4>
+                <p>處理可能為 <code>null</code> 的金額欄位，提供安全的格式化功能。</p>
+
+                <h4>回傳值</h4>
+                <ul>
+                    <li><strong>當 amount 為 null：</strong>回傳 <code>string.Empty</code>（空字串）</li>
+                    <li><strong>當 amount 有值：</strong>回傳格式化字串（同非 Nullable 版本）</li>
+                </ul>
+
+                <div class="alert alert-success">
+                    <strong>✅ Null 安全設計：</strong> 此方法不會拋出 <code>NullReferenceException</code>，適合用於資料庫欄位、API 回應等可能包含 null 值的情境。
+                </div>
+
+                <h4>使用範例</h4>
+                <pre>// 範例 1: null 值處理
+int? nullAmount = null;
+string result1 = nullAmount.ToTaiwanDollar();
+// 輸出: "" (空字串)
+
+// 範例 2: 有值時正常格式化
+int? validAmount = 9999;
+string result2 = validAmount.ToTaiwanDollar();
+// 輸出: "NT$9,999"
+
+// 範例 3: 從資料庫查詢
+int? dbAmount = GetAmountFromDatabase(); // 可能為 null
+string display = dbAmount.ToTaiwanDollar();
+// 安全處理，不會拋出例外
+
+// 範例 4: 條件式顯示
+int? optionalAmount = GetOptionalAmount();
+string display = optionalAmount.ToTaiwanDollar(false, true);
+if (string.IsNullOrEmpty(display))
+{
+    display = "未提供金額";
+}
+Console.WriteLine(display);</pre>
+            </div>
+
+            <!-- Examples -->
+            <h2 id="examples">💡 進階使用範例</h2>
+
+            <div class="method">
+                <h3>範例 1: ASP.NET Core Razor 頁面</h3>
+                <pre>&lt;!-- Razor View --&gt;
+@model OrderViewModel
+
+&lt;div class="order-summary"&gt;
+    &lt;p&gt;訂單金額: @Model.TotalAmount.ToTaiwanDollar()&lt;/p&gt;
+    &lt;!-- 輸出: 訂單金額: NT$15,800 --&gt;
+    
+    &lt;p&gt;優惠折扣: @Model.Discount?.ToTaiwanDollar()&lt;/p&gt;
+    &lt;!-- 如果 Discount 為 null，顯示空字串 --&gt;
+&lt;/div&gt;</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 2: API 回應格式化</h3>
+                <pre>// Web API Controller
+[HttpGet("order/{id}")]
+public ActionResult&lt;OrderDto&gt; GetOrder(int id)
+{
+    var order = _orderService.GetById(id);
+    
+    return new OrderDto
+    {
+        OrderId = order.Id,
+        TotalDisplay = order.TotalAmount.ToTaiwanDollar(),
+        // "NT$25,600"
+        
+        ShippingDisplay = order.ShippingFee.ToTaiwanDollar(false, true),
+        // "120 元"
+        
+        DiscountDisplay = order.Discount?.ToTaiwanDollar() ?? "無折扣"
+        // 處理 null 情況
+    };
+}</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 3: 報表產生</h3>
+                <pre>// 產生銷售報表
+var report = new StringBuilder();
+report.AppendLine("銷售日報表");
+report.AppendLine($"總銷售額: {dailySales.ToTaiwanDollar()}");
+report.AppendLine($"退款金額: {refunds.ToTaiwanDollar(false, false)}");
+
+// 輸出:
+// 銷售日報表
+// 總銷售額: NT$1,234,567
+// 退款金額: 8,900</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 4: LINQ 查詢格式化</h3>
+                <pre>// 格式化查詢結果
+var orders = _context.Orders
+    .Select(o => new 
+    {
+        OrderNumber = o.OrderNumber,
+        TotalDisplay = o.TotalAmount.ToTaiwanDollar(),
+        // ⚠️ 注意: 這會在應用程式端執行，不是 SQL
+    })
+    .AsEnumerable() // 強制在記憶體中執行
+    .Select(o => new OrderListItem
+    {
+        OrderNumber = o.OrderNumber,
+        AmountText = o.TotalDisplay
+    })
+    .ToList();</pre>
+
+                <div class="alert alert-warning">
+                    <strong>⚠️ LINQ to Entities 限制：</strong> 擴充方法無法轉換為 SQL，必須先用 <code>AsEnumerable()</code> 或 <code>ToList()</code> 將資料載入記憶體後再格式化。
+                </div>
+            </div>
+
+            <!-- Scenarios -->
+            <h2 id="scenarios">🎯 使用場景建議</h2>
+            <table>
+                <thead>
+                    <tr><th>場景</th><th>建議設定</th><th>輸出範例</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>發票顯示</strong></td>
+                        <td><code>ToTaiwanDollar()</code></td>
+                        <td>NT$15,800</td>
+                    </tr>
+                    <tr>
+                        <td><strong>中文契約文件</strong></td>
+                        <td><code>ToTaiwanDollar(false, true)</code></td>
+                        <td>15,800 元</td>
+                    </tr>
+                    <tr>
+                        <td><strong>會計報表</strong></td>
+                        <td><code>ToTaiwanDollar(false, false)</code></td>
+                        <td>15,800</td>
+                    </tr>
+                    <tr>
+                        <td><strong>API JSON 回應</strong></td>
+                        <td><code>ToTaiwanDollar()</code></td>
+                        <td>NT$15,800</td>
+                    </tr>
+                    <tr>
+                        <td><strong>資料庫欄位</strong></td>
+                        <td><code>nullable.ToTaiwanDollar()</code></td>
+                        <td>安全處理 null</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Excel 匯出</strong></td>
+                        <td><code>ToTaiwanDollar(false, false)</code></td>
+                        <td>15,800 (純數字)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Technical Details -->
+            <h2>🔧 技術細節</h2>
+            
+            <div class="method">
+                <h3>文化設定</h3>
+                <pre>private static readonly CultureInfo TwCulture = CultureInfo.GetCultureInfo("zh-TW");</pre>
+                <ul>
+                    <li><strong>執行緒安全：</strong><code>readonly static</code> 確保多執行緒環境安全</li>
+                    <li><strong>單次初始化：</strong>只在類別載入時建立一次，節省效能</li>
+                    <li><strong>文化設定：</strong>zh-TW (台灣繁體中文)</li>
+                </ul>
+            </div>
+
+            <div class="method">
+                <h3>格式化字串</h3>
+                <pre>amount.ToString("N0", TwCulture)</pre>
+                <ul>
+                    <li><strong>"N0" 格式：</strong>數字格式，0 位小數</li>
+                    <li><strong>千分位：</strong>自動添加逗號 (,)</li>
+                    <li><strong>小數位：</strong>0 位小數（整數）</li>
+                    <li><strong>負數：</strong>前置負號 (-)</li>
+                </ul>
+            </div>
+
+            <!-- Best Practices -->
+            <h2>✅ 最佳實踐</h2>
+            <div class="alert alert-success">
+                <strong>DO ✅</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ 使用 Nullable 版本處理可能為 null 的欄位</li>
+                    <li>✅ 在 UI 顯示層進行格式化</li>
+                    <li>✅ 使用預設參數簡化呼叫</li>
+                    <li>✅ 在 Razor 頁面中直接使用</li>
+                </ul>
+            </div>
+
+            <div class="alert alert-warning">
+                <strong>DON'T ⚠️</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>❌ 不要在 LINQ to Entities 查詢中使用（無法轉為 SQL）</li>
+                    <li>❌ 不要用於數學運算（格式化後是字串）</li>
+                    <li>❌ 不要儲存格式化後的字串到資料庫</li>
+                    <li>❌ 不要用於需要小數的金額（使用 decimal 版本）</li>
+                </ul>
+            </div>
+
+            <!-- Limitations -->
+            <h2>⚠️ 限制與注意事項</h2>
+            <div class="alert alert-warning">
+                <strong>1. 只支援整數</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>⚠️ 僅支援 <code>int</code> 和 <code>int?</code> 型別</li>
+                    <li>⚠️ 不支援小數（如 1234.56）</li>
+                    <li>💡 如需小數支援，請建立 <code>decimal</code> 版本</li>
+                </ul>
+            </div>
+
+            <div class="alert alert-info">
+                <strong>2. 格式化順序</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>1️⃣ 先格式化為千分位數字</li>
+                    <li>2️⃣ 檢查 <code>withCurrencySymbol</code>，如果為 true 加上 NT$</li>
+                    <li>3️⃣ 否則檢查 <code>withChineseSuffix</code>，如果為 true 加上「元」</li>
+                    <li>4️⃣ 都為 false 則回傳純數字</li>
+                </ul>
+            </div>
+
+            <!-- Performance -->
+            <h2>⚡ 效能考量</h2>
+            <table>
+                <thead>
+                    <tr><th>項目</th><th>評估</th><th>說明</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>記憶體</strong></td>
+                        <td>⭐⭐⭐⭐⭐</td>
+                        <td>文化設定靜態快取，無額外配置</td>
+                    </tr>
+                    <tr>
+                        <td><strong>速度</strong></td>
+                        <td>⭐⭐⭐⭐☆</td>
+                        <td>字串格式化有小幅開銷</td>
+                    </tr>
+                    <tr>
+                        <td><strong>執行緒安全</strong></td>
+                        <td>⭐⭐⭐⭐⭐</td>
+                        <td>完全執行緒安全</td>
+                    </tr>
+                    <tr>
+                        <td><strong>可擴充性</strong></td>
+                        <td>⭐⭐⭐⭐☆</td>
+                        <td>可輕鬆添加 decimal、long 版本</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Quick Reference -->
+            <h2>📚 快速參考卡</h2>
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; font-family: 'Consolas', monospace;">
+                <pre style="background: transparent; padding: 0; margin: 0;">// 💰 快速參考
+int amount = 1234567;
+int? nullable = 9999;
+
+amount.ToTaiwanDollar()              // "NT$1,234,567"      (預設)
+amount.ToTaiwanDollar(true, false)   // "NT$1,234,567"      (明確指定)
+amount.ToTaiwanDollar(false, true)   // "1,234,567 元"      (中文)
+amount.ToTaiwanDollar(false, false)  // "1,234,567"         (純數字)
+
+nullable.ToTaiwanDollar()            // "NT$9,999"          (有值)
+((int?)null).ToTaiwanDollar()        // ""                  (null 安全)</pre>
+            </div>
+        </div>
+
+        <footer>
+            <p><strong>💰 BlazorNICheck.Common.CurrencyUtils</strong></p>
+            <p>新台幣金額格式化工具 | .NET 9.0</p>
+            <p style="margin-top: 10px; opacity: 0.8;">文件產生時間: 2026-01-09 | 版本 1.0</p>
+            <p style="font-size: 0.9em; margin-top: 5px;">© NIECheckCommon - GitHub Copilot 自動生成</p>
+        </footer>
+    </div>
+</body>
+</html>

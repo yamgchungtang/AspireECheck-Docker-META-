@@ -1,0 +1,65 @@
+﻿@page "/queryfilter"
+@inject NavigationManager NavigationManager
+@using Microsoft.AspNetCore.WebUtilities
+
+<h3>多值查詢 + 表單篩選 + 自動導向</h3>
+
+@if (Tags.Count == 0)
+{
+    <p class="text-warning">未提供 tag 參數，自動導向中...</p>
+}
+else
+{
+    <p>目前選擇的 Tags：</p>
+    <ul>
+        @foreach (var tag in Tags)
+        {
+            <li>@tag</li>
+        }
+    </ul>
+}
+
+<hr />
+
+<TelerikTextBox @bind-Value="Keyword" Placeholder="輸入關鍵字" Width="250px" />
+<TelerikButton OnClick="@ApplyFilter">套用查詢</TelerikButton>
+
+@code {
+    public List<string> Tags { get; set; } = new();
+    public string Keyword { get; set; } = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+
+        if (QueryHelpers.ParseQuery(uri.Query).TryGetValue("tag", out var tagValues))
+        {
+            Tags = tagValues.ToList();
+        }
+
+        if (Tags.Count == 0)
+        {
+            // Redirect if tag param is missing
+            var defaultTags = new[] { "default1", "default2" };
+            var query = string.Join("&", defaultTags.Select(t => $"tag={t}"));
+            NavigationManager.NavigateTo($"/queryfilter?{query}", forceLoad: true);
+        }
+
+        if (QueryHelpers.ParseQuery(uri.Query).TryGetValue("keyword", out var keyword))
+        {
+            Keyword = keyword.FirstOrDefault() ?? "";
+        }
+    }
+
+    private void ApplyFilter()
+    {
+        var query = string.Join("&", Tags.Select(t => $"tag={t}"));
+        if (!string.IsNullOrWhiteSpace(Keyword))
+        {
+            query += $"&keyword={Uri.EscapeDataString(Keyword)}";
+        }
+
+        NavigationManager.NavigateTo($"/queryfilter?{query}");
+    }
+}
+

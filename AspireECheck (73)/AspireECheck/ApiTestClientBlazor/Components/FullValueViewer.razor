@@ -1,0 +1,140 @@
+@* Reusable "查看完整" window shared by every Query/Action Blazor page's detail grid (InGoingQuery.razor,
+   OutGoingQuery.razor, DrawerAction.razor, PayeeAction.razor) - same role, and now the same feature set,
+   as ApiTestClient (WPF)'s Windows/FullValueWindow.xaml[.cs]: a modeless window showing one field's full,
+   untruncated value, with "Base64 → 文字" and "解析 PKCS#7" buttons that each replace the shown text with
+   a derived view and toggle back to the original on a second click (ViewMode below). The actual
+   decode/parse logic lives in Services/Pkcs7Visualizer.cs (a server-side port of the WPF window's own
+   code-behind), so this component is just the UI/state wrapper around it.
+
+   A hosting page declares ONE <FullValueViewer @ref="fullValueViewer" /> and calls its public
+   Show(name, value) method from its own ShowFullValue(field) handler, instead of keeping its own
+   IsFullValueWindowVisible/FullValueFieldName/FullValueText fields and a duplicated TelerikWindow block -
+   one shared implementation instead of four near-identical copies. *@
+@using ApiTestClientBlazor.Services
+@inject IJSRuntime JS
+
+<TelerikWindow @bind-Visible="@_visible" Modal="false" Width="600px">
+    <WindowTitle>完整內容：@_fieldName</WindowTitle>
+    <WindowContent>
+        <div style="max-height:400px; overflow-y:auto; font-family:Consolas,monospace; word-break:break-all; white-space:pre-wrap;">@_displayText</div>
+        <div style="margin-top:10px;">
+            <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@ToggleBase64">@_base64ButtonText</TelerikButton>
+            <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@ToggleParsePkcs7" Class="k-ml-2">@_pkcs7ButtonText</TelerikButton>
+            <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@CopyToClipboard" Class="k-ml-2">複製</TelerikButton>
+        </div>
+        @if (!string.IsNullOrEmpty(_statusText))
+        {
+            <div style="margin-top:6px; color:#B00020; white-space:pre-wrap;">@_statusText</div>
+        }
+    </WindowContent>
+    <WindowActions>
+        <WindowAction Name="Close" />
+    </WindowActions>
+</TelerikWindow>
+
+@code {
+    private enum ViewMode { Original, Utf8Text, Pkcs7Summary }
+
+    private bool _visible;
+    private string _fieldName = "";
+    private string _originalText = "";
+    private string _displayText = "";
+    private string _statusText = "";
+    private ViewMode _mode = ViewMode.Original;
+
+    private string _base64ButtonText = "Base64 → 文字";
+    private string _pkcs7ButtonText = "解析 PKCS#7";
+
+    /// <summary>Opens the window for one field's full value - call from a page's ShowFullValue(field)
+    /// handler, e.g. fullValueViewer.Show(field.Name, field.Value). Called via @ref from a DIFFERENT
+    /// component's event handler (the hosting page's), not through this component's own event pipeline -
+    /// Blazor only auto-renders the component that owns the event that triggered the change, so without
+    /// an explicit StateHasChanged() here, this component would update its fields but never redraw, and
+    /// the window would silently never appear. ToggleBase64/ToggleParsePkcs7 don't need this because
+    /// their TelerikButton OnClick events belong to THIS component, so Blazor renders it automatically
+    /// after those handlers return.</summary>
+    public void Show(string fieldName, string value)
+    {
+        _fieldName = fieldName;
+        _originalText = value;
+        ShowOriginal();
+        _visible = true;
+        StateHasChanged();
+    }
+
+    private void ShowOriginal()
+    {
+        _displayText = _originalText;
+        _mode = ViewMode.Original;
+        _base64ButtonText = "Base64 → 文字";
+        _pkcs7ButtonText = "解析 PKCS#7";
+        _statusText = "";
+    }
+
+    /// <summary>Always decodes from _originalText (never from whatever _displayText currently shows), so
+    /// toggling back and forth repeatedly - or switching between this and ToggleParsePkcs7 - can't
+    /// compound. Mirrors FullValueWindow.xaml.cs's ToggleBase64Button_Click.</summary>
+    private void ToggleBase64()
+    {
+        if (_mode == ViewMode.Utf8Text)
+        {
+            ShowOriginal();
+            return;
+        }
+
+        var (text, error) = Pkcs7Visualizer.TryBase64ToText(_originalText);
+        if (error != null)
+        {
+            _statusText = error;
+            return;
+        }
+
+        _displayText = text!;
+        _mode = ViewMode.Utf8Text;
+        _base64ButtonText = "還原為 Base64";
+        _pkcs7ButtonText = "解析 PKCS#7";
+        _statusText = "";
+    }
+
+    /// <summary>Mirrors FullValueWindow.xaml.cs's ParsePkcs7Button_Click. Always parses from
+    /// _originalText - see ToggleBase64's doc comment for why.</summary>
+    private void ToggleParsePkcs7()
+    {
+        if (_mode == ViewMode.Pkcs7Summary)
+        {
+            ShowOriginal();
+            return;
+        }
+
+        var (summary, error) = Pkcs7Visualizer.TryParsePkcs7(_originalText);
+        if (error != null)
+        {
+            _statusText = error;
+            return;
+        }
+
+        _displayText = summary!;
+        _mode = ViewMode.Pkcs7Summary;
+        _pkcs7ButtonText = "顯示原始內容";
+        _base64ButtonText = "Base64 → 文字";
+        _statusText = "";
+    }
+
+    /// <summary>Copies whatever is currently shown (original, decoded text, or PKCS#7 summary) - the WPF
+    /// original's CopyButton_Click copies ValueTextBox.Text (i.e. whatever is currently displayed), not
+    /// always the original value, so this matches that behavior rather than always copying _originalText.
+    /// No existing clipboard JS helper exists in this project's wwwroot - navigator.clipboard.writeText
+    /// is called directly, same inline-JS-call style already used for "confirm" (see DrawerAction.razor /
+    /// PayeeAction.razor's delete-confirmation calls).</summary>
+    private async Task CopyToClipboard()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", _displayText);
+        }
+        catch (Exception ex)
+        {
+            _statusText = $"複製失敗：{ex.Message}";
+        }
+    }
+}

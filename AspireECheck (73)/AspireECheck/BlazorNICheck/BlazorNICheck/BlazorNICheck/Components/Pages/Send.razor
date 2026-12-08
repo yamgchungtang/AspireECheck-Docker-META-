@@ -1,0 +1,81 @@
+﻿@page "/Send"
+
+@rendermode InteractiveServer
+@using BlazorNICheck.Components.Shared
+@using Microsoft.AspNetCore.Components
+@inject NavigationManager NavigationManager
+@inherits HomeButtonBase
+
+
+@* Simple Stepper setup. *@
+<TelerikRootComponent>
+<div class="demo-head">
+    <td align="left" valign="middle" style=" border:0px;">
+        <h2>
+            <font class="fontsize2">● 支 票 簽 發</font>
+        </h2>
+    </td>
+</div>
+
+<div style="width:300px">
+    <TelerikStepper @bind-Value="@CurrentStepIndex">
+        <StepperSteps>
+            <StepperStep Icon="@SvgIcon.Form" Label="填寫"></StepperStep>
+            <StepperStep Icon="@SvgIcon.Eye" Label="查看"></StepperStep>
+            <StepperStep Icon="@SvgIcon.Envelop" Label="通知信件"></StepperStep>
+        </StepperSteps>
+    </TelerikStepper>
+</div>
+
+@if(CurrentStepIndex==0)
+    {
+        <p>填寫相關資訊 </p>
+        <SendCheck @ref="sendCheckRef" OnValidSubmitComplete="@OnChildSubmitted"></SendCheck>
+    }
+    else if (CurrentStepIndex == 1)
+    {
+        <p>簽發填寫完成，查看電子支票資訊</p>
+        <SendCheck1 @ref="sendCheckRef1"></SendCheck1>
+    }
+    else
+    {
+        <p>收到交易通知信件</p>
+    }
+
+</TelerikRootComponent>
+@code {
+    public int CurrentStepIndex { get; set; } = 0;
+    private HomeButton? homeButtonRef;
+    private SendCheck? sendCheckRef;
+    private SendCheck1? sendCheckRef1;
+
+    // 目前媒體大小（1=small, 2=medium, 3=large）
+    private int currentMediaSize = 2;
+    private int columnSize = 2;
+    private Task HandleMediaSizeChanged(int newSize)
+    {
+        currentMediaSize = newSize;
+
+        // 範例：依媒體大小調整欄位數
+        columnSize = currentMediaSize == 1 ? 1 : (currentMediaSize == 3 ? 2 : 1);
+
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task OnChildSubmitted(bool success)
+    {
+        if (success)
+        {
+            // 前進到下一步
+            CurrentStepIndex = Math.Min(CurrentStepIndex + 1, 2);
+            // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+            StateHasChanged();
+        }
+        else
+        {
+            // 失敗時可顯示錯誤或維持在同一步
+            // e.g. show toast (自行實作)
+        }
+    }
+}

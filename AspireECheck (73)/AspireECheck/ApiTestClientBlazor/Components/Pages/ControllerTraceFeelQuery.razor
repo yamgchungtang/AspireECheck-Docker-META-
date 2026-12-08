@@ -1,0 +1,1657 @@
+@page "/query/controller-trace-then-feel"
+
+@using ApiTestClientBlazor.Models
+@using ApiTestClientBlazor.Services
+@using NIECheckCommon.Models
+@using Telerik.DataSource
+@using Telerik.Blazor.Components.Grid
+@inject NIBankECheckQueryService QueryService
+@inject UserSettingService SettingService
+@inject GridAIAssistantService GridAI
+@inject IJSRuntime JS
+
+@* "Query" 選單區塊下的 "QueryCheckLocalThenFeel"：對應 NIBankECheck 的
+   ControllerTraceController.QueryCheckLocalThenFeel（見該檔案文件註解）。左邊是 ControllerTraceQueryFilterEx
+   的條件表單（含動態新增的 Req_ParamList tag/value 篩選列，tag 建議清單來自同一支 Controller 的 QueryTags
+   端點），下方是 FEEL 運算式產生器（仿照 BlazorAdminV3 的 CheckFeelQuery.razor：點選變數/運算子按鈕組成運算式，
+   而不必手key），查詢結果用 TelerikGrid 顯示，列可展開看 Req_ParamList 與其餘欄位。*@
+
+<h2>查詢（ControllerTrace／QueryCheckLocalThenFeel）</h2>
+<p style="color:#666;">
+    透過 NIBankECheck 的 <code>api/ControllerTrace/QueryCheckLocalThenFeel</code>，先依左側條件（含標籤
+    tag/value）分頁查詢 ControllerTrace，再用下方的 FEEL 布林運算式對這一頁結果做進一步篩選。strFeel 留空時
+    直接回傳這一頁未經 FEEL 篩選的結果。
+</p>
+
+<div style="border:1px solid #D0D0D0; padding:12px; margin-bottom:12px;">
+    <p style="color:#888; font-size:0.85em; margin:0 0 8px 0;">
+        欄位前的圖示代表該欄位送到 NIBankECheck 時採用的比對方式：
+        <span class="filter-type-badge filter-type-exact" title="精確比對（＝）：完全相等才符合">=</span>精確比對　
+        <span class="filter-type-badge filter-type-prefix" title="前置比對（StartsWith）：由左邊開始比對">A…</span>前置比對　
+        <span class="filter-type-badge filter-type-contains" title="模糊比對（Contains）：只要包含就符合">~</span>模糊比對　
+        <span class="filter-type-badge filter-type-range" title="範圍比對（&gt;= / &lt;=）：用於起訖區間">↔</span>範圍比對
+    </p>
+
+    <div style="margin-bottom:12px; padding:10px; border:1px solid #ddd; border-radius:6px; background:#fafafa;">
+        <div style="font-weight:600; margin-bottom:6px;">智慧貼上（由貼上的原始資料自動帶入左側查詢條件）</div>
+        <TelerikTextArea @bind-Value="@_pasteText" Rows="4" Width="100%"
+                         Placeholder="在此貼上或輸入要分析的原始資料（例如一行 log、錯誤訊息、URL…），再按下方按鈕自動擷取查詢條件"
+                         Enabled="@(!_pasteBusy)" />
+        <div style="display:flex; align-items:center; gap:6px; margin-top:6px; flex-wrap:wrap;">
+            <TelerikSmartPasteButton EnableChatClient="false" OnRequestStart="@OnSmartPasteRequestStartAsync" />
+            <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@ExtractQueryConditionsAsync" Enabled="@(!_pasteBusy && !string.IsNullOrWhiteSpace(_pasteText))">擷取條件</TelerikButton>
+            @if (_pasteBusy)
+            {
+                <span style="color:#888;">AI 擷取中…</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(_pasteStatus))
+            {
+                <span style="color:@(_pasteIsError ? "#c00" : "#2a7a2a");">@_pasteStatus</span>
+            }
+        </div>
+        <p style="color:#888; font-size:0.85em; margin:6px 0 0;">
+            左邊的 <code>TelerikSmartPasteButton</code> 是 Telerik 16.0.0 內建元件（目前設定 EnableChatClient="false"，
+            點擊後交由我們自己的 OnRequestStart 處理，而非 Telerik 內部的 AI 流程）；「擷取條件」是我們自己做的、不依賴
+            Telerik 內部流程的按鈕，兩者目前會呼叫同一套擷取邏輯，行為應該一致 —— 如果 SmartPasteButton 本身無法正常觸發
+            （例如瀏覽器拒絕讀取剪貼簿），仍可用「擷取條件」按鈕手動觸發。
+        </p>
+    </div>
+
+    <div class="filter-grid">
+        <label><span class="filter-type-badge filter-type-prefix" title="前置比對（StartsWith）">A…</span>Controller 名稱：</label>
+        <TelerikTextBox @bind-Value="@ControllerName" Width="100%" />
+        <label><span class="filter-type-badge filter-type-prefix" title="前置比對（StartsWith）">A…</span>Action 名稱：</label>
+        <TelerikTextBox @bind-Value="@ActionName" Width="100%" />
+        <label><span class="filter-type-badge filter-type-prefix" title="前置比對（StartsWith）">A…</span>Route 名稱：</label>
+        <TelerikTextBox @bind-Value="@RouteName" Width="100%" />
+
+        <label><span class="filter-type-badge filter-type-prefix" title="前置比對（StartsWith）">A…</span>使用者名稱 (P_Name)：</label>
+        <TelerikTextBox @bind-Value="@P_Name" Width="100%" />
+        <label><span class="filter-type-badge filter-type-prefix" title="前置比對（StartsWith）">A…</span>Index1：</label>
+        <TelerikTextBox @bind-Value="@Index1" Width="100%" />
+        <label><span class="filter-type-badge filter-type-prefix" title="前置比對（StartsWith）">A…</span>Index2：</label>
+        <TelerikTextBox @bind-Value="@Index2" Width="100%" />
+
+        <label><span class="filter-type-badge filter-type-contains" title="模糊比對（Contains）">~</span>Req_Path（模糊比對）：</label>
+        <TelerikTextBox @bind-Value="@Req_Path" Width="100%" />
+        <label><span class="filter-type-badge filter-type-exact" title="精確比對（＝）">=</span>HTTP Method：</label>
+        <TelerikTextBox @bind-Value="@Req_Method" Width="100%" />
+        <label><span class="filter-type-badge filter-type-exact" title="精確比對（＝）">=</span>Local IP：</label>
+        <TelerikTextBox @bind-Value="@Req_LocalIP" Width="100%" />
+
+        <label><span class="filter-type-badge filter-type-exact" title="精確比對（＝）">=</span>Remote IP：</label>
+        <TelerikTextBox @bind-Value="@Req_RemoteIP" Width="100%" />
+        <label><span class="filter-type-badge filter-type-exact" title="精確比對（＝）">=</span>回應代碼 (Res_Code)：</label>
+        <TelerikTextBox @bind-Value="@Res_Code" Width="100%" />
+        <label><span class="filter-type-badge filter-type-range" title="範圍比對（&gt;=，區間起點）">↔</span>請求時間起：</label>
+        <TelerikDatePicker @bind-Value="@ReqTimestampFrom" Width="100%" />
+
+        <label><span class="filter-type-badge filter-type-range" title="範圍比對（&lt;=，區間迄點）">↔</span>請求時間迄：</label>
+        <TelerikDatePicker @bind-Value="@ReqTimestampTo" Width="100%" />
+        <label>每頁筆數：</label>
+        <TelerikNumericTextBox @bind-Value="@PageSize" Min="1" Max="500" Width="100%" />
+        <label>頁碼：</label>
+        <TelerikNumericTextBox @bind-Value="@Page" Min="1" Width="100%" />
+    </div>
+
+    <div style="margin-top:14px; border-top:1px dashed #D0D0D0; padding-top:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <b>標籤條件 (Req_ParamList tag/value)</b>
+            <span>
+                <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@RefreshTagsAsync" Enabled="@(!IsLoadingTags)">
+                    重新整理標籤清單@(IsLoadingTags ? "…" : "")
+                </TelerikButton>
+                <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@AddTagRow">新增標籤條件</TelerikButton>
+            </span>
+        </div>
+        <p style="color:#888; font-size:0.9em; margin:0 0 6px 0;">
+            tag 的下拉建議清單來自 QueryTags（依目前左側條件先篩選一次，回傳符合條件的紀錄中實際出現過的 tag）。
+            每一列需同時填
+            <span class="filter-type-badge filter-type-exact" title="精確比對（＝）">=</span>tag 與
+            <span class="filter-type-badge filter-type-prefix" title="前置比對（StartsWith）">A…</span>value（前綴比對 StartsWith）才會生效，只填 tag 不填 value 的列會被忽略。
+        </p>
+        <div style="margin-bottom:8px;">
+            <label>QueryTags 原始結果（唯讀，可全選複製）：</label>
+            <TelerikTextBox Value="@AvailableTagsText" ReadOnly="true" Placeholder="（尚未取得，請按「重新整理標籤清單」）" Width="100%" />
+        </div>
+        @if (TagRows.Count == 0)
+        {
+            <span style="color:#888;">（無標籤條件，點「新增標籤條件」加入一列）</span>
+        }
+        else
+        {
+            @for (var i = 0; i < TagRows.Count; i++)
+            {
+                var idx = i;
+                <div @key="@TagRows[idx]" style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
+                    <TelerikComboBox Data="@AvailableTags"
+                                      @bind-Value="@TagRows[idx].Tag"
+                                      Placeholder="tag"
+                                      ShowClearButton="true"
+                                      Width="220px" />
+                    <TelerikTextBox @bind-Value="@TagRows[idx].Value" Placeholder="value（前綴比對）" Width="260px" />
+                    <TelerikButton Icon="@SvgIcon.Trash" Size="@ThemeConstants.Button.Size.Small" OnClick="@(() => RemoveTagRow(idx))" />
+                </div>
+            }
+        }
+    </div>
+
+    <div style="margin-top:14px; border-top:1px dashed #D0D0D0; padding-top:10px;">
+        <b>FEEL 運算式產生器</b>
+        <p style="color:#888; font-size:0.9em; margin:4px 0 6px 0;">
+            變數名稱＝ControllerTrace 的 JSON 屬性名稱，點一下變數或運算子即可插入下方運算式；strFeel 留空則不經
+            FEEL 篩選，直接回傳這一頁的查詢結果。
+        </p>
+        <div style="margin-bottom:6px;">
+            @foreach (var v in FeelVariables)
+            {
+                <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1" @onclick="@(() => InsertFeelText(v))">@v</button>
+            }
+        </div>
+        <div style="margin-bottom:6px;">
+            @foreach (var op in FeelOperators)
+            {
+                <button type="button" class="btn btn-outline-primary btn-sm me-1 mb-1" @onclick="@(() => InsertFeelText(op))">@op</button>
+            }
+            <button type="button" class="btn btn-outline-danger btn-sm me-1 mb-1" @onclick="@ClearFeelExpression">清除</button>
+            <button type="button" class="btn btn-outline-success btn-sm me-1 mb-1" @onclick="@ShowSampleFeel">Sample FEEL</button>
+            <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@SaveFeelExpressionAsync" Enabled="@(!string.IsNullOrWhiteSpace(FeelExpression) && !_feelSaving)" Class="me-1 mb-1">儲存 FEEL</TelerikButton>
+            <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@OpenFeelHistoryAsync" Class="mb-1">FEEL 歷史記錄</TelerikButton>
+            @if (!string.IsNullOrEmpty(_feelSaveStatus))
+            {
+                <span style="margin-left:8px; color:@(_feelSaveIsError ? "#c00" : "#2a7a2a");">@_feelSaveStatus</span>
+            }
+        </div>
+        <TelerikTextArea @bind-Value="@FeelExpression" Rows="3" Width="100%"
+                          Placeholder='例如: Res_Code = "500" and ControllerName = "ControllerTrace"' />
+    </div>
+
+    <div style="margin-top:12px;">
+        <TelerikButton Icon="@SvgIcon.Search" ThemeColor="primary" OnClick="@SearchAsync" Enabled="@(!IsSearching)">查詢</TelerikButton>
+        <TelerikButton Icon="@SvgIcon.FilterClear" OnClick="@ClearFilters" Enabled="@(!IsSearching)">清除條件</TelerikButton>
+    </div>
+</div>
+
+<p style="color:@(IsError ? "#c00" : "#333");">@StatusMessage</p>
+
+<div style="margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+    <TelerikCheckBox @bind-Value="@GridPageable" />
+    <span>啟用分頁</span>
+</div>
+
+<!-- 自訂 AI 助理輸入框：取代 Telerik Grid 內建的 Smart Box AI Assistant。
+     該元件（GridToolBarSmartBoxTool + GridToolBarSmartBoxToolAIAssistantSettings）的
+     OnPromptRequest callback 經多次 Debug 等級的 Blazor circuit log 驗證，確認點擊送出後
+     Telerik 內部元件本身會重新渲染（甚至重建送出按鈕），但從未呼叫這個 callback，
+     也沒有任何例外拋出 - 判斷是 Telerik 套件本身的問題，因此改用這個自訂輸入框，
+     直接呼叫 GridAIAssistantService，並把結果套用到下面 TelerikGrid 的 GridState。 -->
+<div style="margin-bottom:10px; padding:10px; border:1px solid #ddd; border-radius:6px; background:#fafafa;">
+    <div style="font-weight:600; margin-bottom:6px;">AI 助理</div>
+    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <input type="text" class="form-control" style="width:420px; display:inline-block;"
+               placeholder="例如：篩選 ControllerName 為 InGoing、依 Id 排序、依 Controller 分組、清除篩選…"
+               autocomplete="off"
+               @bind="_aiPrompt" @bind:event="oninput" @onkeydown="@OnAiPromptKeyDownAsync" disabled="@_aiBusy" />
+        <TelerikButton ThemeColor="primary" OnClick="@AskAiAsync" Enabled="@(!_aiBusy && !string.IsNullOrWhiteSpace(_aiPrompt))">詢問 AI</TelerikButton>
+        <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@SaveAiPromptAsync" Enabled="@(!string.IsNullOrWhiteSpace(_aiPrompt) && !_aiPromptSaving)">儲存 Prompt</TelerikButton>
+        <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@OpenAiPromptHistoryAsync">Prompt 歷史記錄</TelerikButton>
+        <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@ExportExcelAsync">匯出 Excel</TelerikButton>
+        @if (!string.IsNullOrEmpty(_aiPromptSaveStatus))
+        {
+            <span style="color:@(_aiPromptSaveIsError ? "#c00" : "#2a7a2a");">@_aiPromptSaveStatus</span>
+        }
+    </div>
+    @if (!string.IsNullOrWhiteSpace(_aiStatus))
+    {
+        <p style="margin:6px 0 0; color:@(_aiIsError ? "#c00" : "#2a7a2a");">@_aiStatus</p>
+    }
+</div>
+
+<TelerikGrid @ref="MainGridRef"
+             Data="@Rows"
+             TItem="@NIBankECheckControllerTrace"
+             Class="trace-main-grid"
+             Sortable="true" Pageable="@GridPageable" PageSize="15"
+             Groupable="true"
+             Resizable="true"
+             FilterMode="@GridFilterMode.FilterMenu"
+             Height="500px">
+    <GridColumns>
+        <GridColumn Title="明細" Width="70px">
+            <Template>
+                @{
+                    var detailRow = context as NIBankECheckControllerTrace;
+                }
+                @if (detailRow is not null && IsDetailQueryable(detailRow))
+                {
+                    <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@(() => ShowDetailAsync(detailRow))">明細</TelerikButton>
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.ControllerTraceId)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.ControllerTraceId)))" Title="Id" Width="80px" Groupable="true">
+            <HeaderTemplate>
+                <span>Id</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 ControllerTraceId" data-copy-text="ControllerTraceId">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("Id", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.ControllerName)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.ControllerName)))" Title="Controller" Width="140px" Groupable="true">
+            <HeaderTemplate>
+                <span>Controller</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 ControllerName" data-copy-text="ControllerName">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("Controller", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.ActionName)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.ActionName)))" Title="Action" Width="140px" Groupable="true">
+            <HeaderTemplate>
+                <span>Action</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 ActionName" data-copy-text="ActionName">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("Action", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.RouteName)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.RouteName)))" Title="Route" Width="120px" Groupable="true">
+            <HeaderTemplate>
+                <span>Route</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 RouteName" data-copy-text="RouteName">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("Route", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.P_Name)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.P_Name)))" Title="使用者" Width="120px" Groupable="true">
+            <HeaderTemplate>
+                <span>使用者</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 P_Name" data-copy-text="P_Name">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("使用者", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.P_IsAuthenticated)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.P_IsAuthenticated)))" Title="已驗證" Width="90px" Groupable="true">
+            <HeaderTemplate>
+                <span>已驗證</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 P_IsAuthenticated" data-copy-text="P_IsAuthenticated">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("已驗證", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.Index1)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.Index1)))" Title="Index1" Width="110px" Groupable="true">
+            <HeaderTemplate>
+                <span>Index1</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 Index1" data-copy-text="Index1">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("Index1", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.Index2)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.Index2)))" Title="Index2" Width="110px" Groupable="true">
+            <HeaderTemplate>
+                <span>Index2</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 Index2" data-copy-text="Index2">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("Index2", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.Req_Method)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.Req_Method)))" Title="Method" Width="90px" Groupable="true">
+            <HeaderTemplate>
+                <span>Method</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 Req_Method" data-copy-text="Req_Method">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("Method", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.Req_LocalIP)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.Req_LocalIP)))" Title="Local IP" Width="120px" Groupable="true">
+            <HeaderTemplate>
+                <span>Local IP</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 Req_LocalIP" data-copy-text="Req_LocalIP">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("Local IP", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.Req_RemoteIP)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.Req_RemoteIP)))" Title="Remote IP" Width="120px" Groupable="true">
+            <HeaderTemplate>
+                <span>Remote IP</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 Req_RemoteIP" data-copy-text="Req_RemoteIP">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("Remote IP", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.Res_Code)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.Res_Code)))" Title="Res_Code" Width="90px" Groupable="true">
+            <HeaderTemplate>
+                <span>Res_Code</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 Res_Code" data-copy-text="Res_Code">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("Res_Code", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(NIBankECheckControllerTrace.Req_Timestamp)" Visible="@(!_aiHiddenFields.Contains(nameof(NIBankECheckControllerTrace.Req_Timestamp)))" Title="請求時間" Width="170px" Groupable="true" DisplayFormat="{0:yyyy-MM-dd HH:mm:ss}">
+            <HeaderTemplate>
+                <span>請求時間</span>
+                <span class="ai-copy-header-icon" title="複製欄位名稱 Req_Timestamp" data-copy-text="Req_Timestamp">&#128203;</span>
+            </HeaderTemplate>
+            <GroupHeaderTemplate>
+                @GroupHeaderText("請求時間", context)
+            </GroupHeaderTemplate>
+        </GridColumn>
+    </GridColumns>
+    <GridExport>
+        <GridExcelExport FileName="ControllerTrace.xlsx" AllPages="true" OnBeforeExport="@OnBeforeExcelExportHandler" OnAfterExport="@OnAfterExcelExportHandler" />
+    </GridExport>
+    <!-- context.Count in GroupHeaderText only comes back non-null for whichever field is actually
+         grouped IF that exact field has its own Count aggregate defined here - one aggregate (e.g.
+         only on ControllerTraceId) does not cover grouping by a different field (confirmed: grouping
+         by Index1 still showed "共 ? 筆" with only a ControllerTraceId aggregate present). Define one
+         per groupable column so Count is populated no matter which one is grouped. -->
+    <GridAggregates>
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.ControllerTraceId)" Aggregate="@GridAggregateType.Count" />
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.ControllerName)" Aggregate="@GridAggregateType.Count" />
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.ActionName)" Aggregate="@GridAggregateType.Count" />
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.RouteName)" Aggregate="@GridAggregateType.Count" />
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.P_Name)" Aggregate="@GridAggregateType.Count" />
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.P_IsAuthenticated)" Aggregate="@GridAggregateType.Count" />
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.Index1)" Aggregate="@GridAggregateType.Count" />
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.Index2)" Aggregate="@GridAggregateType.Count" />
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.Req_Method)" Aggregate="@GridAggregateType.Count" />
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.Req_LocalIP)" Aggregate="@GridAggregateType.Count" />
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.Req_RemoteIP)" Aggregate="@GridAggregateType.Count" />
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.Res_Code)" Aggregate="@GridAggregateType.Count" />
+        <GridAggregate Field="@nameof(NIBankECheckControllerTrace.Req_Timestamp)" Aggregate="@GridAggregateType.Count" />
+    </GridAggregates>
+    <DetailTemplate Context="rowCtx">
+        @{
+            var row = rowCtx as NIBankECheckControllerTrace;
+        }
+        @if (row is not null)
+        {
+            <div style="padding:10px; background:#FAFAFA;">
+                <div style="margin-bottom:10px;">
+                    <b>Req_ParamList（tag/value）：</b>
+                    @if (row.Req_ParamList.Count == 0)
+                    {
+                        <span style="color:#888;">（無）</span>
+                    }
+                    else
+                    {
+                        <TelerikGrid Data="@row.Req_ParamList" TItem="@NIBankECheckURLParam" Class="trace-detail-grid"
+                                     Sortable="true" Resizable="true" Height="200px">
+                            <GridColumns>
+                                <GridColumn Field="@nameof(NIBankECheckURLParam.tag)" Title="tag" Width="40%" />
+                                <GridColumn Field="@nameof(NIBankECheckURLParam.value)" Title="value" Width="60%" />
+                            </GridColumns>
+                        </TelerikGrid>
+                    }
+                </div>
+                <div>
+                    <b>其餘欄位：</b>
+                    <table style="width:100%; font-family:Consolas,monospace; font-size:0.9em;">
+                        <tbody>
+                            @foreach (var f in GetOtherFields(row))
+                            {
+                                <tr>
+                                    <td style="width:160px; vertical-align:top; color:#666;">@f.Name</td>
+                                    <td style="word-break:break-all;">
+                                        @f.DisplayValue
+                                        @if (f.IsTruncated)
+                                        {
+                                            <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@(() => ShowFullValue(f))">查看完整</TelerikButton>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </DetailTemplate>
+</TelerikGrid>
+
+<TelerikWindow @bind-Visible="@_detailVisible" Modal="true" Width="650px">
+    <WindowTitle>明細（@_detailControllerLabel／SignedDataMsgDB）</WindowTitle>
+    <WindowContent>
+        @if (_detailLoading)
+        {
+            <p>查詢中...</p>
+        }
+        else if (!string.IsNullOrEmpty(_detailStatus))
+        {
+            <p style="color:@(_detailIsError ? "#c00" : "#333");">@_detailStatus</p>
+        }
+        else if (_detailResult is not null)
+        {
+            <table style="width:100%; font-family:Consolas,monospace; font-size:0.9em;">
+                <tbody>
+                    <tr><td style="width:160px; color:#666;">sourceID</td><td>@_detailResult.sourceID</td></tr>
+                    <tr><td style="color:#666;">destID</td><td>@_detailResult.destID</td></tr>
+                    <tr><td style="color:#666;">seqNo</td><td>@_detailResult.seqNo</td></tr>
+                    <tr><td style="color:#666;">rCode</td><td>@_detailResult.rCode</td></tr>
+                    <tr><td style="color:#666;">rCodeDesc</td><td>@_detailResult.rCodeDesc</td></tr>
+                    <tr><td style="color:#666;">msgCode</td><td>@_detailResult.msgCode</td></tr>
+                    <tr><td style="color:#666;">time</td><td>@_detailResult.time</td></tr>
+                    <tr><td style="color:#666;">txDateTime</td><td>@_detailResult.txDateTime</td></tr>
+                    <tr><td style="color:#666;">flagType（重送）</td><td>@_detailResult.flagType</td></tr>
+                    <tr><td style="color:#666;">RequestDateTime</td><td>@_detailResult.RequestDateTime</td></tr>
+                    <tr><td style="color:#666;">ReplyDateTime</td><td>@_detailResult.ReplyDateTime</td></tr>
+                    <tr>
+                        <td style="vertical-align:top; color:#666;">msgJsonRequest</td>
+                        <td style="word-break:break-all;">
+                            @TruncateForDisplay(_detailResult.msgJsonRequest)
+                            @if (!string.IsNullOrEmpty(_detailResult.msgJsonRequest) && _detailResult.msgJsonRequest.Length > 200)
+                            {
+                                <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@(() => fullValueViewer?.Show("msgJsonRequest", _detailResult.msgJsonRequest!))">查看完整</TelerikButton>
+                            }
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="vertical-align:top; color:#666;">msgJsonReply</td>
+                        <td style="word-break:break-all;">
+                            @TruncateForDisplay(_detailResult.msgJsonReply)
+                            @if (!string.IsNullOrEmpty(_detailResult.msgJsonReply) && _detailResult.msgJsonReply.Length > 200)
+                            {
+                                <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@(() => fullValueViewer?.Show("msgJsonReply", _detailResult.msgJsonReply!))">查看完整</TelerikButton>
+                            }
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        }
+    </WindowContent>
+    <WindowActions>
+        <WindowAction Name="Close" />
+    </WindowActions>
+</TelerikWindow>
+
+<TelerikWindow @bind-Visible="@_feelHistoryVisible" Modal="true" Width="700px">
+    <WindowTitle>FEEL 歷史記錄</WindowTitle>
+    <WindowContent>
+        @if (_feelHistoryLoading)
+        {
+            <p>載入中...</p>
+        }
+        else if (!string.IsNullOrEmpty(_feelHistoryStatus))
+        {
+            <p style="color:#c00;">@_feelHistoryStatus</p>
+        }
+        else if (_feelHistory.Count == 0)
+        {
+            <p style="color:#888;">尚無已儲存的 FEEL 運算式。</p>
+        }
+        else
+        {
+            <table style="width:100%; font-family:Consolas,monospace; font-size:0.85em;">
+                <thead>
+                    <tr style="text-align:left; border-bottom:1px solid #D0D0D0;">
+                        <th style="padding:4px;">儲存時間</th>
+                        <th style="padding:4px;">FEEL 運算式</th>
+                        <th style="padding:4px; width:150px;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in _feelHistory)
+                    {
+                        <tr style="border-bottom:1px solid #EEE;">
+                            <td style="padding:4px; white-space:nowrap; vertical-align:top;">@item.SavedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td style="padding:4px; word-break:break-all;">@item.Expression</td>
+                            <td style="padding:4px; white-space:nowrap; vertical-align:top;">
+                                <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@(() => UseFeelHistoryItem(item))">複製</TelerikButton>
+                                <TelerikButton Size="@ThemeConstants.Button.Size.Small" ThemeColor="error" OnClick="@(() => DeleteFeelHistoryItemAsync(item))" Class="k-ml-1">刪除</TelerikButton>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </WindowContent>
+    <WindowActions>
+        <WindowAction Name="Close" />
+    </WindowActions>
+</TelerikWindow>
+
+<TelerikWindow @bind-Visible="@_aiPromptHistoryVisible" Modal="true" Width="700px">
+    <WindowTitle>Prompt 歷史記錄</WindowTitle>
+    <WindowContent>
+        @if (_aiPromptHistoryLoading)
+        {
+            <p>載入中...</p>
+        }
+        else if (!string.IsNullOrEmpty(_aiPromptHistoryStatus))
+        {
+            <p style="color:#c00;">@_aiPromptHistoryStatus</p>
+        }
+        else if (_aiPromptHistory.Count == 0)
+        {
+            <p style="color:#888;">尚無已儲存的 Prompt。</p>
+        }
+        else
+        {
+            <table style="width:100%; font-family:Consolas,monospace; font-size:0.85em;">
+                <thead>
+                    <tr style="text-align:left; border-bottom:1px solid #D0D0D0;">
+                        <th style="padding:4px;">儲存時間</th>
+                        <th style="padding:4px;">Prompt</th>
+                        <th style="padding:4px; width:150px;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in _aiPromptHistory)
+                    {
+                        <tr style="border-bottom:1px solid #EEE;">
+                            <td style="padding:4px; white-space:nowrap; vertical-align:top;">@item.SavedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td style="padding:4px; word-break:break-all;">@item.Prompt</td>
+                            <td style="padding:4px; white-space:nowrap; vertical-align:top;">
+                                <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@(() => UseAiPromptHistoryItem(item))">複製</TelerikButton>
+                                <TelerikButton Size="@ThemeConstants.Button.Size.Small" ThemeColor="error" OnClick="@(() => DeleteAiPromptHistoryItemAsync(item))" Class="k-ml-1">刪除</TelerikButton>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </WindowContent>
+    <WindowActions>
+        <WindowAction Name="Close" />
+    </WindowActions>
+</TelerikWindow>
+
+<FullValueViewer @ref="fullValueViewer" />
+
+<TelerikWindow @bind-Visible="@_sampleFeelVisible" Modal="false" Width="700px">
+    <WindowTitle>Sample FEEL（50 個範例，可全選複製）</WindowTitle>
+    <WindowContent>
+        <TelerikTextArea Value="@SampleFeelText" ReadOnly="true" Rows="20" Width="100%" />
+        <div style="margin-top:10px;">
+            <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@CopySampleFeelAsync">複製</TelerikButton>
+        </div>
+        @if (!string.IsNullOrEmpty(_sampleFeelStatus))
+        {
+            <div style="margin-top:6px; color:#B00020;">@_sampleFeelStatus</div>
+        }
+    </WindowContent>
+    <WindowActions>
+        <WindowAction Name="Close" />
+    </WindowActions>
+</TelerikWindow>
+
+<style>
+    .trace-main-grid .k-table-row:nth-of-type(even),
+    .trace-main-grid tbody tr:nth-of-type(even) {
+        background-color: #E8EEF7;
+    }
+
+    /* 讓欄位標題文字可以正常選取/複製 - Resizable="true" 的格線預設會在表頭套用 user-select: none，
+       避免拖曳調整欄寬時誤選文字，這裡覆寫回來，方便直接選取、複製欄位標題（例如拿去貼到上面的 AI 助理框）。 */
+    .trace-main-grid .k-grid-header th,
+    .trace-main-grid .k-grid-header .k-column-title,
+    .trace-main-grid .k-grid-header .k-cell-inner {
+        user-select: text;
+        -webkit-user-select: text;
+        cursor: text;
+    }
+
+    /* 欄位標題旁的「複製欄位名稱」小圖示 - 因為 Resizable="true" 的表頭在 mousedown 時會攔截預設行為
+       （用來判斷/啟動欄寬拖曳），純 CSS 的 user-select 無法讓滑鼠拖曳選取生效，所以改用這顆小圖示，
+       點一下就把欄位名稱複製到剪貼簿。 */
+    .trace-main-grid .ai-copy-header-icon {
+        cursor: pointer;
+        margin-left: 4px;
+        opacity: 0.45;
+        font-size: 12px;
+    }
+
+    .trace-main-grid .ai-copy-header-icon:hover {
+        opacity: 1;
+    }
+
+    .trace-detail-grid .k-table-row:nth-of-type(even),
+    .trace-detail-grid tbody tr:nth-of-type(even) {
+        background-color: #FBF1DD;
+    }
+
+    /* 欄位比對方式圖示：精確(=)／前置(StartsWith)／模糊(Contains)／範圍(大於等於或小於等於)。顏色僅作區分之用，
+       實際說明一律放在 title，滑鼠移上去即可看到完整中文說明。 */
+    .filter-type-badge {
+        display: inline-block;
+        min-width: 18px;
+        height: 16px;
+        line-height: 16px;
+        padding: 0 2px;
+        margin-right: 4px;
+        border-radius: 3px;
+        font-size: 10px;
+        font-weight: bold;
+        font-family: Consolas, monospace;
+        text-align: center;
+        vertical-align: middle;
+        cursor: help;
+    }
+
+    .filter-type-exact {
+        background-color: #E3F2FD;
+        color: #0D47A1;
+    }
+
+    .filter-type-prefix {
+        background-color: #E8F5E9;
+        color: #1B5E20;
+    }
+
+    .filter-type-contains {
+        background-color: #FFF3E0;
+        color: #E65100;
+    }
+
+    .filter-type-range {
+        background-color: #F3E5F5;
+        color: #4A148C;
+    }
+</style>
+
+@code {
+    private class TagFilterRow
+    {
+        public string? Tag { get; set; }
+        public string? Value { get; set; }
+    }
+
+    private record OtherField(string Name, string Value)
+    {
+        public string DisplayValue => Value.Length > 200 ? Value[..200] + "…" : Value;
+        public bool IsTruncated => Value.Length > 200;
+    }
+
+    // ---- FEEL 運算式產生器：變數/運算子清單與插入邏輯，仿照 BlazorAdminV3 的 CheckFeelQuery.razor ----
+    private static readonly string[] FeelVariables =
+    {
+        "ControllerTraceId", "ControllerName", "ActionName", "RouteName", "P_Name", "P_IsAuthenticated",
+        "Index1", "Index2", "Req_Path", "Req_Query", "Req_Protocal", "Req_Timestamp",
+        "Req_LocalIP", "Req_LocalPort", "Req_RemoteIP", "Req_RemotePort", "Req_Method", "Req_Scheme",
+        "Req_ContentType", "Res_Code", "Res_Note", "Req_ParamList",
+    };
+
+    private static readonly string[] FeelOperators =
+    {
+        "=", "!=", "<", "<=", ">", ">=", "and", "or", "not", "(", ")", "\"\"",
+    };
+
+    private string FeelExpression = string.Empty;
+    private static readonly string[] SampleFeelExpressions =
+    {
+        "ControllerTraceId = 3048",
+        "ControllerTraceId != 3048",
+        "ControllerTraceId > 3000",
+        "ControllerTraceId >= 3000 and ControllerTraceId <= 4000",
+        "ControllerTraceId in (3048, 3049, 3050)",
+        "ControllerName = \"Login\"",
+        "ControllerName != \"Login\"",
+        "ActionName = \"LoginEx\"",
+        "RouteName = \"\"",
+        "P_Name = null",
+        "P_Name != null",
+        "P_IsAuthenticated = true",
+        "P_IsAuthenticated = false",
+        "not(P_IsAuthenticated)",
+        "Index1 = \"niadminv3\"",
+        "contains(Index1, \"admin\")",
+        "starts with(Index1, \"ni\")",
+        "ends with(Index1, \"v3\")",
+        "upper case(Index1) = \"NIADMINV3\"",
+        "lower case(ControllerName) = \"login\"",
+        "string length(ControllerName) > 3",
+        "substring(ControllerName, 1, 3) = \"Log\"",
+        "Req_Path != null",
+        "starts with(Req_Path, \"/api/\")",
+        "Req_Method = \"GET\"",
+        "Req_Method = \"POST\" or Req_Method = \"PUT\"",
+        "Req_LocalIP = \"127.0.0.1\"",
+        "Req_RemoteIP != \"127.0.0.1\"",
+        "Req_Scheme = \"https\"",
+        "Req_ContentType = \"application/json\"",
+        "Res_Code = \"200\"",
+        "Res_Code != \"200\"",
+        "Res_Code = \"404\" or Res_Code = \"500\"",
+        "Res_Note = null",
+        "Req_Timestamp != null",
+        "Req_Timestamp >= date and time(\"2026-01-01T00:00:00\")",
+        "Req_Timestamp < date and time(\"2026-12-31T23:59:59\")",
+        "(ControllerName = \"Login\" and Res_Code = \"200\") or ControllerName = \"ControllerTrace\"",
+        "not(ControllerName = \"Login\") and Req_Method = \"POST\"",
+        "count(Req_ParamList) > 0",
+        "count(Req_ParamList) = 0",
+        "count(Req_ParamList) >= 2",
+        "some p in Req_ParamList satisfies p.tag = \"token\"",
+        "some p in Req_ParamList satisfies p.tag = \"FireEvent\"",
+        "every p in Req_ParamList satisfies p.value != null",
+        "some p in Req_ParamList satisfies p.tag = \"token\" and p.value != null",
+        "Req_ParamList[tag = \"token\"] != []",
+        "count(Req_ParamList[tag = \"token\"]) > 0",
+        "if P_IsAuthenticated then Res_Code = \"200\" else Res_Code != \"200\"",
+        "ControllerName = \"Login\" and (Res_Code = \"200\" or Res_Code = \"302\") and not(P_IsAuthenticated = null)",
+    };
+
+    private string SampleFeelText => string.Join("\n", SampleFeelExpressions);
+
+    private bool _sampleFeelVisible;
+    private string _sampleFeelStatus = string.Empty;
+
+    private void ShowSampleFeel()
+    {
+        _sampleFeelVisible = true;
+        _sampleFeelStatus = string.Empty;
+    }
+
+    private async Task CopySampleFeelAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", SampleFeelText);
+        }
+        catch (Exception ex)
+        {
+            _sampleFeelStatus = $"複製失敗：{ex.Message}";
+        }
+    }
+
+
+    private void InsertFeelText(string text)
+    {
+        if (string.IsNullOrEmpty(FeelExpression) || FeelExpression.EndsWith(" ") || FeelExpression.EndsWith("("))
+        {
+            FeelExpression += text;
+        }
+        else
+        {
+            FeelExpression += " " + text;
+        }
+
+        if (text is not ("(" or "\"\""))
+        {
+            FeelExpression += " ";
+        }
+    }
+
+    private void ClearFeelExpression() => FeelExpression = string.Empty;
+
+    // ---- 篩選條件欄位 ----
+    private string ControllerName = "";
+    private string ActionName = "";
+    private string RouteName = "";
+    private string P_Name = "";
+    private string Index1 = "";
+    private string Index2 = "";
+    private string Req_Path = "";
+    private string Req_Method = "";
+    private string Req_LocalIP = "";
+    private string Req_RemoteIP = "";
+    private string Res_Code = "";
+    private DateTime? ReqTimestampFrom;
+    private DateTime? ReqTimestampTo;
+    private int Page = 1;
+    private int PageSize = 50;
+    private bool GridPageable = true;
+
+    // ---- 自訂 AI 助理（取代壞掉的 Telerik Smart Box AI Assistant） ----
+    private TelerikGrid<NIBankECheckControllerTrace>? MainGridRef;
+    private string _aiPrompt = string.Empty;
+    private bool _aiBusy;
+    private string? _aiStatus;
+    private bool _aiIsError;
+    private readonly HashSet<string> _aiHiddenFields = new();
+
+    // AI 助理可用欄位：沿用 FEEL 運算式產生器既有的 FeelVariables 清單（避免重複定義一份），
+    // 標題則盡量對齊下面 TelerikGrid 實際顯示的欄位標題，沒有對應標題的就直接用欄位名稱本身。
+    private static readonly Dictionary<string, string> AiFieldTitles = new()
+    {
+        [nameof(NIBankECheckControllerTrace.ControllerTraceId)] = "Id",
+        [nameof(NIBankECheckControllerTrace.ControllerName)] = "Controller",
+        [nameof(NIBankECheckControllerTrace.ActionName)] = "Action",
+        [nameof(NIBankECheckControllerTrace.RouteName)] = "Route",
+        [nameof(NIBankECheckControllerTrace.P_Name)] = "使用者",
+        [nameof(NIBankECheckControllerTrace.P_IsAuthenticated)] = "已驗證",
+        [nameof(NIBankECheckControllerTrace.Index1)] = "Index1",
+        [nameof(NIBankECheckControllerTrace.Index2)] = "Index2",
+        [nameof(NIBankECheckControllerTrace.Req_Method)] = "Method",
+        [nameof(NIBankECheckControllerTrace.Req_LocalIP)] = "Local IP",
+        [nameof(NIBankECheckControllerTrace.Req_RemoteIP)] = "Remote IP",
+        [nameof(NIBankECheckControllerTrace.Res_Code)] = "Res_Code",
+        [nameof(NIBankECheckControllerTrace.Req_Timestamp)] = "請求時間",
+    };
+
+    private static List<AiGridColumn> AiColumns =>
+        FeelVariables.Select(f => new AiGridColumn(f, AiFieldTitles.TryGetValue(f, out var t) ? t : f)).ToList();
+
+    // ---- 智慧貼上（TelerikSmartPasteButton + 手動「擷取條件」按鈕，共用同一套擷取邏輯）----
+    // TelerikSmartPasteButton.OnRequestStart 給的 SmartPasteButtonRequestStartEventArgs.Content 屬性
+    // 經由反組譯確認「只有 setter、沒有 getter」，所以我們自己的程式碼實際上讀不到它；而且它預設似乎是直接讀取
+    // 瀏覽器的系統剪貼簿，不是這個文字框。因此這裡不依賴該元件的自動欄位偵測（FormFields／PasteAsync，兩者都
+    // 需要另一個 Telerik.AI.SmartComponents.Extensions 套件的 SmartPasteFormField／SmartPasteResponse 型別），
+    // 而是直接讀取下面這個文字框 (_pasteText) 自己的內容，呼叫 GridAIAssistantService 做擷取，再把結果套用到
+    // 既有的查詢條件欄位上 —— 跟上面「自訂 AI 助理」的做法一致。
+    private string _pasteText = string.Empty;
+    private bool _pasteBusy;
+    private string? _pasteStatus;
+    private bool _pasteIsError;
+
+    private Task OnSmartPasteRequestStartAsync(SmartPasteButtonRequestStartEventArgs args) =>
+        ExtractQueryConditionsAsync();
+
+    private async Task ExtractQueryConditionsAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_pasteText) || _pasteBusy)
+        {
+            return;
+        }
+
+        _pasteBusy = true;
+        _pasteStatus = null;
+        _pasteIsError = false;
+        StateHasChanged();
+
+        try
+        {
+            var result = await GridAI.ExtractQueryConditionsAsync(_pasteText);
+
+            if (!string.IsNullOrWhiteSpace(result.ControllerName)) ControllerName = result.ControllerName!;
+            if (!string.IsNullOrWhiteSpace(result.ActionName)) ActionName = result.ActionName!;
+            if (!string.IsNullOrWhiteSpace(result.RouteName)) RouteName = result.RouteName!;
+            if (!string.IsNullOrWhiteSpace(result.P_Name)) P_Name = result.P_Name!;
+            if (!string.IsNullOrWhiteSpace(result.Index1)) Index1 = result.Index1!;
+            if (!string.IsNullOrWhiteSpace(result.Index2)) Index2 = result.Index2!;
+            if (!string.IsNullOrWhiteSpace(result.Req_Path)) Req_Path = result.Req_Path!;
+            if (!string.IsNullOrWhiteSpace(result.Req_Method)) Req_Method = result.Req_Method!;
+            if (!string.IsNullOrWhiteSpace(result.Req_LocalIP)) Req_LocalIP = result.Req_LocalIP!;
+            if (!string.IsNullOrWhiteSpace(result.Req_RemoteIP)) Req_RemoteIP = result.Req_RemoteIP!;
+            if (!string.IsNullOrWhiteSpace(result.Res_Code)) Res_Code = result.Res_Code!;
+
+            if (!string.IsNullOrWhiteSpace(result.ReqTimestampFrom) &&
+                DateTime.TryParse(result.ReqTimestampFrom, out var dtFrom))
+            {
+                ReqTimestampFrom = dtFrom;
+            }
+            if (!string.IsNullOrWhiteSpace(result.ReqTimestampTo) &&
+                DateTime.TryParse(result.ReqTimestampTo, out var dtTo))
+            {
+                ReqTimestampTo = dtTo;
+            }
+
+            _pasteStatus = string.IsNullOrWhiteSpace(result.Message) ? "已擷取查詢條件。" : result.Message;
+            _pasteIsError = false;
+        }
+        catch (Exception ex)
+        {
+            _pasteStatus = $"擷取失敗：{ex.Message}";
+            _pasteIsError = true;
+        }
+        finally
+        {
+            _pasteBusy = false;
+            StateHasChanged();
+        }
+    }
+
+    // ---- 「儲存 Prompt」／「Prompt 歷史記錄」：功能跟上面的「儲存 FEEL」／「FEEL 歷史記錄」完全對應，
+    // 只是存的是 AI 助理的自然語言 prompt 而不是 FEEL 運算式，一樣整批 JSON 存在 NIAdminV1 的
+    // AspNetUserTokens（LoginProvider="NIAdminV1", Name=AiPromptHistorySettingName），歸在目前登入的
+    // 這個使用者名下，透過同一個 UserSettingService 讀寫。 ----
+    private const string AiPromptHistorySettingName = "ControllerTraceAiPromptHistory";
+    private const int AiPromptHistoryMaxCount = 100;
+
+    private bool _aiPromptSaving;
+    private string _aiPromptSaveStatus = "";
+    private bool _aiPromptSaveIsError;
+
+    private bool _aiPromptHistoryVisible;
+    private bool _aiPromptHistoryLoading;
+    private string _aiPromptHistoryStatus = "";
+    private List<AiPromptHistoryItem> _aiPromptHistory = new();
+
+    private async Task<(List<AiPromptHistoryItem> Items, string? Error)> LoadAiPromptHistoryAsync()
+    {
+        var (value, error) = await SettingService.GetUserSettingAsync(AiPromptHistorySettingName);
+        if (error is not null) return (new(), error);
+        if (string.IsNullOrWhiteSpace(value)) return (new(), null);
+
+        try
+        {
+            var items = Newtonsoft.Json.JsonConvert.DeserializeObject<List<AiPromptHistoryItem>>(value);
+            return (items ?? new(), null);
+        }
+        catch (Newtonsoft.Json.JsonException)
+        {
+            return (new(), "已儲存的 Prompt 歷史記錄格式不正確，無法讀取。");
+        }
+    }
+
+    private Task<(bool Success, string? Error)> PersistAiPromptHistoryAsync(List<AiPromptHistoryItem> items) =>
+        SettingService.SaveUserSettingAsync(AiPromptHistorySettingName, Newtonsoft.Json.JsonConvert.SerializeObject(items));
+
+    /// <summary>「儲存 Prompt」按鈕：把目前的 _aiPrompt 加進歷史記錄最前面（同一句 prompt 已存在時，移到
+    /// 最前面、更新儲存時間，而不是變成重複的兩筆），超過 AiPromptHistoryMaxCount 筆時捨棄最舊的。</summary>
+    private async Task SaveAiPromptAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_aiPrompt)) return;
+
+        _aiPromptSaving = true;
+        _aiPromptSaveStatus = "";
+        StateHasChanged();
+
+        try
+        {
+            var (items, loadError) = await LoadAiPromptHistoryAsync();
+            if (loadError is not null)
+            {
+                _aiPromptSaveStatus = loadError;
+                _aiPromptSaveIsError = true;
+                return;
+            }
+
+            items.RemoveAll(i => i.Prompt == _aiPrompt);
+            items.Insert(0, new AiPromptHistoryItem { Prompt = _aiPrompt, SavedAt = DateTimeOffset.Now });
+            if (items.Count > AiPromptHistoryMaxCount)
+            {
+                items.RemoveRange(AiPromptHistoryMaxCount, items.Count - AiPromptHistoryMaxCount);
+            }
+
+            var (success, saveError) = await PersistAiPromptHistoryAsync(items);
+            if (!success)
+            {
+                _aiPromptSaveStatus = saveError ?? "儲存失敗。";
+                _aiPromptSaveIsError = true;
+                return;
+            }
+
+            _aiPromptHistory = items;
+            _aiPromptSaveStatus = "已儲存。";
+            _aiPromptSaveIsError = false;
+        }
+        finally
+        {
+            _aiPromptSaving = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>「Prompt 歷史記錄」按鈕：開窗並重新從 NIAdminV1 讀一次最新的歷史記錄（可能是另一個分頁/
+    /// 裝置剛存的），而不是沿用 SaveAiPromptAsync 當下記下來的那份。</summary>
+    private async Task OpenAiPromptHistoryAsync()
+    {
+        _aiPromptHistoryVisible = true;
+        _aiPromptHistoryLoading = true;
+        _aiPromptHistoryStatus = "";
+        StateHasChanged();
+
+        try
+        {
+            var (items, error) = await LoadAiPromptHistoryAsync();
+            if (error is not null)
+            {
+                _aiPromptHistoryStatus = error;
+                return;
+            }
+            _aiPromptHistory = items;
+        }
+        finally
+        {
+            _aiPromptHistoryLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>「複製」：把選到的那一筆帶回主畫面的 _aiPrompt，並關閉歷史記錄視窗。</summary>
+    private void UseAiPromptHistoryItem(AiPromptHistoryItem item)
+    {
+        _aiPrompt = item.Prompt;
+        _aiPromptHistoryVisible = false;
+    }
+
+    /// <summary>「刪除」：從目前這份清單移除選到的那一筆，整批寫回 NIAdminV1。</summary>
+    private async Task DeleteAiPromptHistoryItemAsync(AiPromptHistoryItem item)
+    {
+        _aiPromptHistoryLoading = true;
+        _aiPromptHistoryStatus = "";
+        StateHasChanged();
+
+        try
+        {
+            var items = new List<AiPromptHistoryItem>(_aiPromptHistory);
+            items.Remove(item);
+
+            var (success, error) = await PersistAiPromptHistoryAsync(items);
+            if (!success)
+            {
+                _aiPromptHistoryStatus = error ?? "刪除失敗。";
+                return;
+            }
+
+            _aiPromptHistory = items;
+        }
+        finally
+        {
+            _aiPromptHistoryLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private class AiPromptHistoryItem
+    {
+        public string Prompt { get; set; } = "";
+        public DateTimeOffset SavedAt { get; set; }
+    }
+
+    private List<TagFilterRow> TagRows { get; set; } = new();
+    private List<string> AvailableTags { get; set; } = new();
+    private string AvailableTagsText => AvailableTags.Count > 0 ? string.Join(", ", AvailableTags) : string.Empty;
+    private bool IsLoadingTags;
+
+    private List<NIBankECheckControllerTrace> Rows { get; set; } = new();
+    private string StatusMessage { get; set; } = "輸入查詢條件並點選查詢（全部留空以查詢所有紀錄，請留意資料量）。";
+    private bool IsError;
+    private bool IsSearching;
+
+    private FullValueViewer? fullValueViewer;
+
+    // ---- 「明細」按鈕：ControllerName 為 InGoing/OutGoing 時查 NIBankECheck 自己的 SignedDataMsgDB ----
+    private bool _detailVisible;
+    private bool _detailLoading;
+    private bool _detailIsError;
+    private string _detailStatus = "";
+    private string _detailControllerLabel = "";
+    private SignedDataMsgDB? _detailResult;
+
+    private static bool IsDetailQueryable(NIBankECheckControllerTrace row) =>
+        row.ControllerName == "InGoing" || row.ControllerName == "OutGoing";
+
+    private static string TruncateForDisplay(string? value) =>
+        string.IsNullOrEmpty(value) ? "" : (value.Length > 200 ? value[..200] + "…" : value);
+
+    /// <summary>明細按鈕的 handler：依這一列 Req_ParamList 的 X_seqNo/X_sourceID 標籤，與 Req_Timestamp
+    /// 當天（00:00:00～23:59:59.9999999）的範圍，呼叫 NIBankECheck 自己（不是 NIECheck）的
+    /// SignedDataMsgDBsInController／SignedDataMsgDBsOutController.QuerySignedDataMsgDB（依 ControllerName
+    /// 選對應的一支），只顯示回傳清單的第一筆。</summary>
+    private async Task ShowDetailAsync(NIBankECheckControllerTrace row)
+    {
+        _detailControllerLabel = row.ControllerName ?? "";
+        _detailResult = null;
+        _detailStatus = "";
+        _detailIsError = false;
+        _detailLoading = true;
+        _detailVisible = true;
+        StateHasChanged();
+
+        try
+        {
+            if (row.Req_Timestamp is null)
+            {
+                _detailStatus = "此紀錄沒有 Req_Timestamp，無法決定查詢的日期範圍。";
+                _detailIsError = true;
+                return;
+            }
+
+            string? seqNo = row.Req_ParamList.FirstOrDefault(p => p.tag == "X_seqNo")?.value;
+            string? sourceID = row.Req_ParamList.FirstOrDefault(p => p.tag == "X_sourceID")?.value;
+            var day = row.Req_Timestamp.Value.Date;
+
+            var query = new SignedDataMsgDBQuery
+            {
+                seqNo = seqNo,
+                sourceID = sourceID,
+                RequestDateTimeBegin = day,
+                RequestDateTimeEnd = day.AddDays(1).AddTicks(-1),
+            };
+
+            var (result, rawBody, error) = row.ControllerName == "InGoing"
+                ? await QueryService.QuerySignedDataMsgDBInAsync(query)
+                : await QueryService.QuerySignedDataMsgDBOutAsync(query);
+
+            if (error is not null)
+            {
+                _detailStatus = error;
+                _detailIsError = true;
+                return;
+            }
+
+            _detailResult = result?.FirstOrDefault();
+            if (_detailResult is null)
+            {
+                _detailStatus = "查無符合的 SignedDataMsgDB 紀錄。";
+                _detailIsError = true;
+            }
+        }
+        finally
+        {
+            _detailLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    // ---- 「儲存 FEEL」／「FEEL 歷史記錄」：把目前的 FeelExpression 存成一筆歷史紀錄，整個清單以 JSON
+    // 陣列存在 NIAdminV1 的 AspNetUserTokens（LoginProvider="NIAdminV1", Name=FeelHistorySettingName），
+    // 歸在目前登入的這個使用者名下 - 透過 UserSettingService 讀寫，一次整批讀出/寫回，不是逐筆各自一列。 ----
+    private const string FeelHistorySettingName = "ControllerTraceFeelHistory";
+    private const int FeelHistoryMaxCount = 100;
+
+    private bool _feelSaving;
+    private string _feelSaveStatus = "";
+    private bool _feelSaveIsError;
+
+    private bool _feelHistoryVisible;
+    private bool _feelHistoryLoading;
+    private string _feelHistoryStatus = "";
+    private List<FeelHistoryItem> _feelHistory = new();
+
+    private async Task<(List<FeelHistoryItem> Items, string? Error)> LoadFeelHistoryAsync()
+    {
+        var (value, error) = await SettingService.GetUserSettingAsync(FeelHistorySettingName);
+        if (error is not null) return (new(), error);
+        if (string.IsNullOrWhiteSpace(value)) return (new(), null);
+
+        try
+        {
+            var items = Newtonsoft.Json.JsonConvert.DeserializeObject<List<FeelHistoryItem>>(value);
+            return (items ?? new(), null);
+        }
+        catch (Newtonsoft.Json.JsonException)
+        {
+            return (new(), "已儲存的 FEEL 歷史記錄格式不正確，無法讀取。");
+        }
+    }
+
+    private Task<(bool Success, string? Error)> PersistFeelHistoryAsync(List<FeelHistoryItem> items) =>
+        SettingService.SaveUserSettingAsync(FeelHistorySettingName, Newtonsoft.Json.JsonConvert.SerializeObject(items));
+
+    /// <summary>「儲存 FEEL」按鈕：把目前的 FeelExpression 加進歷史記錄最前面（同一個運算式已存在時，移到
+    /// 最前面、更新儲存時間，而不是變成重複的兩筆），超過 FeelHistoryMaxCount 筆時捨棄最舊的。</summary>
+    private async Task SaveFeelExpressionAsync()
+    {
+        if (string.IsNullOrWhiteSpace(FeelExpression)) return;
+
+        _feelSaving = true;
+        _feelSaveStatus = "";
+        StateHasChanged();
+
+        try
+        {
+            var (items, loadError) = await LoadFeelHistoryAsync();
+            if (loadError is not null)
+            {
+                _feelSaveStatus = loadError;
+                _feelSaveIsError = true;
+                return;
+            }
+
+            items.RemoveAll(i => i.Expression == FeelExpression);
+            items.Insert(0, new FeelHistoryItem { Expression = FeelExpression, SavedAt = DateTimeOffset.Now });
+            if (items.Count > FeelHistoryMaxCount)
+            {
+                items.RemoveRange(FeelHistoryMaxCount, items.Count - FeelHistoryMaxCount);
+            }
+
+            var (success, saveError) = await PersistFeelHistoryAsync(items);
+            if (!success)
+            {
+                _feelSaveStatus = saveError ?? "儲存失敗。";
+                _feelSaveIsError = true;
+                return;
+            }
+
+            _feelHistory = items;
+            _feelSaveStatus = "已儲存。";
+            _feelSaveIsError = false;
+        }
+        finally
+        {
+            _feelSaving = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>「FEEL 歷史記錄」按鈕：開窗並重新從 NIAdminV1 讀一次最新的歷史記錄（可能是另一個分頁/
+    /// 裝置剛存的），而不是沿用 SaveFeelExpressionAsync 當下記下來的那份。</summary>
+    private async Task OpenFeelHistoryAsync()
+    {
+        _feelHistoryVisible = true;
+        _feelHistoryLoading = true;
+        _feelHistoryStatus = "";
+        StateHasChanged();
+
+        try
+        {
+            var (items, error) = await LoadFeelHistoryAsync();
+            if (error is not null)
+            {
+                _feelHistoryStatus = error;
+                return;
+            }
+            _feelHistory = items;
+        }
+        finally
+        {
+            _feelHistoryLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>「複製」：把選到的那一筆帶回主畫面的 FeelExpression，並關閉歷史記錄視窗。</summary>
+    private void UseFeelHistoryItem(FeelHistoryItem item)
+    {
+        FeelExpression = item.Expression;
+        _feelHistoryVisible = false;
+    }
+
+    /// <summary>「刪除」：從目前這份清單移除選到的那一筆，整批寫回 NIAdminV1。</summary>
+    private async Task DeleteFeelHistoryItemAsync(FeelHistoryItem item)
+    {
+        _feelHistoryLoading = true;
+        _feelHistoryStatus = "";
+        StateHasChanged();
+
+        try
+        {
+            var items = new List<FeelHistoryItem>(_feelHistory);
+            items.Remove(item);
+
+            var (success, error) = await PersistFeelHistoryAsync(items);
+            if (!success)
+            {
+                _feelHistoryStatus = error ?? "刪除失敗。";
+                return;
+            }
+
+            _feelHistory = items;
+        }
+        finally
+        {
+            _feelHistoryLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private class FeelHistoryItem
+    {
+        public string Expression { get; set; } = "";
+        public DateTimeOffset SavedAt { get; set; }
+    }
+
+    private void ShowFullValue(OtherField field) => fullValueViewer?.Show(field.Name, field.Value);
+
+    private static List<OtherField> GetOtherFields(NIBankECheckControllerTrace row)
+    {
+        var fields = new List<OtherField>();
+        void Add(string name, string? value)
+        {
+            if (!string.IsNullOrEmpty(value)) fields.Add(new OtherField(name, value));
+        }
+        Add(nameof(NIBankECheckControllerTrace.Req_Path), row.Req_Path);
+        Add(nameof(NIBankECheckControllerTrace.Req_Query), row.Req_Query);
+        Add(nameof(NIBankECheckControllerTrace.Req_Protocal), row.Req_Protocal);
+        Add(nameof(NIBankECheckControllerTrace.Req_ContentType), row.Req_ContentType);
+        Add(nameof(NIBankECheckControllerTrace.Res_Note), row.Res_Note);
+        return fields;
+    }
+
+    /// <summary>GroupHeaderTemplate 的共用內容：Telerik Grid 分組後，預設的群組標題列只顯示「欄位: 值」，
+    /// 不含該組筆數 - 這裡統一補上「（共 N 筆）」。context 是 Telerik 的分組彙總物件（型別依版本而定，用
+    /// dynamic 存取 Value/Count 兩個固定會有的成員，避免多一個 using 和型別名稱寫錯的風險）。</summary>
+    private static string GroupHeaderText(string title, dynamic context)
+    {
+        object? value = context.Value;
+        // Read as object, not int: Telerik only populates Count for a field that has a GridAggregate of
+        // type Count defined on the grid (see <GridAggregates> above) - without one, Count comes back null,
+        // and an `int count = context.Count;` dynamic conversion throws RuntimeBinderException on that null
+        // and takes the whole SignalR circuit down with it. Degrade to "?" instead of crashing if that ever
+        // happens again (e.g. a future column added without aggregate coverage).
+        object? countObj = context.Count;
+        string countText = countObj?.ToString() ?? "?";
+        string displayValue = value switch
+        {
+            null => "(空白)",
+            DateTime dt => dt.ToString("yyyy-MM-dd HH:mm:ss"),
+            _ => value.ToString() ?? "",
+        };
+        return $"{title}: {displayValue} （共 {countText} 筆）";
+    }
+
+    private void AddTagRow() => TagRows.Add(new TagFilterRow());
+    private void RemoveTagRow(int index)
+    {
+        if (index >= 0 && index < TagRows.Count) TagRows.RemoveAt(index);
+    }
+
+    private ControllerTraceQueryFilter BuildScalarFilter() => new()
+    {
+        ControllerName = string.IsNullOrWhiteSpace(ControllerName) ? null : ControllerName.Trim(),
+        ActionName = string.IsNullOrWhiteSpace(ActionName) ? null : ActionName.Trim(),
+        RouteName = string.IsNullOrWhiteSpace(RouteName) ? null : RouteName.Trim(),
+        P_Name = string.IsNullOrWhiteSpace(P_Name) ? null : P_Name.Trim(),
+        Index1 = string.IsNullOrWhiteSpace(Index1) ? null : Index1.Trim(),
+        Index2 = string.IsNullOrWhiteSpace(Index2) ? null : Index2.Trim(),
+        Req_Path = string.IsNullOrWhiteSpace(Req_Path) ? null : Req_Path.Trim(),
+        Req_Method = string.IsNullOrWhiteSpace(Req_Method) ? null : Req_Method.Trim(),
+        Req_LocalIP = string.IsNullOrWhiteSpace(Req_LocalIP) ? null : Req_LocalIP.Trim(),
+        Req_RemoteIP = string.IsNullOrWhiteSpace(Req_RemoteIP) ? null : Req_RemoteIP.Trim(),
+        Res_Code = string.IsNullOrWhiteSpace(Res_Code) ? null : Res_Code.Trim(),
+        ReqTimestampFrom = ReqTimestampFrom,
+        ReqTimestampTo = ReqTimestampTo,
+        Page = Page,
+        PageSize = PageSize,
+    };
+
+    /// <summary>重新整理「標籤條件」下拉建議清單：用目前的純量篩選條件（不含標籤列本身）呼叫 QueryTags，
+    /// 取得符合條件的紀錄中實際出現過的 tag 聯集。</summary>
+    private async Task RefreshTagsAsync()
+    {
+        IsLoadingTags = true;
+        StateHasChanged();
+
+        var (tags, _, error) = await QueryService.QueryControllerTraceTagsAsync(BuildScalarFilter());
+        if (error is null)
+        {
+            AvailableTags = tags ?? new();
+        }
+        else
+        {
+            IsError = true;
+            StatusMessage = $"標籤清單重新整理失敗：{error}";
+        }
+
+        IsLoadingTags = false;
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        // await RefreshTagsAsync();
+    }
+
+    private void ClearFilters()
+    {
+        ControllerName = "";
+        ActionName = "";
+        RouteName = "";
+        P_Name = "";
+        Index1 = "";
+        Index2 = "";
+        Req_Path = "";
+        Req_Method = "";
+        Req_LocalIP = "";
+        Req_RemoteIP = "";
+        Res_Code = "";
+        ReqTimestampFrom = null;
+        ReqTimestampTo = null;
+        Page = 1;
+        PageSize = 50;
+        TagRows.Clear();
+        FeelExpression = "";
+    }
+
+    private async Task SearchAsync()
+    {
+        IsSearching = true;
+        IsError = false;
+        StatusMessage = "查詢中...";
+        Rows = new();
+        StateHasChanged();
+
+        var scalar = BuildScalarFilter();
+        var filter = new ControllerTraceQueryFilterEx
+        {
+            ControllerName = scalar.ControllerName,
+            ActionName = scalar.ActionName,
+            RouteName = scalar.RouteName,
+            P_Name = scalar.P_Name,
+            Index1 = scalar.Index1,
+            Index2 = scalar.Index2,
+            Req_Path = scalar.Req_Path,
+            Req_Method = scalar.Req_Method,
+            Req_LocalIP = scalar.Req_LocalIP,
+            Req_RemoteIP = scalar.Req_RemoteIP,
+            Res_Code = scalar.Res_Code,
+            ReqTimestampFrom = scalar.ReqTimestampFrom,
+            ReqTimestampTo = scalar.ReqTimestampTo,
+            Page = scalar.Page,
+            PageSize = scalar.PageSize,
+            Req_ParamList = TagRows
+                .Where(r => !string.IsNullOrWhiteSpace(r.Tag) && !string.IsNullOrWhiteSpace(r.Value))
+                .Select(r => new NIBankECheckURLParam { tag = r.Tag, value = r.Value })
+                .ToList(),
+        };
+
+        var (result, _, error) = await QueryService.QueryControllerTraceThenFeelAsync(filter, FeelExpression.Trim());
+
+        if (error is not null)
+        {
+            IsError = true;
+            StatusMessage = error;
+        }
+        else
+        {
+            Rows = result ?? new();
+            IsError = false;
+            StatusMessage = $"共 {Rows.Count} 筆（點選一列可展開 Req_ParamList 與其餘欄位）。";
+        }
+
+        IsSearching = false;
+    }
+
+    // 自訂 AI 助理（取代壞掉的 Telerik Smart Box AI Assistant）- 這是 Blazor Server，所以不需要
+    // Telerik 範例那種對外 HTTP 端點；實際的 IChatClient 呼叫委派給 GridAIAssistantService，
+    // 後端可選（OpenAI / 本地 Ollama，見 appsettings.json 的 "GridAI" 區段），
+    // 跟 FaceRecognition 的 form-llm-explorer 工具讓你挑選供應商的方式一樣。
+    private async Task OnAiPromptKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !_aiBusy && !string.IsNullOrWhiteSpace(_aiPrompt))
+        {
+            await AskAiAsync();
+        }
+    }
+
+    private async Task AskAiAsync()
+    {
+        if (_aiBusy || string.IsNullOrWhiteSpace(_aiPrompt) || MainGridRef is null)
+        {
+            return;
+        }
+
+        _aiBusy = true;
+        _aiIsError = false;
+        _aiStatus = "AI 處理中...";
+        StateHasChanged();
+
+        try
+        {
+            var command = await GridAI.InterpretPromptAsync(_aiPrompt, AiColumns);
+            await ApplyAiCommandAsync(command);
+        }
+        catch (Exception ex)
+        {
+            _aiIsError = true;
+            _aiStatus = $"AI 助理發生錯誤：{ex.Message}";
+        }
+        finally
+        {
+            _aiBusy = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ApplyAiCommandAsync(AiGridCommand command)
+    {
+        if (MainGridRef is null)
+        {
+            return;
+        }
+
+        var state = MainGridRef.GetState();
+
+        if (command.Clear == true)
+        {
+            state.FilterDescriptors.Clear();
+            state.SortDescriptors.Clear();
+            state.GroupDescriptors.Clear();
+            _aiHiddenFields.Clear();
+        }
+        else
+        {
+            if (!string.IsNullOrWhiteSpace(command.FilterField) && !string.IsNullOrWhiteSpace(command.FilterValue))
+            {
+                var propInfo = typeof(NIBankECheckControllerTrace).GetProperty(command.FilterField);
+                if (propInfo is not null)
+                {
+                    var targetType = Nullable.GetUnderlyingType(propInfo.PropertyType) ?? propInfo.PropertyType;
+                    object filterValue = command.FilterValue;
+                    if (targetType != typeof(string))
+                    {
+                        try
+                        {
+                            filterValue = Convert.ChangeType(command.FilterValue, targetType, System.Globalization.CultureInfo.InvariantCulture);
+                        }
+                        catch
+                        {
+                            // 轉型失敗就保留原始字串 - Telerik 頂多篩不出資料，不會丟例外。
+                        }
+                    }
+
+                    var fdc = new FilterDescriptorCollection();
+                    fdc.Add(new FilterDescriptor
+                    {
+                        Member = command.FilterField,
+                        MemberType = targetType,
+                        Operator = MapFilterOperator(command.FilterOperator),
+                        Value = filterValue,
+                    });
+
+                    state.FilterDescriptors.Clear();
+                    state.FilterDescriptors.Add(new CompositeFilterDescriptor { FilterDescriptors = fdc });
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(command.SortField))
+            {
+                state.SortDescriptors.Clear();
+                state.SortDescriptors.Add(new SortDescriptor
+                {
+                    Member = command.SortField,
+                    SortDirection = command.SortDescending == true ? Telerik.DataSource.ListSortDirection.Descending : Telerik.DataSource.ListSortDirection.Ascending,
+                });
+            }
+
+            if (!string.IsNullOrWhiteSpace(command.GroupField))
+            {
+                state.GroupDescriptors.Clear();
+                state.GroupDescriptors.Add(new GroupDescriptor { Member = command.GroupField });
+            }
+
+            if (command.HideFields is { Count: > 0 })
+            {
+                foreach (var f in command.HideFields)
+                {
+                    _aiHiddenFields.Add(f);
+                }
+            }
+
+            if (command.ShowFields is { Count: > 0 })
+            {
+                foreach (var f in command.ShowFields)
+                {
+                    _aiHiddenFields.Remove(f);
+                }
+            }
+        }
+
+        await MainGridRef.SetStateAsync(state);
+
+        if (command.ExportExcel == true)
+        {
+            await ExportExcelAsync();
+        }
+
+        _aiStatus = string.IsNullOrWhiteSpace(command.Message) ? "AI 已套用。" : command.Message;
+        _aiIsError = false;
+    }
+
+    /// <summary>「匯出 Excel」按鈕，以及 AI 指令 exportExcel=true 時共用 - Telerik Grid 內建的匯出功能
+    /// （GridExport/GridExcelExport，見上面 TelerikGrid 標記），不是「Smart」系列元件，走瀏覽器端下載，
+    /// 不需要伺服器寫檔。AllPages="true" 代表匯出目前篩選/排序後的「全部」資料，不只畫面上那一頁。</summary>
+    private async Task ExportExcelAsync()
+    {
+        if (MainGridRef is null)
+        {
+            return;
+        }
+
+        await MainGridRef.SaveAsExcelFileAsync();
+    }
+
+    /// <summary>OnBeforeExport（GridExcelExport 子標籤）- 在既有欄位之外，額外加入「明細模板」裡才看得到的
+    /// 欄位：Req_ParamList（攤平成 Req_ParamListFlat 字串）以及其餘欄位 Req_Path/Req_Query/Req_Protocal/
+    /// Req_ContentType/Res_Note。args.Columns 已經是目前畫面上的可見欄位，這裡用 Add 補上匯出專用欄位；
+    /// args.Data 已經是套用篩選/排序後的資料（Telerik 文件確認），不需要自己重新查詢。</summary>
+    private void OnBeforeExcelExportHandler(GridBeforeExcelExportEventArgs args)
+    {
+        args.Columns.Add(new GridExcelExportColumn
+        {
+            Field = nameof(NIBankECheckControllerTrace.Req_ParamListFlat),
+            Title = "Req_ParamList"
+        });
+        args.Columns.Add(new GridExcelExportColumn
+        {
+            Field = nameof(NIBankECheckControllerTrace.Req_Path),
+            Title = "Req_Path"
+        });
+        args.Columns.Add(new GridExcelExportColumn
+        {
+            Field = nameof(NIBankECheckControllerTrace.Req_Query),
+            Title = "Req_Query"
+        });
+        args.Columns.Add(new GridExcelExportColumn
+        {
+            Field = nameof(NIBankECheckControllerTrace.Req_Protocal),
+            Title = "Req_Protocal"
+        });
+        args.Columns.Add(new GridExcelExportColumn
+        {
+            Field = nameof(NIBankECheckControllerTrace.Req_ContentType),
+            Title = "Req_ContentType"
+        });
+        args.Columns.Add(new GridExcelExportColumn
+        {
+            Field = nameof(NIBankECheckControllerTrace.Res_Note),
+            Title = "Res_Note"
+        });
+    }
+
+    /// <summary>OnAfterExport（GridExcelExport 子標籤）- 匯出完成後觸發，這裡只用來在畫面上顯示完成訊息
+    /// （檔案大小），讓使用者知道瀏覽器下載已經結束；實際存檔是 Telerik Grid 內建走瀏覽器端下載，這裡不用
+    /// 也不需要自己處理 args.Stream（例如另存伺服器端或上傳），純粹狀態回報。</summary>
+    private void OnAfterExcelExportHandler(GridAfterExcelExportEventArgs args)
+    {
+        StatusMessage = $"Excel 匯出完成（{args.Stream.Length:N0} bytes）。";
+        IsError = false;
+        StateHasChanged();
+    }
+
+    private static FilterOperator MapFilterOperator(string? op) => op?.ToLowerInvariant() switch
+    {
+        "neq" => FilterOperator.IsNotEqualTo,
+        "contains" => FilterOperator.Contains,
+        "startswith" => FilterOperator.StartsWith,
+        "endswith" => FilterOperator.EndsWith,
+        "gt" => FilterOperator.IsGreaterThan,
+        "gte" => FilterOperator.IsGreaterThanOrEqualTo,
+        "lt" => FilterOperator.IsLessThan,
+        "lte" => FilterOperator.IsLessThanOrEqualTo,
+        _ => FilterOperator.IsEqualTo,
+    };
+}

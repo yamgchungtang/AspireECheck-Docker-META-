@@ -1,0 +1,132 @@
+﻿@page "/observablelist-extended"
+@using System.Collections.ObjectModel;
+@using System.Collections.Specialized;
+@using System.ComponentModel;
+@using BlazorAdminV3.Common
+@inject NavigationManager Navigation
+
+@inject HttpClient Http
+
+<h3>Extended ObservableList Example</h3>
+
+<!-- Search Box -->
+<input type="text" @bind="SearchText" @bind:event="oninput" placeholder="Search..." />
+
+<!-- Filter Dropdown -->
+<select @bind="FilterCriteria">
+    <option value="All">All</option>
+    <option value="A">Names starting with A</option>
+    <option value="B">Names starting with B</option>
+</select>
+
+<button @onclick="FetchPeopleFromApi">Fetch People</button>
+<button @onclick="AddPerson">Add Person</button>
+<button @onclick="AddMenu">Add Menu</button>
+<ul>
+    @foreach (var person in FilteredPeople)
+    {
+        <li>
+            <input type="text" @bind="person.Name" />
+            <button @onclick="() => RemovePerson(person)">Remove</button>
+        </li>
+    }
+</ul>
+
+<ul>
+    @foreach (var item in PanelBarItems)
+    {
+        <li>
+            <input type="text" @bind="item.Text" />
+            <button @onclick="() => RemovePanelBarItem(item)">Remove</button>
+        </li>
+    }
+</ul>
+
+@code {
+
+    [CascadingParameter(Name = "CascadePanelBarItems")] public List<PanelBarItemModel> PanelBarItems { get; set; }
+    [CascadingParameter(Name = "CascadeMenuItems")] public List<MenuItem>? MenuItems { get; /* private */ set; }
+    public class Person : INotifyPropertyChanged
+    {
+        private string name;
+        public string Name
+        {
+            get => name;
+            set
+            {
+                name = value;
+                OnPropertyChanged(nameof(Name));
+            }
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        protected void OnPropertyChanged(string propertyName)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+    }
+
+    private ObservableList<Person> People;
+
+    private string SearchText = "";
+    private string FilterCriteria = "All";
+
+    protected override void OnInitialized()
+    {
+        People = new ObservableList<Person>(StateHasChanged); // Inject StateHasChanged
+    }
+
+    void AddPerson()
+    {
+        People.Add(new Person { Name = $"Person {People.Count + 1}" });
+    }
+
+    void RemovePerson(Person person)
+    {
+        People.Remove(person);
+    }
+
+
+    void RemovePanelBarItem(PanelBarItemModel item)
+    {
+        PanelBarItems.Remove(item);
+    }
+
+    // Fetch people from API
+    async Task FetchPeopleFromApi()
+    {
+        var apiData = await Http.GetFromJsonAsync<List<ApiPerson>>("https://jsonplaceholder.typicode.com/users");
+        People.Clear();
+        foreach (var apiPerson in apiData)
+        {
+            People.Add(new Person { Name = apiPerson.Name });
+        }
+    }
+
+    // Filtered List (Live Search + Filtering)
+    private IEnumerable<Person> FilteredPeople => People
+        .Where(p => string.IsNullOrWhiteSpace(SearchText) || p.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
+        .Where(p => FilterCriteria == "All" || p.Name.StartsWith(FilterCriteria, StringComparison.OrdinalIgnoreCase));
+
+    public class ApiPerson
+    {
+        public string Name { get; set; }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // isConnected = true;
+            // await LoadStateAsync();
+            StateHasChanged();
+        }
+    }
+
+    void AddMenu()
+    {
+        MenuItems.Add(new MenuItem { Text = $"Item {MenuItems.Count + 1}" });
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: false);
+        // StateHasChanged();   no effect
+    }
+}

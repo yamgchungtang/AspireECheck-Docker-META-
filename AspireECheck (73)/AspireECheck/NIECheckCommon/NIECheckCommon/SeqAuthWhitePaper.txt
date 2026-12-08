@@ -1,0 +1,388 @@
+﻿數位循序簽署簽章子系統(微服務)
+
+
+循序簽署 (Sequential Signing)
+
+什麼是循序簽署 (Sequential Signing)？
+循序簽署是一種工作流機制，要求多個簽署人按照特定的先後順序依序對同一份文件或交易進行簽名。在這種模式下，
+只有當前一位簽署人完成簽署後，系統才會通知下一位簽署人，流程如同接力賽一般。
+
+
+為什麼在開發「循序簽署」或「銀行系統」時非常重要？
+在複雜的業務邏輯中，狀態機扮演著「交通警察」的角色，防止非法操作：
+防止越權： 如果文件狀態是「待 A 簽署」，狀態機會攔截 B 的簽署請求，因為目前的狀態不允許 B 的事件。
+資料一致性： 確保系統不會出現模糊地帶（例如：同時處於「已核准」又處於「處理中」）。
+可追蹤性： 每一次轉換都是明確的記錄，方便日後稽核。
+
+
+核心運作邏輯在數位簽署（如電子公文、銀行交易授權或合約審核）中，循序簽署通常遵循以下流程：
+發起階段： 發起人上傳文件並指定簽署人列表（例如：A->B->C）。
+觸發第一棒： 系統發送通知給簽署人 A。此時 B 與 C 無法進行簽署，甚至可能無法查看文件。
+依序推進： 當 A 完成簽署，系統自動生成帶有 A 簽章的新版本，並通知 B。
+最終完成： 直到最後一位簽署人（C）完成後，文件才正式生效，並由系統分發給所有參與者。
+
+
+循序簽署 vs. 平行簽署特性:
+           循序簽署 (Sequential)               平行簽署 (Parallel)
+順序性     嚴格遵守 A -> B -> C                無順序要求，各簽署人可同時進行
+適用場景   階層式審核（如：部屬->主管）        合夥契約、多方共識（不分職位高低）
+效率       較慢，受限於單一點的延遲            較快，所有人可同步處理
+依賴性     後者通常需要參考前者的意見或授權    各簽署人獨立決策
+
+
+技術實現細節 (以 Web 開發為例) 開發相關系統（例如使用 Blazor 或 .NET 架構），
+循序簽署在後端通常涉及以下組件：
+狀態機 (State Machine)： 資料庫需要記錄當前步驟（CurrentStep）。
+通知機制： SignalR，在 A 完成後即時派送任務給 B。
+雜湊鏈 (Hash Chain)：為了確保安全性，後一位簽署人的簽章對象通常包含前一位簽署後的雜湊值 (Hash)。這能確保文件內容與簽署順序在事後無法被篡改。
+            Document + Signature_A->Hash_{A}
+            Hash_{A} + Signature_B-> Hash_{B}
+
+實際應用案例
+銀行電子支票： 電子支票簽發，例如基層經辦發起簽發，需經由副理覆核加簽，最後由經理核准加簽。
+
+銀行金融授權： 在企業網銀中，基層經辦發起轉帳，需經由副理覆核，最後由經理核准。
+
+軟體異地備援： 某些系統變更需要先由開發人員簽名，再由 QA 驗收，最後由運維主管執行生產環境部署。
+
+供應鏈合約： 採購方先行確認規格簽名，供應商隨後確認交期簽名。
+
+優點與挑戰
+優點： 權責分明，符合傳統組織的層級審核邏輯；能確保後位簽署人是在知悉前位簽署結果的情況下做出決定。
+挑戰： 若其中一人休假或疏漏，整個流程會停滯（需設計「代簽」或「逾時跳轉」機制）。
+
+
+狀態機 (State Machine) 深度解析
+在軟體工程中，狀態機（特別是有限狀態機，Finite State Machine, FSM）是一種行為模型。它由一組定義好的狀態、狀態之間的轉換以及觸發轉換的事件組成。
+
+簡單來說，它能確保系統在任何時間點都處於一個確定的狀態，並且只能透過合法的路徑切換到下一個狀態。
+
+狀態機的核心四要素
+狀態 (State)： 系統目前所處的情況（例如：待審核、已核准、已拒絕）。
+事件 (Event/Trigger)： 觸發狀態改變的動作（例如：點擊「簽署」按鈕、收到 API 回調）。
+轉換 (Transition)： 從一個狀態變更為另一個狀態的路徑。
+動作 (Action)： 在狀態轉換發生時執行的程式邏輯（例如：發送通知郵件、更新資料庫）。
+
+
+本系統提供基於 XML 的有限狀態機(FSM) 定義系統，所有 FSM 都儲存在資料庫中。這是因為需要允許每個支票帳戶擁有自己的 FSM。
+本系統使用了基於角色和聲明的授權系統Identity(.Net 10)。
+FSM的狀態 (State) 都會被定對應於授權系統角色。
+每個有限狀態機都有一組屬性，我們稱為有限狀態機的情境(Context)。
+情境聲明(Context Claim)值是一個二元 FEEL 語句。
+用戶資料可類似: 
+UserName: Agent001  
+Companycode: 寶貝銀行 
+Role: 經辦   
+Claim:  CheckInfoDB :amt>0, amt<10000,drwrAcctNo=123456789,payingBkCod=0101234567
+
+情境聲明和角色確定哪個使用者可以觸發狀態並更改情境。
+
+每個有限狀態機都有對應一決策比如
+ ActionURL common/agent
+ ActionAcceptRoles Agent
+ Format ECheck
+ Params CheckInfoDB
+ FEELExp  if checkstatus =1 then "0A0A0001" else "0A0A0000"。
+
+ 決策儲存在資料庫中。ActionURL是索引鍵。ActionAcceptRoles 決定誰可以向此狀態發送觸發器(如果他的情境聲明為真。)
+ FEELExp 的結果參考 FSM 的 xml 來決定轉換。CheckInfoDB 是一個情境的名稱。
+
+當銀行系統需要管理成千上萬（甚至百萬級）的支票帳戶狀態機時，架構設計的關鍵在於「擴展性」與「持久化」。
+基於資料庫的持久化狀態機 (Database-Backed FSM) 對於銀行業而言，這是最穩健的做法。狀態機的「當前狀態」直接儲存於資料庫的帳戶表或狀態表中。
+
+實作方式：
+
+TaskFlow 是一個工作流程管理實體類別，負責追蹤電子支票從建立到完成的整個審核生命週期。它結合了資料庫持久化、工作流程狀態管理和決策引擎整合。
+TaskFlow
+├── 📌 識別資訊
+│   ├── Id              - 資料庫主鍵
+│   ├── ObjectName      - 業務物件名稱（例如：VNBank）
+│   └── TaskFlowName    - 流程名稱
+│
+├── 🔄 流程狀態
+│   ├── StartNode       - 起始節點（例如：Agent）
+│   ├── CurrentNode     - 當前節點（隨流程推進更新）
+│   ├── IsCompleted     - 是否完成
+│   └── IsLocked        - 是否鎖定（防止並發修改）
+│
+├── ⏰ 時間追蹤
+│   ├── CreateDateTime  - 建立時間
+│   ├── NotifyDateTime  - 通知時間
+│   ├── CheckOutDateTime - 取出時間
+│   └── CheckInDateTime - 歸還時間
+│
+├── 📦 JSON 序列化欄位（nvarchar(max)）
+│   ├── DispatchesJson    → listDispatches    (List<Dispatch>)
+│   ├── SignaturesJson    → listSignatures    (List<string>)
+│   ├── TaskRecordJson    → listTaskRecords   (List<TaskRecord>)
+│   └── CheckInfoDBJson   → checkInfoDB       (JsonElement?)
+│
+└── 🔐 簽章
+    ├── Base64          - 原始資料的 Base64
+    └── pkcs7Base64     - PKCS7 數位簽章
+
+
+TaskFlow 相關Webapi端點:
+1. CreateNewTaskFlowContext - 啟動新的簽署流程，每個都有標識符TaskFlowName。
+2. ProcesNotify 向有權修改任務流程情境的使用者發送 SignalR 通知訊息。
+3. CheckOut 有權修改任務流程情境的使用者取得 TaskFlow 的副本並阻止他人取得。
+4. CheckIn 有權修改任務流程情境的使用者，更新已取得的副本流程狀態(CurrentNode Update)，並將其發送回資料庫以更新資料庫，然後解鎖，ProcesNotify CurrentNode。
+5. Read 使用者取得 TaskFlow 的副本。
+6. Delete 從資料庫中刪除任務流。
+
+
+SignalR 連接命名和分組: SignalR 分組是基於使用者的 Companycode 屬性。SignalR 連接命名是基於使用者的 UserName 屬性。
+
+
+SignalR Hub:支援以下訊息
+Task ReceiveDirectMessage(string message);
+Task ReceiveGroupMessage(string fromUsername, string message);
+Task ReceiveUserMessage(string message);
+Task UserConnected(string connectionId);
+Task MemberJoined(string username, int count);
+Task ClientRegistered(object info);
+Task Notify(object?[] msgs);
+Task ReceiveSigningStatus(object status); 
+
+Task RegisterClient(string username) 將目前連線綁定到使用者名稱。成功後廣播 <c>ClientRegistered</c> 給caller。
+Task UnregisterClient() 解除目前連線的非群組註冊。
+Task JoinSigningGroup(string transactionId, string username)客戶端加入指定交易群組並記錄成員資訊。加入成功後廣播 <c>MemberJoined</c> 給群組內所有成員。
+Task LeaveSigningGroup(string transactionId) 客戶端離開指定交易群組並移除成員記錄。
+Task NotifyGroupMemberByUsername(string transactionId, string targetUsername, string message) 傳送直接訊息給群組中的特定成員（依使用者名稱）。 觸發 <c>ReceiveDirectMessage</c> 事件。
+Task BroadcastToOthers(string transactionId, string fromUsername, string message) 廣播訊息給群組內除發送者外的所有成員。觸發 <c>ReceiveGroupMessage</c> 事件。
+Task NotifyRegisteredUser(string username, string message) 通知某個已註冊使用者的所有連線（不需群組）。觸發 <c>ReceiveUserMessage</c> 事件。
+List<string> GetGroupMembers(string transactionId) 取得指定群組的所有成員使用者名稱清單。
+
+
+
+
+
+
+附錄
+實際範例：簽署流程狀態機假設一個簡單的兩階層簽署流程，狀態轉換可能如下：
+起始狀態          觸發事件        目標狀態              執行動作Draft 
+Draft (草稿)      提交申請        Pending_A(待 A 簽)    發送簡訊通知A 
+Pending_A         A 簽署成功      Pending_B (待 B 簽)   更新文件雜湊，通知 B
+Pending_A         A 拒絕          Rejected (退回)       通知申請人，流程結束
+Pending_B         B 簽署成功      Completed (結案)      生成最終 PDF，歸檔
+
+
+電子支票簽發 (E-Check Issuance) 實際範例
+在銀行技術解決方案中，電子支票的簽發是一個結合了狀態機、循序簽署與訊息隊列的典型場景。以下模擬一個企業客戶從「建立支票」到「銀行核發」的完整生命週期。
+
+1. 業務場景角色
+製單員 (Maker)： 負責輸入支票資訊（金額、收款人、日期）。
+
+覆核員 (Checker)： 第一層審核，確認資訊無誤。
+
+核准員 (Approver/CEO)： 高階主管，進行最終電子簽章授權。
+
+銀行系統 (Bank Core)： 接收加密指令並產生電子支票字軌。
+
+2. 狀態機流程圖 (State Machine Mapping)
+系統後端會定義以下狀態，確保流程不可跳過：
+
+2. 狀態機流程圖 (State Machine Mapping)系統後端會定義以下狀態，確保流程不可跳過：
+狀態名稱        觸發動作             轉換至         系統背後執行 (Action)
+Draft (草稿)    儲存資訊             Pending_Check  驗證欄位格式
+Pending_Check   覆核員點選「通過」   Pending_Sign   產生待簽署文件雜湊 (Hash)
+Pending_Sign    核准員插入載具簽章   Processing     將簽署結果送入 RabbitMQ
+Processing      銀行核心系統回傳     Issued(已簽發) 寫入區塊鏈或資料庫，發送通知
+Any State       審核不通過           Rejected       記錄拒絕理由並通知製單員
+
+3. 循序簽署的技術細節
+假設支票金額為 $1,000,000，這觸發了系統的高額度審核規則：
+第一階段 - 資料鎖定： 製單員完成後，系統將資料封裝為 JSON，並計算初始雜湊值 $H_0$。
+第二階段 - 覆核 (Checker)： 覆核員檢查後點擊確認，系統記錄「覆核時間」與「人員 ID」。此時狀態轉向「待簽名」。
+第三階段 - 最終簽署 (Approver)：
+核准員使用 PKI (憑證公開金鑰基礎建設) 進行數位簽章。
+簽章物件包含：支票資訊 + 覆核員 ID + H_0。
+這確保了如果覆核員事後被更換，或者金額被修改，核准員的簽名會立即失效。
+
+4. 安全與合規性 (以台灣規範為例)
+不可否認性 (Non-repudiation)： 透過循序簽署，系統能明確證明這筆支票是經過「誰覆核」且「誰授權」。
+雜湊鏈結： 每一棒的簽署都包含上一棒的軌跡，若中間有任何資料變動，最終的數位簽章將無法通過銀行端的驗證。
+中台調度： 由於銀行核心系統處理較慢，中台會利用狀態機暫存「Processing」狀態，待非同步回傳結果後，
+再透過 Blazor (SignalR) 即時推播「簽發成功」給使用者介面。
+
+A. 循序簽署 (Sequential Signing)金管會要求電子票據必須記錄完整的「簽署軌跡」。
+流程：發起人簽完後，系統推播給第二位簽署人，第二人看到的必須是**「第一人已簽名且不可變更」**的支票狀態。
+存證要求：後端存證包必須包含「所有簽署人」的 CMS 簽章封裝。
+
+例子來說明:寶貝銀行簽發支票需要三個人的簽字:經辦,主管,總經理循序簽字。經辦可簽字的金額有上限，可以不一樣。
+電子支票審核流程 - 口語化說明
+
+/* users 
+ 
+ UserName: Agent001  Companycode: 寶貝銀行 Role: 經辦   Claim:  CheckInfoDB :amt>0, amt<10000,drwrAcctNo=123456789,payingBkCod=0101234567
+ UserName: Agent002  Companycode: 寶貝銀行 Role: 經辦   Claim:  CheckInfoDB :amt>10000,drwrAcctNo=123456789,payingBkCod=0101234567
+ UserName: Super001  Companycode: 寶貝銀行 Role: 主管   Claim:  CheckInfoDB : amt>0,drwrAcctNo=123456789,payingBkCod=0101234567
+ UserName: MorrisChang  Companycode: 寶貝銀行 Role: 總經理   Claim:  CheckInfoDB : amt>0
+
+ */
+/* decisions
+ ActionURL common/agent
+ ActionAcceptRoles Agent
+ Format ECheck
+ Params CheckInfoDB
+ FEELExp  if checkstatus =1 then "0A0A0001" else "0A0A0000"
+
+ ActionURL common/supervisor
+ ActionAcceptRoles Supervisor
+ Format ECheck
+ Params CheckInfoDB
+ FEELExp  if checkstatus =1 then "0A0A0001" elseif checkstatus =2 then "0A0A0002" else "0A0A0003"
+
+ ActionURL common/CEO
+ ActionAcceptRoles CEO
+ Format ECheck
+ Params CheckInfoDB
+ FEELExp  if checkstatus =1 then "0A0A0001" else "0A0A0002"
+ */
+
+/*  flow,  set of dispatches
+Dispatch 1:
+Object VNBank
+Node Agent
+Description
+ <domain>
+    <suffix>dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</suffix>
+    <RDN>dc=Agent</RDN>
+    <FDN>經辦</FDN>
+   </domain>
+   <rule>
+  <branch01>
+     <Qualifier>ERD_a9='0A0A0001'</Qualifier>
+     <Verb>move</Verb>
+     <Target>dc=Supervisor,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+    </branch01>
+   </rule>
+  <branch02>
+     <Qualifier>ERD_a9='0A0A0000'</Qualifier>
+     <Verb>move</Verb>
+     <Target>dc=fail,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+    </branch02>
+   </rule>
+genericDecision  common/agent
+
+ Dispatch 2:
+ Object VNBank
+ Node Supervisor
+ Description
+ <domain>
+    <suffix>dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</suffix>
+    <RDN>dc=Supervisor</RDN>
+    <FDN>主管</FDN>
+   </domain>
+   <rule>
+  <branch01>
+     <Qualifier>ERD_a9='0A0A0001'</Qualifier>
+     <Verb>move</Verb>
+     <Target>dc=complete,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+    </branch01>
+ <branch02>
+     <Qualifier>ERD_a9='0A0A0002'</Qualifier>
+     <Verb>move</Verb>
+     <Target>dc=CEO,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+  </branch02>
+  <branch03>
+     <Qualifier>ERD_a9='0A0A0003'</Qualifier>
+     <Verb>move</Verb>
+     <Target>dc=fail,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+    </branch03>
+   </rule>
+genericDecision  common/supervisor
+
+ Dispatch 3:
+ Object VNBank
+ Node fail
+ Description
+ <domain>
+    <suffix>dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</suffix>
+    <RDN>dc=fail</RDN>
+    <FDN>失敗</FDN>
+   </domain>
+  
+ Dispatch 4:
+ Object VNBank
+ Node success
+ Description
+  <domain>
+    <suffix>dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</suffix>
+    <RDN>dc=complete</RDN>
+    <FDN>結束</FDN>
+   </domain>
+
+
+ Dispatch 5:
+ Object VNBank
+ Node CEO
+ Description
+ <domain>
+    <suffix>dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</suffix>
+    <RDN>dc=CEO</RDN>
+    <FDN>CEO</FDN>
+   </domain>
+   <rule>
+  <branch01>
+     <Qualifier>ERD_a9='0A0A0001'</Qualifier>
+     <Verb>move</Verb>
+     <Target>dc=complete,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+    </branch01>
+ <branch02>
+     <Qualifier>ERD_a9='0A0A0002'</Qualifier>
+     <Verb>move</Verb>
+     <Target>dc=fail,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+  </branch02>
+   </rule>
+genericDecision  common/CEO
+ */
+
+
+系統背景
+這是一個寶貝銀行電子支票審核系統，包含三種使用者角色和一套多層審核流程。
+使用者角色
+使用者	    角色	    權限範圍
+Agent001	經辦	    金額 0~10,000 元
+Agent002	經辦	    金額 10,000 元以上
+Super001	主管	    所有金額
+MorrisChang	總經理(CEO)	無限制
+
+審核決策規則
+經辦 (Agent) 決策
+•	若支票狀態 = 1 → 結果碼 0A0A0001（需送主管審核）
+•	若支票狀態 ≠ 1 → 結果碼 0A0A0000（退回失敗）
+主管 (Supervisor) 決策
+•	若狀態 = 1 → 結果碼 0A0A0001（批准完成）
+•	若狀態 = 2 → 結果碼 0A0A0002（需送 CEO 審核）
+•	其他 → 結果碼 0A0A0003（退回失敗）
+CEO 決策
+•	若狀態 = 1 → 結果碼 0A0A0001（批准完成）
+•	若狀態 = 2 → 結果碼 0A0A0002（退回失敗）
+
+完整流程描述
+┌─────────────┐
+│  經辦 審核   │  ← Agent001 / Agent002
+└─────────────┘
+  │                        │
+  │ 0A0A0001               │ 0A0A0000
+  │ (通過)                 │ (不通過)
+  ▼                        ▼
+┌──────────┐  ┌──────────┐
+│ 主管 審核          │  │  失敗結束           |   
+└──────────┘  └──────────┘
+  │          │           │
+  │0A0A0001   0A0A0002     0A0A0003
+  │(批准)     │(升級)     │(否決)
+  ▼      ▼      ▼
+┌────┐ ┌─────┐ ┌────┐
+│完成    │ │ CEO      │ │失敗    │
+└────┘ └─────┘ └────┘
+      │      │
+    0A0A0001  0A0A0002
+    (批准)    (否決)
+         ▼      ▼
+       ┌────┐ ┌────┐
+       │完成    │ │失敗    │
+       └────┘ └────┘
+---

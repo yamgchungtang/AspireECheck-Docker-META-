@@ -1,0 +1,504 @@
+﻿@page "/checkaccount"
+@using NIBankECheck.Services
+@using NIECheckCommon.Models
+@using Telerik.Blazor
+@using Telerik.Blazor.Components
+@using Telerik.SvgIcons
+@inject CheckAccountInfoService AccountService
+@inject ILogger<Index> Logger
+@inject NavigationManager Navigation
+
+<PageTitle>支票帳戶管理</PageTitle>
+
+<div class="container-fluid py-4">
+    <!-- 頁面標題 -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="d-flex align-items-center">
+                <TelerikSvgIcon Icon="@SvgIcon.Folder" Size="@ThemeConstants.SvgIcon.Size.Large" Class="me-2" />
+                支票帳戶管理
+            </h2>
+        </div>
+        <div class="col-auto">
+            <TelerikButton OnClick="@(() => Navigation.NavigateTo("/checkaccount/create"))"
+                           Icon="@SvgIcon.Plus"
+                           ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">
+                新增帳戶
+            </TelerikButton>
+            <TelerikButton OnClick="@RefreshData"
+                           Icon="@SvgIcon.Reorder"
+                           ThemeColor="@ThemeConstants.Button.ThemeColor.Info"
+                           Class="ms-2">
+                重新整理
+            </TelerikButton>
+        </div>
+    </div>
+
+    <!-- 錯誤訊息 -->
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <TelerikNotification @ref="@NotificationRef" Class="my-3"></TelerikNotification>
+    }
+
+    <!-- Telerik Grid -->
+    <TelerikGrid Data="@GridData"
+                 Pageable="true"
+                 PageSize="20"
+                 Sortable="true"
+                 FilterMode="@GridFilterMode.FilterMenu"
+                 Resizable="true"
+                 Reorderable="true"
+                 SelectionMode="@GridSelectionMode.Single"
+                 @bind-SelectedItems="@SelectedItems"
+                 OnDelete="@DeleteHandler"
+                 Height="600px"
+                 Class="custom-grid">
+        <GridToolBarTemplate>
+            <GridSearchBox DebounceDelay="300" 
+                           Placeholder="搜尋發票人帳號..."
+                           Fields="@SearchableFields" />
+            <TelerikButton OnClick="@(() => Navigation.NavigateTo("/checkaccount/create"))"
+                           Icon="@SvgIcon.Plus"
+                           ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">
+                新增
+            </TelerikButton>
+        </GridToolBarTemplate>
+
+        <GridColumns>
+            <!-- ID 欄位 -->
+            <GridColumn Field="@nameof(CheckAccountInfoDB.Id)"
+                        Title="帳號 ID"
+                        Width="100px"
+                        Filterable="true"
+                        Editable="false">
+                <Template>
+                    @{
+                        var account = context as CheckAccountInfoDB;
+                        <span class="badge bg-secondary">@account!.Id</span>
+                    }
+                </Template>
+            </GridColumn>
+
+            <!-- 發票人帳號 (drwrAcctNo) - 使用您的確切屬性名稱 -->
+            <GridColumn Field="@nameof(CheckAccountInfoDB.drwrAcctNo)"
+                        Title="發票人帳號"
+                        Width="180px"
+                        Filterable="true">
+                <Template>
+                    @{
+                        var account = context as CheckAccountInfoDB;
+                        <span class="badge bg-info text-dark fs-6">@account!.drwrAcctNo</span>
+                    }
+                </Template>
+            </GridColumn>
+
+            <!-- 提示行代號 (payeeBkCod) -->
+            <GridColumn Field="@nameof(CheckAccountInfoDB.payeeBkCod)"
+                        Title="提示行代號"
+                        Width="130px"
+                        Filterable="true">
+            </GridColumn>
+
+            <!-- 支票號碼前綴 (checkNoPrefix) - 使用您的確切屬性名稱 -->
+            <GridColumn Field="@nameof(CheckAccountInfoDB.checkNoPrefix)"
+                        Title="支票號碼前綴"
+                        Width="150px"
+                        Filterable="true">
+                <Template>
+                    @{
+                        var account = context as CheckAccountInfoDB;
+                        <span class="badge bg-primary">@account!.checkNoPrefix</span>
+                    }
+                </Template>
+            </GridColumn>
+
+            <!-- 下一個支票號碼 (checkNoNow) - 使用您的確切屬性名稱 -->
+            <GridColumn Field="@nameof(CheckAccountInfoDB.checkNoNow)"
+                        Title="下一個支票號碼"
+                        Width="150px"
+                        Filterable="true">
+                <Template>
+                    @{
+                        var account = context as CheckAccountInfoDB;
+                        <span class="badge bg-success fs-6">@account!.checkNoNow</span>
+                    }
+                </Template>
+            </GridColumn>
+
+            <!-- 可用支票數量 (availCheckCount) - 使用您的確切屬性名稱 -->
+            <GridColumn Field="@nameof(CheckAccountInfoDB.availCheckCount)"
+                        Title="可用數量"
+                        Width="130px"
+                        DisplayFormat="{0:N0}"
+                        Filterable="true">
+                <Template>
+                    @{
+                        var account = context as CheckAccountInfoDB;
+                        var badgeClass = account!.availCheckCount > 10 ? "bg-success" :
+                                        account.availCheckCount > 0 ? "bg-warning text-dark" :
+                                        "bg-danger";
+                        <span class="badge @badgeClass fs-6">@account.availCheckCount 張</span>
+                    }
+                </Template>
+            </GridColumn>
+
+            <!-- 操作按鈕 -->
+            <GridCommandColumn Width="400px" Title="操作" Locked="true">
+                <Template>
+                    @{
+                        var account = context as CheckAccountInfoDB;
+                        <div class="btn-group btn-group-sm" role="group">
+                            <!-- 拉取支票號碼按鈕 - 使用 PullOneByAccountCode API -->
+                            <TelerikButton OnClick="@(() => PullCheckNumber(account!))"
+                                           Icon="@SvgIcon.Download"
+                                           ThemeColor="@ThemeConstants.Button.ThemeColor.Success"
+                                           Enabled="@(account!.availCheckCount > 0)"
+                                           Title="拉取支票號碼">
+                                拉取
+                            </TelerikButton>
+                            
+                            <!-- 增加數量按鈕 - 使用 AddMoreByAccountCode API -->
+                            <TelerikButton OnClick="@(() => ShowAddMoreDialog(account!))"
+                                           Icon="@SvgIcon.Plus"
+                                           ThemeColor="@ThemeConstants.Button.ThemeColor.Primary"
+                                           Title="增加支票數量">
+                                增加
+                            </TelerikButton>
+                            
+                            <!-- 檢視按鈕 -->
+                            <TelerikButton OnClick="@(() => ViewDetails(account!))"
+                                           Icon="@SvgIcon.Eye"
+                                           ThemeColor="@ThemeConstants.Button.ThemeColor.Info"
+                                           Title="檢視詳細資訊">
+                                檢視
+                            </TelerikButton>
+                            
+                            <!-- 編輯按鈕 -->
+                            <TelerikButton OnClick="@(() => EditAccount(account!))"
+                                           Icon="@SvgIcon.Pencil"
+                                           ThemeColor="@ThemeConstants.Button.ThemeColor.Warning"
+                                           Title="編輯">
+                                編輯
+                            </TelerikButton>
+                            
+                            <!-- 刪除按鈕 -->
+                            <TelerikButton OnClick="@(() => ConfirmDelete(account!))"
+                                           Icon="@SvgIcon.Trash"
+                                           ThemeColor="@ThemeConstants.Button.ThemeColor.Error"
+                                           Title="刪除">
+                                刪除
+                            </TelerikButton>
+                        </div>
+                    }
+                </Template>
+            </GridCommandColumn>
+        </GridColumns>
+    </TelerikGrid>
+
+    <!-- 增加支票數量對話框 -->
+    <TelerikWindow @bind-Visible="@ShowAddMoreWindow"
+                   Width="450px"
+                   Height="350px"
+                   Modal="true"
+                   Centered="true">
+        <WindowTitle>
+            <strong>增加支票數量</strong>
+        </WindowTitle>
+        <WindowContent>
+            @if (selectedAccount != null)
+            {
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        發票人帳號: <span class="text-primary">@selectedAccount.drwrAcctNo</span>
+                    </label>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        當前可用數量: <span class="badge bg-info">@selectedAccount.availCheckCount 張</span>
+                    </label>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        當前支票號碼: <span class="text-success">@selectedAccount.checkNoPrefix@selectedAccount.checkNoNow</span>
+                    </label>
+                </div>
+                <div class="mb-3">
+                    <label for="addCount" class="form-label fw-bold">增加數量 <span class="text-danger">*</span></label>
+                    <TelerikNumericTextBox @bind-Value="@addCount"
+                                           Id="addCount"
+                                           Min="1"
+                                           Max="1000"
+                                           Format="N0"
+                                           Width="100%"
+                                           Placeholder="請輸入要增加的支票數量">
+                    </TelerikNumericTextBox>
+                    <small class="form-text text-muted">請輸入 1-1000 之間的數量</small>
+                </div>
+            }
+        </WindowContent>
+        <WindowActions>
+            <TelerikButton OnClick="@ConfirmAddMore"
+                           Icon="@SvgIcon.Check"
+                           ThemeColor="@ThemeConstants.Button.ThemeColor.Primary"
+                           Enabled="@(addCount > 0)">
+                確認
+            </TelerikButton>
+            <TelerikButton OnClick="@(() => ShowAddMoreWindow = false)"
+                           Icon="@SvgIcon.X"
+                           ThemeColor="@ThemeConstants.Button.ThemeColor.Base">
+                取消
+            </TelerikButton>
+        </WindowActions>
+    </TelerikWindow>
+
+    <!-- 刪除確認對話框 -->
+    <TelerikWindow @bind-Visible="@ShowDeleteConfirm"
+                   Width="400px"
+                   Height="250px"
+                   Modal="true"
+                   Centered="true">
+        <WindowTitle>
+            <strong class="text-danger">⚠️ 確認刪除</strong>
+        </WindowTitle>
+        <WindowContent>
+            @if (selectedAccount != null)
+            {
+                <div class="alert alert-danger">
+                    <p class="mb-2"><strong>您確定要刪除此帳戶嗎？</strong></p>
+                    <p class="mb-2">發票人帳號: <strong>@selectedAccount.drwrAcctNo</strong></p>
+                    <p class="mb-0 text-danger"><small>⚠️ 此操作無法復原！</small></p>
+                </div>
+            }
+        </WindowContent>
+        <WindowActions>
+            <TelerikButton OnClick="@ExecuteDelete"
+                           Icon="@SvgIcon.Trash"
+                           ThemeColor="@ThemeConstants.Button.ThemeColor.Error">
+                確認刪除
+            </TelerikButton>
+            <TelerikButton OnClick="@(() => ShowDeleteConfirm = false)"
+                           Icon="@SvgIcon.X"
+                           ThemeColor="@ThemeConstants.Button.ThemeColor.Base">
+                取消
+            </TelerikButton>
+        </WindowActions>
+    </TelerikWindow>
+</div>
+
+@code {
+    // Grid 資料 - 使用您的確切型別 CheckAccountInfoDB
+    private List<CheckAccountInfoDB> GridData { get; set; } = new();
+    private IEnumerable<CheckAccountInfoDB> SelectedItems { get; set; } = Enumerable.Empty<CheckAccountInfoDB>();
+
+    // 搜尋欄位 - 使用您的確切屬性名稱
+    private List<string> SearchableFields = new() 
+    { 
+        nameof(CheckAccountInfoDB.drwrAcctNo),
+        nameof(CheckAccountInfoDB.payeeBkCod),
+        nameof(CheckAccountInfoDB.checkNoPrefix)
+    };
+
+    // UI 狀態
+    private bool ShowAddMoreWindow { get; set; }
+    private bool ShowDeleteConfirm { get; set; }
+    private CheckAccountInfoDB? selectedAccount;
+    private int addCount = 10;
+    private string? errorMessage;
+    private TelerikNotification? NotificationRef;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    /// <summary>
+    /// 載入資料
+    /// </summary>
+    private async Task LoadData()
+    {
+        try
+        {
+            Logger.LogInformation("Loading check account data");
+            GridData = await AccountService.GetCheckAccountInfoDBsAsync();
+            Logger.LogInformation("Loaded {Count} check accounts", GridData.Count);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "載入資料失敗，請稍後再試";
+            Logger.LogError(ex, "Error loading check account data");
+            ShowNotification("載入失敗", "無法載入支票帳戶資料", "error");
+        }
+    }
+
+    /// <summary>
+    /// 重新整理資料
+    /// </summary>
+    private async Task RefreshData()
+    {
+        await LoadData();
+        ShowNotification("重新整理", "資料已更新", "success");
+    }
+
+    /// <summary>
+    /// 檢視詳細資訊
+    /// </summary>
+    private void ViewDetails(CheckAccountInfoDB account)
+    {
+        Navigation.NavigateTo($"/checkaccount/details/{account.Id}");
+    }
+
+    /// <summary>
+    /// 編輯帳戶
+    /// </summary>
+    private void EditAccount(CheckAccountInfoDB account)
+    {
+        Navigation.NavigateTo($"/checkaccount/edit/{account.Id}");
+    }
+
+    /// <summary>
+    /// 拉取支票號碼 - 使用 PullOneByAccountCode API
+    /// </summary>
+    private async Task PullCheckNumber(CheckAccountInfoDB account)
+    {
+        try
+        {
+            Logger.LogInformation("Pulling check number for account: {DrwrAcctNo}", account.drwrAcctNo);
+
+            // 使用確切的屬性名稱 drwrAcctNo
+            var checkNo = await AccountService.PullOneByAccountCodeAsync(account.drwrAcctNo!);
+
+            if (!string.IsNullOrEmpty(checkNo))
+            {
+                ShowNotification(
+                    "拉取成功",
+                    $"支票號碼: {checkNo}",
+                    "success"
+                );
+
+                // 重新載入以更新數量
+                await LoadData();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error pulling check number for {DrwrAcctNo}", account.drwrAcctNo);
+            ShowNotification("拉取失敗", "無法拉取支票號碼，請稍後再試", "error");
+        }
+    }
+
+    /// <summary>
+    /// 顯示增加數量對話框
+    /// </summary>
+    private void ShowAddMoreDialog(CheckAccountInfoDB account)
+    {
+        selectedAccount = account;
+        addCount = 10;
+        ShowAddMoreWindow = true;
+    }
+
+    /// <summary>
+    /// 確認增加支票數量 - 使用 AddMoreByAccountCode API
+    /// </summary>
+    private async Task ConfirmAddMore()
+    {
+        if (selectedAccount == null || addCount <= 0) return;
+
+        try
+        {
+            Logger.LogInformation("Adding {Count} checks to account: {DrwrAcctNo}",
+                addCount, selectedAccount.drwrAcctNo);
+
+            // 使用確切的屬性名稱 drwrAcctNo
+            var success = await AccountService.AddMoreByAccountCodeAsync(
+                selectedAccount.drwrAcctNo!,
+                addCount
+            );
+
+            if (success)
+            {
+                ShowNotification(
+                    "新增成功",
+                    $"已新增 {addCount} 張支票到帳戶 {selectedAccount.drwrAcctNo}",
+                    "success"
+                );
+
+                ShowAddMoreWindow = false;
+                await LoadData();
+            }
+            else
+            {
+                ShowNotification("新增失敗", "無法新增支票數量", "error");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error adding checks to {DrwrAcctNo}", selectedAccount.drwrAcctNo);
+            ShowNotification("新增失敗", "系統錯誤，請稍後再試", "error");
+        }
+    }
+
+    /// <summary>
+    /// 顯示刪除確認對話框
+    /// </summary>
+    private void ConfirmDelete(CheckAccountInfoDB account)
+    {
+        selectedAccount = account;
+        ShowDeleteConfirm = true;
+    }
+
+    /// <summary>
+    /// 執行刪除
+    /// </summary>
+    private async Task ExecuteDelete()
+    {
+        if (selectedAccount == null) return;
+
+        try
+        {
+            var success = await AccountService.DeleteCheckAccountInfoDBAsync(selectedAccount.Id);
+            if (success)
+            {
+                ShowNotification("刪除成功", $"帳戶 {selectedAccount.drwrAcctNo} 已刪除", "success");
+                ShowDeleteConfirm = false;
+                await LoadData();
+            }
+            else
+            {
+                ShowNotification("刪除失敗", "無法刪除帳戶", "error");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error deleting account {Id}", selectedAccount.Id);
+            ShowNotification("刪除失敗", "系統錯誤，請稍後再試", "error");
+        }
+    }
+
+    /// <summary>
+    /// Grid 刪除處理
+    /// </summary>
+    private async Task DeleteHandler(GridCommandEventArgs args)
+    {
+        var account = args.Item as CheckAccountInfoDB;
+        if (account != null)
+        {
+            ConfirmDelete(account);
+        }
+    }
+
+    /// <summary>
+    /// 顯示通知
+    /// </summary>
+    private void ShowNotification(string title, string message, string type)
+    {
+        if (NotificationRef != null)
+        {
+            NotificationRef.Show(new NotificationModel
+            {
+                Text = $"<strong>{title}</strong><br/>{message}",
+                ThemeColor = type == "success" ? "success" : type == "error" ? "error" : "info",
+                CloseAfter = 4000
+            });
+        }
+    }
+}

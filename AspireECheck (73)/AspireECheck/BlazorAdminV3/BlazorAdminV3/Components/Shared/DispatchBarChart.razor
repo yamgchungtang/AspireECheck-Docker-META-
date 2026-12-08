@@ -1,0 +1,88 @@
+﻿@using Telerik.Blazor.Components
+@using Telerik.Blazor.Components.Common
+@using System.Collections.Generic
+@using static BlazorAdminV3.Components.Shared.DispatchTree
+
+@* two way binding on ExpandedItems *@
+<TelerikTreeView class="scrollable-treeview"
+                 Data="@FlatData"
+                 SelectionMode="@TreeViewSelectionMode.Single"
+                 @bind-ExpandedItems="@ExpandedItems">
+        <TreeViewBindings>
+            <TreeViewBinding>
+            <ItemTemplate>
+                @{
+                    var item = context as TreeItem;
+                    @if (item.HasChildren)
+                    {
+                        <span style="font-weight: bold;">
+                            @item.Text
+                        </span>
+                    }
+                    else
+                    {
+                       
+                    }
+                }
+            </ItemTemplate>
+        </TreeViewBinding>
+    </TreeViewBindings>
+</TelerikTreeView>
+
+@code {
+    [Parameter]
+    public IEnumerable<TreeItem> FlatData { get; set; }
+
+    private /* List<object> */ IEnumerable<object> ExpandedItems { get; set; } 
+
+    // private void OnExpandedItemsChanged(List<object> newExpandedItems) => ExpandedItems = newExpandedItems;
+
+    protected override void OnParametersSet()
+    {
+        if (FlatData != null)
+        {
+            ExpandedItems = FlatData
+                .Where(i => i.HasChildren)
+                .Cast<object>()
+                .ToList();
+        }
+    }
+    // private async Task OnExpandedItemsChanged(List<object> items)
+    // {
+    //     ExpandedItems = items;
+
+    //     // Optionally: persist to local storage
+    //     var ids = items.OfType<TreeItem>().Select(i => i.Id).ToList();
+    //     await localStorage.SetItemAsync("expandedTreeItems", ids);
+    // }
+
+    // private void OnExpandHandler(TreeViewExpandEventArgs args)
+    // {
+    //     if (!ExpandedItems.Contains(args.Item))
+    //     {
+    //         ExpandedItems.Add(args.Item);
+    //     }
+    // }
+
+    // private void OnCollapseHandler(TreeViewExpandEventArgs args)
+    // {
+    //     if (ExpandedItems.Contains(args.Item))
+    //     {
+    //         ExpandedItems.Remove(args.Item);
+    //     }
+    // }
+
+    // public class TreeItem
+    // {
+    //     public int Id { get; set; }
+    //     public string Text { get; set; }
+    //     public int? ParentId { get; set; }
+    //     public bool HasChildren { get; set; }
+    //     public string Icon { get; set; }
+    //     public bool Expanded { get; set; }
+    //     public bool Disabled { get; set; }
+    //     public string Url { get; set; }
+    //     public List<TreeItem> Items { get; set; }
+    // }
+}
+

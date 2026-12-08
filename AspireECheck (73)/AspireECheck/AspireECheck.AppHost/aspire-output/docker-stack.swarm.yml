@@ -1,0 +1,536 @@
+# docker-stack.swarm.yml
+#
+# Swarm stack file for production deployment of AspireECheck across a
+# multi-node Docker Swarm cluster (drafted for a 6-node topology: 3 managers
+# + 3 workers, odd manager count for Raft quorum).
+#
+# THIS FILE IS HAND-MAINTAINED. It is NOT touched by `dotnet run --
+# --publisher docker-compose`, which only regenerates docker-compose.yaml
+# and .env.Development. After every Aspire publish, re-diff this file
+# against the freshly generated docker-compose.yaml for any new services,
+# new env vars, or changed image names, and merge those in by hand -- the
+# same way NLOG_LOG_ROOT, fixed ports, the Fido2 origin, and the GridAI
+# endpoint override have had to be reapplied after every rebuild this
+# engagement.
+#
+# PREREQUISITES BEFORE THIS WILL DEPLOY:
+#   1. Images must be in a registry every node can pull from (a private
+#      registry, or Docker Hub). `docker stack deploy` does NOT copy images
+#      from the manager's local image cache to worker nodes the way a
+#      single-host `docker compose up` does -- each node pulls the image
+#      itself. Tag and push all 7 images (${NIECHECK_API_IMAGE} etc.) to a
+#      reachable registry, and make sure the *_IMAGE env vars below resolve
+#      to fully-qualified registry references, not bare local tags.
+#   2. Run `docker stack deploy --compose-file docker-stack.swarm.yml
+#      <stackname>` from this same directory (or export the vars some other
+#      way) so the ${VAR} interpolations below resolve from .env, exactly
+#      like `docker compose` does.
+#   3. `docker swarm init` / `docker swarm join` must already have been run
+#      on all 6 nodes before this deploy.
+#
+# EXCLUDED FROM THIS STACK: docker-compose-dashboard (the Aspire dashboard)
+# is dev-only tooling -- it is intentionally left out of the production
+# stack rather than ported over.
+#
+# NOTE ON depends_on: Swarm mode ignores `depends_on` entirely (kept below
+# only as documentation of intended startup order). Each service must
+# already retry its own downstream calls on startup -- confirm this is true
+# for Redis/SQL/cross-API calls before relying on it, since Swarm will not
+# wait for "cache" or "niecheck-api" to be ready before starting the
+# services that depend on them.
+#
+# INFRASTRUCTURE PREREQUISITES -- VMware/Hyper-V VMs
+# 6 VMs total: 1 dedicated Harbor registry VM (NOT a swarm member) + a
+# 5-node Swarm cluster (3 managers, drained of workload / 2 workers,
+# carry all 8 services between them).
+#
+#   VM specs to provision:
+#     - 1x Harbor VM  : 4 vCPU / 8GB RAM, disk sized to image retention
+#       (not part of the swarm -- just a registry all 5 swarm nodes pull
+#       from over the network; see TLS-trust note in chat history)
+#     - 2x worker VM  : 12 vCPU / 20GB RAM each  -- bumped again after
+#       nibank-api and niadminv1-api were raised from replicas: 1 to
+#       replicas: 2 (now that their schedulers have been externalized --
+#       see the "scheduler" service and its comments below). That raised
+#       the total workload to ~9.75 vCPU / ~9.6GB, pushing the 2-worker
+#       failure-case floor (one worker carrying everything, plus ~0.5
+#       vCPU / 1GB of OS+Docker overhead) to ~10.25 vCPU / ~10.6GB --
+#       which exceeded the previous 10 vCPU worker spec on the CPU
+#       dimension specifically (memory still had margin). 12/20 restores
+#       real headroom above that floor for growth, the Redis HA option,
+#       and further replica increases; memory was left at 20GB since it
+#       was never the constraint.
+#     - 3x manager VM : 2 vCPU / 4GB RAM  (unchanged -- still control-plane
+#       only, no app workload; kept at 3 to preserve the automatic-failover
+#       requirement for the control plane itself: 3 managers tolerates 1
+#       down, 1 manager would tolerate zero and lose cluster management
+#       entirely the moment that single VM has a problem)
+#
+#   `placement.constraints: [node.role == worker]` is now set on every
+#   service's deploy block below (not left as an optional drain-only
+#   safeguard) -- with just 2 workers, every unit of their capacity matters,
+#   so a workload accidentally landing on a manager is more costly here
+#   than it was in the 6-node plan.
+#
+#   Anti-affinity: place the 3 manager VMs on 3 DIFFERENT physical
+#   hosts (VMware DRS VM-VM anti-affinity rule, or Hyper-V
+#   AntiAffinityClassNames). If all 3 land on one host, that host failing
+#   takes out the whole control plane (Raft quorum) in a single event --
+#   defeats the point of having 3 managers. Also place the 2 worker VMs on
+#   different physical hosts from EACH OTHER -- with only 2 workers, losing
+#   both at once (because they shared a host) means total application
+#   outage, not just degraded capacity.
+#
+#   Reservations: give manager VMs a full CPU reservation (not just an
+#   allocation) -- under host CPU oversubscription, "CPU ready" time can
+#   make a manager look unresponsive to the others and trigger an
+#   unnecessary Raft leader re-election. Disable memory ballooning /
+#   reserve memory on all 6 VMs -- unexpected hypervisor-level swapping
+#   under a container runtime causes confusing, hard-to-diagnose slowdowns.
+#
+#   Firewall ports required BETWEEN ALL 6 NODES (not just manager<->worker):
+#     - TCP 2377        cluster management (manager API)
+#     - TCP + UDP 7946  node-to-node discovery/gossip
+#     - UDP 4789        overlay network data (VXLAN) -- this is what the
+#                        `aspire` overlay network below actually depends on
+#                        at runtime; easy to open the control-plane ports
+#                        and miss this one.
+
+version: "3.8"
+
+services:
+  cache:
+    # Was docker.io/library/redis:8.6 pulled directly from Docker Hub. Changed
+    # to pull from Harbor instead ($CACHE_IMAGE, mirrored there -- see
+    # push-remaining-images.ps1 / the chat history for the mirror step) since
+    # the Swarm nodes in this deployment have no assumed outbound internet
+    # access; every other service's image already goes through Harbor for the
+    # same reason, this just closes the one that was still hitting Docker Hub.
+    image: "${CACHE_IMAGE}"
+    command:
+      - "-c"
+      - "redis-server --requirepass $$REDIS_PASSWORD"
+    entrypoint:
+      - "/bin/sh"
+    environment:
+      REDIS_PASSWORD: "${CACHE_PASSWORD}"
+    expose:
+      - "6379"
+    networks:
+      - "aspire"
+    deploy:
+      mode: replicated
+      placement:
+        constraints:
+          - "node.role == worker"
+      replicas: 1
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+    # KNOWN GAP (carried over from prior discussion, not resolved here):
+    # single Redis instance, no persistence/HA. If this node fails, the
+    # replacement container starts with an empty cache. Fine for pure
+    # output-caching; revisit before storing anything that must survive a
+    # node failure. Options discussed: a named local volume (does not
+    # survive the container being rescheduled to a *different* node), or a
+    # primary+replica+Sentinel setup (adds ~3 more small services).
+
+  apiservice:
+    image: "${APISERVICE_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${APISERVICE_PORT}"
+      ConnectionStrings__cache: "cache:6379,password=${CACHE_PASSWORD}"
+      CACHE_HOST: "cache"
+      CACHE_PORT: "6379"
+      CACHE_PASSWORD: "${CACHE_PASSWORD}"
+      CACHE_URI: "redis://:${CACHE_PASSWORD}@cache:6379"
+      OTEL_SERVICE_NAME: "apiservice"
+    expose:
+      - "${APISERVICE_PORT}"
+    networks:
+      - "aspire"
+    deploy:
+      mode: replicated
+      placement:
+        constraints:
+          - "node.role == worker"
+      replicas: 2
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
+        reservations:
+          cpus: "0.1"
+          memory: 128M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+
+  niecheck-api:
+    image: "${NIECHECK_API_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${NIECHECK_API_PORT}"
+      ConnectionStrings__cache: "cache:6379,password=${CACHE_PASSWORD}"
+      CACHE_HOST: "cache"
+      CACHE_PORT: "6379"
+      CACHE_PASSWORD: "${CACHE_PASSWORD}"
+      CACHE_URI: "redis://:${CACHE_PASSWORD}@cache:6379"
+      NLOG_LOG_ROOT: "/tmp/nlog"
+      OTEL_SERVICE_NAME: "niecheck-api"
+    ports:
+      - "${NIECHECK_API_PORT}:${NIECHECK_API_PORT}"
+    depends_on:
+      - cache
+    networks:
+      - "aspire"
+    deploy:
+      mode: replicated
+      placement:
+        constraints:
+          - "node.role == worker"
+      replicas: 2
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+
+  nibank-api:
+    image: "${NIBANK_API_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${NIBANK_API_PORT}"
+      ConnectionStrings__cache: "cache:6379,password=${CACHE_PASSWORD}"
+      CACHE_HOST: "cache"
+      CACHE_PORT: "6379"
+      CACHE_PASSWORD: "${CACHE_PASSWORD}"
+      CACHE_URI: "redis://:${CACHE_PASSWORD}@cache:6379"
+      NIECHECK_API_HTTP: "http://niecheck-api:${NIECHECK_API_PORT}"
+      services__niecheck-api__http__0: "http://niecheck-api:${NIECHECK_API_PORT}"
+      NIECHECK_API_HTTPS: "https://niecheck-api:${NIECHECK_API_PORT}"
+      NIECheckIP: "http://niecheck-api:${NIECHECK_API_PORT}"
+      ExternalPlugInIP: "http://niecheck-api:${NIECHECK_API_PORT}"
+      NLOG_LOG_ROOT: "/tmp/nlog"
+      OTEL_SERVICE_NAME: "nibank-api"
+      InternalScheduler__Secret: "${INTERNAL_SCHEDULER_SECRET}"
+    ports:
+      - "${NIBANK_API_PORT}:${NIBANK_API_PORT}"
+    depends_on:
+      - niecheck-api
+    networks:
+      - "aspire"
+    deploy:
+      # Was pinned to a single replica because of an in-process Quartz RAMJobStore
+      # scheduler. That scheduler has been removed -- see
+      # NIBankECheck/Common/PendingConfirmationScheduler.cs and the new
+      # InternalSweepController.cs -- and the "scheduler" service below now
+      # triggers the sweeps externally instead. Raised to replicas: 2 now that
+      # nibank-api itself holds no scheduling state. The cluster-wide sizing
+      # math has been re-run for this (see chat/runbook) -- the 2-worker
+      # failure-case floor went up accordingly, so re-check worker VM sizing
+      # before deploying this change.
+      mode: replicated
+      placement:
+        constraints:
+          - "node.role == worker"
+      replicas: 2
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+
+  niadminv1-api:
+    image: "${NIADMINV1_API_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${NIADMINV1_API_PORT}"
+      ConnectionStrings__cache: "cache:6379,password=${CACHE_PASSWORD}"
+      CACHE_HOST: "cache"
+      CACHE_PORT: "6379"
+      CACHE_PASSWORD: "${CACHE_PASSWORD}"
+      CACHE_URI: "redis://:${CACHE_PASSWORD}@cache:6379"
+      APISERVICE_HTTP: "http://apiservice:${APISERVICE_PORT}"
+      services__apiservice__http__0: "http://apiservice:${APISERVICE_PORT}"
+      APISERVICE_HTTPS: "https://apiservice:${APISERVICE_PORT}"
+      NIECHECK_API_HTTP: "http://niecheck-api:${NIECHECK_API_PORT}"
+      services__niecheck-api__http__0: "http://niecheck-api:${NIECHECK_API_PORT}"
+      NIECHECK_API_HTTPS: "https://niecheck-api:${NIECHECK_API_PORT}"
+      NIBANK_API_HTTP: "http://nibank-api:${NIBANK_API_PORT}"
+      services__nibank-api__http__0: "http://nibank-api:${NIBANK_API_PORT}"
+      NIBANK_API_HTTPS: "https://nibank-api:${NIBANK_API_PORT}"
+      BankECheck__BaseUrl: "http://nibank-api:${NIBANK_API_PORT}"
+      NLOG_LOG_ROOT: "/tmp/nlog"
+      OTEL_SERVICE_NAME: "niadminv1-api"
+      Fido2__Origins__1: "http://localhost:8085"
+      InternalScheduler__Secret: "${INTERNAL_SCHEDULER_SECRET}"
+    ports:
+      - "${NIADMINV1_API_PORT}:${NIADMINV1_API_PORT}"
+    depends_on:
+      - cache
+      - apiservice
+      - niecheck-api
+    networks:
+      - "aspire"
+    deploy:
+      # Was pinned to a single replica for the same reason as nibank-api above
+      # (a self-looping BackgroundService doing its own in-process scheduling).
+      # That loop has been removed -- see NIAdminV1/Common/SigningNotifications.cs's
+      # SigningMaintenanceService and the new InternalMaintenanceController.cs --
+      # and the "scheduler" service below now triggers the sweep externally
+      # instead. Raised to replicas: 2 now that niadminv1-api itself holds no
+      # scheduling state. The cluster-wide sizing math has been re-run for this
+      # (see chat/runbook) -- the 2-worker failure-case floor went up
+      # accordingly, so re-check worker VM sizing before deploying this change.
+      mode: replicated
+      placement:
+        constraints:
+          - "node.role == worker"
+      replicas: 2
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+
+  blazornicheck:
+    image: "${BLAZORNICHECK_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${BLAZORNICHECK_PORT}"
+      NIECHECK_API_HTTP: "http://niecheck-api:${NIECHECK_API_PORT}"
+      services__niecheck-api__http__0: "http://niecheck-api:${NIECHECK_API_PORT}"
+      NIECHECK_API_HTTPS: "https://niecheck-api:${NIECHECK_API_PORT}"
+      NIBANK_API_HTTP: "http://nibank-api:${NIBANK_API_PORT}"
+      services__nibank-api__http__0: "http://nibank-api:${NIBANK_API_PORT}"
+      NIBANK_API_HTTPS: "https://nibank-api:${NIBANK_API_PORT}"
+      ServerIp__Debug: "http://nibank-api:${NIBANK_API_PORT}"
+      OTEL_SERVICE_NAME: "blazornicheck"
+    ports:
+      - "${BLAZORNICHECK_PORT}"
+    depends_on:
+      - niecheck-api
+      - nibank-api
+    networks:
+      - "aspire"
+    deploy:
+      # Blazor Server, expected concurrency ~1 user -- sized small on
+      # purpose. replicas: 2 here is for node failover, not load.
+      mode: replicated
+      placement:
+        constraints:
+          - "node.role == worker"
+      replicas: 2
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+
+  apitestclientblazor:
+    image: "${APITESTCLIENTBLAZOR_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${APITESTCLIENTBLAZOR_PORT}"
+      NIBANK_API_HTTP: "http://nibank-api:${NIBANK_API_PORT}"
+      services__nibank-api__http__0: "http://nibank-api:${NIBANK_API_PORT}"
+      NIBANK_API_HTTPS: "https://nibank-api:${NIBANK_API_PORT}"
+      NIADMINV1_API_HTTP: "http://niadminv1-api:${NIADMINV1_API_PORT}"
+      services__niadminv1-api__http__0: "http://niadminv1-api:${NIADMINV1_API_PORT}"
+      NIADMINV1_API_HTTPS: "https://niadminv1-api:${NIADMINV1_API_PORT}"
+      NIAdminV1: "http://niadminv1-api:${NIADMINV1_API_PORT}"
+      NIBankECheck: "http://nibank-api:${NIBANK_API_PORT}"
+      OTEL_SERVICE_NAME: "apitestclientblazor"
+      GridAI__Ollama__Endpoint: "http://host.docker.internal:11434/v1"
+    ports:
+      - "${APITESTCLIENTBLAZOR_PORT}:${APITESTCLIENTBLAZOR_PORT}"
+    depends_on:
+      - nibank-api
+      - niadminv1-api
+    networks:
+      - "aspire"
+    deploy:
+      # Internal test client, not customer-facing -- single replica is fine.
+      mode: replicated
+      placement:
+        constraints:
+          - "node.role == worker"
+      replicas: 1
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+
+  webfrontend:
+    image: "${WEBFRONTEND_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${WEBFRONTEND_PORT}"
+      ConnectionStrings__cache: "cache:6379,password=${CACHE_PASSWORD}"
+      CACHE_HOST: "cache"
+      CACHE_PORT: "6379"
+      CACHE_PASSWORD: "${CACHE_PASSWORD}"
+      CACHE_URI: "redis://:${CACHE_PASSWORD}@cache:6379"
+      APISERVICE_HTTP: "http://apiservice:${APISERVICE_PORT}"
+      services__apiservice__http__0: "http://apiservice:${APISERVICE_PORT}"
+      APISERVICE_HTTPS: "https://apiservice:${APISERVICE_PORT}"
+      BLAZORNICHECK_HTTP: "http://blazornicheck:${BLAZORNICHECK_PORT}"
+      services__blazornicheck__http__0: "http://blazornicheck:${BLAZORNICHECK_PORT}"
+      BLAZORNICHECK_HTTPS: "https://blazornicheck:${BLAZORNICHECK_PORT}"
+      OTEL_SERVICE_NAME: "webfrontend"
+    ports:
+      - "${WEBFRONTEND_PORT}"
+    depends_on:
+      - apiservice
+    networks:
+      - "aspire"
+    deploy:
+      # Blazor Server, expected concurrency ~1 user -- sized small on
+      # purpose. replicas: 2 here is for node failover, not load.
+      mode: replicated
+      placement:
+        constraints:
+          - "node.role == worker"
+      replicas: 2
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+
+  scheduler:
+    # Built from InternalScheduler/Dockerfile (plain Alpine + bash + curl, NOT
+    # an Aspire-published .NET project -- build and push it to Harbor the same
+    # way as the other application images, it just isn't produced by
+    # `dotnet run -- --publisher docker-compose`). Replaces the in-process
+    # schedulers removed from nibank-api and niadminv1-api: three shell loops,
+    # each POSTing to an internal-only endpoint on its own interval. See
+    # InternalScheduler/entrypoint.sh for why this is plain loops and not cron
+    # (cron's 1-minute granularity floor can't express the 20-second interval).
+    image: "${SCHEDULER_IMAGE}"
+    environment:
+      NIBANK_API_URL: "http://nibank-api:${NIBANK_API_PORT}"
+      NIADMINV1_API_URL: "http://niadminv1-api:${NIADMINV1_API_PORT}"
+      INTERNAL_SCHEDULER_SECRET: "${INTERNAL_SCHEDULER_SECRET}"
+      # Defaults match what the removed in-process jobs used to run at;
+      # override here if the cadence ever needs to change, no rebuild needed.
+      PENDING_CONFIRMATIONS_INTERVAL_SECONDS: "20"
+      EXPIRED_ISSUANCES_INTERVAL_SECONDS: "300"
+      SIGNING_SWEEP_INTERVAL_SECONDS: "300"
+    depends_on:
+      - nibank-api
+      - niadminv1-api
+    networks:
+      - "aspire"
+    deploy:
+      mode: replicated
+      placement:
+        constraints:
+          - "node.role == worker"
+      replicas: 1
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+        reservations:
+          cpus: "0.1"
+          memory: 64M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+
+networks:
+  aspire:
+    # overlay (not bridge) is required for cross-node communication in a
+    # multi-host Swarm cluster -- bridge only works within a single host.
+    driver: overlay
+    attachable: true

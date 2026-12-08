@@ -1,0 +1,1130 @@
+﻿@page "/checkalter/outgoingBK"
+@using BlazorAdminV3.Services
+@using NIECheckCommon.Models
+@using Telerik.Blazor.Components
+@inject CheckQueryOutGoingService QueryService
+@inject ILogger<AlterLocalOutGoing> Logger
+
+<PageTitle>(發票人)電子支票申請作業</PageTitle>
+<!-- ⭐ 修改這裡：加上高度與 overflow-y 讓頁面可垂直滾動 -->
+<div class="container-fluid py-4" style="height: calc(100vh - 100px); overflow-y: auto;">
+<div class="container-fluid py-4">
+    <!-- 頁面標題 -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="d-flex align-items-center">
+                <TelerikSvgIcon Icon="@SvgIcon.Search" Size="@ThemeConstants.SvgIcon.Size.Large" Class="me-2" />
+                    發票銀行(發票人)電子支票申請作業
+            </h2>
+                <p class="text-muted">發票銀行收到的電子支票申請作業</p>
+        </div>
+    </div>
+
+    
+    <!-- inline row for label + radio group -->
+    <div class="inline-row mode-dark-blue">
+        <label class="k-label k-form-label" style="margin:0; text-align:right; white-space:nowrap;">
+
+            <h5 class="mb-0">
+                <TelerikSvgIcon Icon="@SvgIcon.FilterClear" Class="me-2" />
+                申請作業模式
+            </h5>
+        </label>
+        <TelerikRadioGroup Data="@OutGoingA3"
+                           @bind-Value="@outGoingA3"
+                           Layout="@RadioGroupLayout.Horizontal" />
+    </div>
+    <br />
+    <!-- 查詢條件區塊 -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">
+                <TelerikSvgIcon Icon="@SvgIcon.FilterClear" Class="me-2" />
+                查詢條件
+            </h5>
+        </div>
+        <div class="card-body">
+            <EditForm Model="@searchCriteria" OnValidSubmit="@HandleSearch">
+                <DataAnnotationsValidator />
+                
+                <!-- 新增：顯示所有驗證錯誤的摘要 -->
+                <ValidationSummary class="alert alert-danger" />
+                
+                <div class="row g-3">
+                    <!-- 基本查詢條件 -->
+                    <div class="col-12">
+                        <h6 class="text-primary border-bottom pb-2">基本資訊</h6>
+                    </div>
+
+                    <!-- 支票號碼 -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">
+                            <TelerikSvgIcon Icon="@SvgIcon.Barcode" Class="me-1" />
+                            支票號碼
+                        </label>
+                        <TelerikTextBox @bind-Value="@searchCriteria.checkNo"
+                                        Placeholder="例如: AB0001234"
+                                        MaxLength="9"
+                                        ShowClearButton="true"
+                                        Width="100%" />
+                        <small class="text-muted">前2碼英文+後7碼數字</small>
+                        <!-- 新增：顯示此欄位的驗證錯誤 -->
+                        <ValidationMessage For="@(() => searchCriteria.checkNo)" class="text-danger small" />
+                    </div>
+
+                    <!-- 發票人帳號 -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">
+                            <TelerikSvgIcon Icon="@SvgIcon.User" Class="me-1" />
+                            發票人帳號
+                        </label>
+                        <TelerikTextBox @bind-Value="@searchCriteria.drwrAcctNo"
+                                        Placeholder="例如: 000123456"
+                                        MaxLength="16"
+                                        ShowClearButton="true"
+                                        Width="100%" />
+                        <ValidationMessage For="@(() => searchCriteria.drwrAcctNo)" class="text-danger small" />
+                    </div>
+
+                    <!-- 付款行代號 -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">
+                            <TelerikSvgIcon Icon="@SvgIcon.MapMarkerTarget" Class="me-1" />
+                            付款行代號
+                        </label>
+                        <TelerikTextBox @bind-Value="@searchCriteria.payingBkCod"
+                                        Placeholder="例如: 011234567"
+                                        MaxLength="9"
+                                        ShowClearButton="true"
+                                        Width="100%" />
+                        <ValidationMessage For="@(() => searchCriteria.payingBkCod)" class="text-danger small" />
+                    </div>
+                        <!-- 提示行代號 -->
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">
+                                <TelerikSvgIcon Icon="@SvgIcon.MapMarkerTarget" Class="me-1" />
+                                提示行代號
+                            </label>
+                            <TelerikTextBox @bind-Value="@searchCriteria.payeeBkCod"
+                                            Placeholder="例如: 011234567"
+                                            MaxLength="9"
+                                            Width="100%" />
+                            <ValidationMessage For="@(() => searchCriteria.payeeBkCod)" class="text-danger small" />
+                        </div>
+
+
+                        <!-- 執票人帳號 -->
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">
+                                <TelerikSvgIcon Icon="@SvgIcon.MapMarkerTarget" Class="me-1" />
+                                執票人帳號
+                            </label>
+                            <TelerikTextBox @bind-Value="@payeeAcctInfo"
+                                            Placeholder="例如: 011234567"
+                                            MaxLength="9"
+                                            ShowClearButton="true"
+                                            Width="100%" />
+                            <ValidationMessage For="@(() => payeeAcctInfo)" class="text-danger small" />
+                        </div>
+                        <!-- 票據種類 -->
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">票據種類</label>
+                            <TelerikComboBox Data="@checkTypes_Options"
+                                             TextField="Text"
+                                             ValueField="Value"
+                                             @bind-Value="@searchCriteria.checkType"
+                                             Placeholder="選擇票據種類..."
+                                             ShowClearButton="true"
+                                             Filterable="true">
+                            </TelerikComboBox>
+                            <ValidationMessage For="@(() => searchCriteria.checkType)" class="text-danger small" />
+                        </div>
+                    <!-- 票據狀態 -->
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">票據狀態</label>
+                            <TelerikComboBox Data="@checkStatus_Options" 
+                                     TextField="Text"
+                                     ValueField="Value" 
+                                     @bind-Value="@searchCriteria.checkstatus"
+                                     Placeholder="Select an item..." 
+                                     ShowClearButton="true" 
+                                     Filterable="true">
+                            </TelerikComboBox>
+                            <ValidationMessage For="@(() => searchCriteria.checkstatus)" class="text-danger small" />
+                        </div>
+                    </div>
+
+
+
+                    <!-- 日期查詢 -->
+                    <div class="col-12 mt-4">
+                        <h6 class="text-primary border-bottom pb-2">日期範圍</h6>
+                    </div>
+
+                    <!-- 查詢日期起 -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">
+                            查詢日期起 <span class="text-danger">*</span>
+                        </label>
+                        <TelerikDatePicker @bind-Value="@inquBegDate"
+                                           Format="yyyyMMdd"
+                                           Placeholder="選擇發票日開始日期"
+                                           ShowClearButton="true"
+                                           Width="100%" />
+                        <ValidationMessage For="@(() => inquBegDate)" class="text-danger small" />
+                    </div>
+
+                    <!-- 查詢日期迄 -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">
+                            查詢日期迄 <span class="text-danger">*</span>
+                        </label>
+                        <TelerikDatePicker @bind-Value="@inquEndDate"
+                                           Format="yyyyMMdd"
+                                           Placeholder="選擇發票日結束日期"
+                                           ShowClearButton="true"
+                                           Width="100%" />
+                        <ValidationMessage For="@(() => inquEndDate)" class="text-danger small" />
+                    </div>
+
+                   @*  <!-- 發票日 -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">發票日</label>
+                        <TelerikDatePicker @bind-Value="@checkDate"
+                                           Format="yyyyMMdd"
+                                           Placeholder="選擇發票日"
+                                           Width="100%" />
+                    </div> *@
+
+                    <!-- 欲提示日期 - 修正 Tooltip context 衝突 -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">
+                            欲提示日期
+                            <TelerikTooltip TargetSelector=".prsnclrgd-info" Position="TooltipPosition.Top">
+                                <Template Context="tooltipContext">
+                                    99999999 表示暫不提示
+                                </Template>
+                            </TelerikTooltip>
+                        </label>
+                        <TelerikTextBox @bind-Value="@searchCriteria.prsnClrgD"
+                                        Placeholder="99999999"
+                                        MaxLength="8"
+                                        Width="100%"
+                                        Class="prsnclrgd-info" />
+                        <small class="text-muted">99999999=暫不提示</small>
+                    </div>
+
+                    <!-- 進階查詢條件 -->
+                    <div class="col-12 mt-4">
+                        <h6 class="text-primary border-bottom pb-2">進階條件</h6>
+                    </div>
+
+                    <!-- 交易類型3.1 -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">
+                                電子支票申請作業類型(txType3_1, API 3.0)
+                        </label>
+                       
+                        <TelerikComboBox Data="@txType3_1Options"
+                                            TextField="@nameof(TxTypeOption.Text)"
+                                            ValueField="@nameof(TxTypeOption.Value)"
+                                            @bind-Value="@searchCriteria.txType3_1"
+                                            Placeholder="選擇類型..."
+                                            ShowClearButton="true"
+                                            Filterable="true">
+                        </TelerikComboBox>
+                    </div>
+
+                 
+                    <!-- 交易類型1.1 -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">
+                                電子支票交易類型 (txType1_1, API 1.0)
+                        </label>
+                        
+
+                        <TelerikComboBox Data="@txType1_1Options"
+                                            TextField="@nameof(TxTypeOption.Text)"
+                                            ValueField="@nameof(TxTypeOption.Value)"
+                                             @bind-Value="@searchCriteria.txType1_1"
+                                            Placeholder="選擇類型..."
+                                            ShowClearButton="true"
+                                            Filterable="true">
+                        </TelerikComboBox>
+                    </div>
+                </div>
+
+                <!-- 按鈕區 -->
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <TelerikButton OnClick="@ClearSearch"
+                                   Icon="@SvgIcon.FilterClear"
+                                   ThemeColor="Light">
+                        清除條件
+                    </TelerikButton>
+                    <TelerikButton ButtonType="@ButtonType.Submit"
+                                   Icon="@SvgIcon.Search"
+                                   ThemeColor="@ThemeConstants.Button.ThemeColor.Success"
+                                   Enabled="@(!isSearching)">
+                        @if (isSearching)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                            <span>查詢中...</span>
+                        }
+                        else
+                        {
+                            <span>查詢</span>
+                        }
+                    </TelerikButton>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+
+    <!-- 查詢結果訊息 -->
+    @* @if (!string.IsNullOrEmpty(responseMessage))
+    {
+        <TelerikNotification @ref="@NotificationRef" Class="my-3"></TelerikNotification>
+    } *@
+
+        <TelerikNotification @ref="@NotificationRef" Class="MyTelerikNotification"></TelerikNotification>
+
+    <!-- 查詢結果 Grid -->
+    @if (hasSearched)
+    {
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <TelerikSvgIcon Icon="@SvgIcon.Grid" Class="me-2" />
+                    查詢結果 (共 @totalRecords 筆)
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <TelerikGrid Data="@GridData"
+                             TItem="CheckInfoDB"
+                             Pageable="true"
+                             PageSize="20"
+                             Sortable="true"
+                             FilterMode="@GridFilterMode.FilterMenu"
+                             Resizable="true"
+                             Height="600px"
+                             @bind-SelectedItems="@SelectedItems"
+                             SelectionMode="@GridSelectionMode.Single">
+                    <!-- 使用 DetailTemplate 標籤避免欄位初始化器問題 -->
+                    <DetailTemplate>
+                            @{
+                                var check = context as CheckInfoDB;
+                            }
+                        <div class="p-4 bg-light">
+                            <TelerikTabStrip>
+                                <!-- Tab 1: 基本資訊 -->
+                                <TabStripTab Title="基本資訊">
+                                    <Content>
+                                        @RenderBasicInfo(check!)
+                                    </Content>
+                                </TabStripTab>
+
+                                <!-- Tab 2: 執票人資訊 -->
+                                <TabStripTab Title="執票人資訊">
+                                    <Content>
+                                        @RenderPayeeInfo(check!)
+                                    </Content>
+                                </TabStripTab>
+
+                                <!-- Tab 3: 背書轉讓資訊 -->
+                                <TabStripTab Title="背書資訊">
+                                    <Content>
+                                        @RenderEndorsementInfo(check!)
+                                    </Content>
+                                </TabStripTab>
+
+                                <!-- Tab 4: 保證資訊 -->
+                                <TabStripTab Title="保證資訊">
+                                    <Content>
+                                        @RenderBondInfo(check!)
+                                    </Content>
+                                </TabStripTab>
+
+                                <!-- Tab 4.5: 單據憑證資料 -->
+                                <TabStripTab Title="單據憑證">
+                                    <Content>
+                                        @RenderProofInfo(check!)
+                                    </Content>
+                                </TabStripTab>
+
+                                <!-- Tab 5: 簽章資訊 -->
+                                <TabStripTab Title="簽章資訊">
+                                    <Content>
+                                        @RenderSignatureInfo(check!)
+                                    </Content>
+                                </TabStripTab>
+                                <!-- Tab 6: 附言欄 -->
+                                <TabStripTab Title="附言欄">
+                                <Content>
+                                     @RenderComment(check!)
+                                </Content>
+                                </TabStripTab>
+                            </TelerikTabStrip>
+                        </div>
+                    </DetailTemplate>
+
+                   
+
+                    <GridToolBar>
+                        <GridToolBarExcelExportTool>
+                            Export to Excel
+                        </GridToolBarExcelExportTool>
+                    </GridToolBar>
+
+
+                    <GridColumns>
+                        <!-- Expand Column -->
+                        <GridCheckboxColumn Width="50px" />
+
+                        <!-- 支票號碼 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.checkNo)"
+                                    Title="支票號碼"
+                                    Width="150px">
+                            <Template>
+                                @{
+                                        var check = context as CheckInfoDB;
+                                    <span class="badge bg-success fs-6">@check!.checkNo</span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                        <!-- 發票人帳號 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.drwrAcctNo)"
+                                    Title="發票人帳號"
+                                    Width="150px">
+                            <Template>
+                                @{
+                                        var check = context as CheckInfoDB;
+                                    <span class="badge bg-info text-dark">@check!.drwrAcctNo</span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                        <!-- 付款行代號 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.payingBkCod)"
+                                    Title="付款行代號"
+                                    Width="140px">
+                        </GridColumn>
+
+                        <!-- 票據種類 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.checkType)"
+                                    Title="票據種類"
+                                    Width="120px">
+                            <Template>
+                                @{
+                                        var check = context as CheckInfoDB;
+                                    <span class="badge bg-secondary">
+                                        @(check!.checkType == "61" ? "電子支票" : check.checkType)
+                                    </span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                        <!-- 發票日 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.checkD)"
+                                    Title="發票日"
+                                    Width="130px">
+                            <Template>
+                                @{
+                                        var check = context as CheckInfoDB;
+                                    <span>@FormatDate(check!.checkD)</span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                        <!-- 金額 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.amt)"
+                                    Title="金額"
+                                    Width="150px"
+                                    DisplayFormat="{0:N0}">
+                            <Template>
+                                @{
+                                        var check = context as CheckInfoDB;
+                                    <span class="text-end d-block fw-bold text-success">
+                                        NT$ @check!.amt.ToString("N0")
+                                    </span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                        <!-- 票據狀態 -->
+                        <GridColumn Field="@nameof(CheckInfoDB.checkstatus)"
+                                    Title="票據狀態"
+                                    Width="150px">
+                            <Template>
+                                @{
+                                    var check = context as CheckInfoDB;
+                                    var statusClass = GetStatusBadgeClass(check!.checkstatus);
+                                    var statusText = GetStatusText(check.checkstatus);
+                                    <span class="badge @statusClass">@statusText</span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                        <!-- 發票人 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.drwr)"
+                                    Title="發票人"
+                                    Width="200px">
+                        </GridColumn>
+
+                        <!-- 提示行代號 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.payeeBkCod)"
+                                    Title="提示行代號"
+                                    Width="140px">
+                        </GridColumn>
+
+                            <!-- 附言欄 -->
+                         <GridColumn Title="附言欄"
+                                    Width="130px">
+                            <Template>
+                                @{
+                                   var check = context as CheckInfoDB;
+                                    <span class="text-muted">@check!.comment</span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                            <!-- 操作按鈕 -->
+                            <GridCommandColumn Width="200px" Title="操作" Locked="true">
+                                <Template>
+                                    @{
+                                        var account = context as CheckInfoDB;
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <TelerikButton OnClick="@(() => Approve(account!))"
+                                                           Icon="@SvgIcon.Exe"
+                                                           ThemeColor="@ThemeConstants.Button.ThemeColor.Success"
+                                                           Title="拉取支票號碼">
+                                                @outGoingA3.Substring(3)
+                                            </TelerikButton>
+
+                                            <TelerikButton OnClick="@(() => Reject(account!))"
+                                                           Icon="@SvgIcon.Cancel"
+                                                           ThemeColor="@ThemeConstants.Button.ThemeColor.Primary"
+                                                           Title="增加支票數量">
+                                                駁回
+                                            </TelerikButton>
+
+                                        </div>
+                                    }
+                                </Template>
+                            </GridCommandColumn>
+
+
+
+                    </GridColumns>
+                </TelerikGrid>
+            </div>
+        </div>
+    }
+</div>
+</div>
+
+
+
+<!-- ⭐ 可選：加上自訂滾動條樣式 -->
+<style>
+    .container-fluid::-webkit-scrollbar {
+        width: 10px;
+    }
+    
+    .container-fluid::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 5px;
+    }
+    
+    .container-fluid::-webkit-scrollbar-thumb {
+        background: #28a745;
+        border-radius: 5px;
+    }
+    
+    .container-fluid::-webkit-scrollbar-thumb:hover {
+        background: #218838;
+    }
+
+    .MyTelerikNotification .k-notification-container .k-notification {
+        width: 300px;
+        height: 150px;
+        font-size: 1.5em;
+        @*  text-align: center;
+        align-items: center; *@
+        align-self: start;
+    }
+
+    .mode-dark-blue {
+        background-color: #198754;
+        padding: 10px 12px;
+        border-radius: 6px;
+    }
+
+        .mode-dark-blue .k-radio-label,
+        .mode-dark-blue .k-label {
+            color: #fff;
+        }
+</style>
+@code {
+
+    private string inGoingA3 { get; set; } = "01:退回";
+    private IEnumerable<string> InGoingA3 { get; set; } = new List<string> { "01:退回", "02:作廢", "05:撤銷付款委託", "06:取消撤銷付款委託" };
+
+
+    private string outGoingA3 { get; set; } = "03:融資註記";
+    private IEnumerable<string> OutGoingA3 { get; set; } = new List<string> { "03:融資註記", "04:取消融資註記", "07:當日提示(含重行提示)" };
+
+
+    // Search criteria using CheckInfo6_1_In (InGoing specific)
+    private CheckInfo6_1_In searchCriteria = new()
+        {
+            checkType = "61",
+            checkNo = null/* "" */,
+            drwrAcctNo = null/* "" */,
+            checkD = null/* "" */,
+            payingBkCod = null/* "" */,
+            inquBegD = DateTime.Now.AddMonths(-1).ToString("yyyyMMdd"),
+            inquEndD = DateTime.Now.ToString("yyyyMMdd"),
+            prsnClrgD = "99999999",
+            payeeBkCod = null,
+            payeeAcctInfo = null,
+            txType3_1 = null/* "" */,
+            txType1_1 = null/* "" */,
+            checkstatus = null
+        };
+
+    private DateTime? inquBegDate = DateTime.Now.AddMonths(-1);
+    private DateTime? inquEndDate = DateTime.Now;
+    private DateTime? checkDate;
+    private string? payeeAcctInfo = null;
+    private List<string> checkTypes = new() { "61" };
+
+    private List<TxTypeOption> checkTypes_Options = new()
+    {
+        new TxTypeOption { Value = "00", Text = "00 - n/a" },
+        new TxTypeOption { Value = "61", Text = "61 - 電子支票" },
+        new TxTypeOption { Value = "62", Text = "62 - 電子本行支票" }
+    };
+
+
+    private List<string> checkStatus = new() { "01", "02", "03" };
+
+    ///  "01" => "簽發待確認", "02" => "背書待確認", "03" => "正常確認",
+    ///  "04" => "待支付",   "05" => "已支付", "06" => "變更待確認",
+    ///  
+    private List<TxTypeOption> checkStatus_Options = new()
+    {
+        new TxTypeOption { Value = "00", Text = "00 - n/a" },
+        new TxTypeOption { Value = "01", Text = "01 - 簽發待確認" },
+        new TxTypeOption { Value = "02", Text = "02 - 背書待確認" },
+        new TxTypeOption { Value = "03", Text = "03 - 正常確認" },
+        new TxTypeOption { Value = "04", Text = "04 - 待支付" },
+        new TxTypeOption { Value = "05", Text = "05 - 已支付" },
+        new TxTypeOption { Value = "06", Text = "06 - 變更待確認" }
+    };
+
+
+    // InGoing specific: Transaction Type options
+    private List<TxTypeOption> txType3_1Options = new()
+    {
+        new TxTypeOption { Value = "00", Text = "00 - n/a" },
+        new TxTypeOption { Value = "01", Text = "01 - 退回" },
+        new TxTypeOption { Value = "02", Text = "02 - 作廢" },
+        new TxTypeOption { Value = "03", Text = "03 - 融資註記" },
+        new TxTypeOption { Value = "04", Text = "04 - 取消融資註記" },
+        new TxTypeOption { Value = "05", Text = "05 - 撤銷付款委託" },
+        new TxTypeOption { Value = "06", Text = "06 - 取消撤銷付款委託" },
+        new TxTypeOption { Value = "07", Text = "07 - 當日提示(含重行提示)" },
+        new TxTypeOption { Value = "08", Text = "08 - 退票假處份)" }
+    };
+
+    private List<TxTypeOption> txType1_1Options = new()
+    {
+        new TxTypeOption { Value = "00", Text = "00 - n/a" },
+        new TxTypeOption { Value = "01", Text = "01 - 簽發支票" },
+        new TxTypeOption { Value = "02", Text = "02 - 背書轉讓" },
+        new TxTypeOption { Value = "03", Text = "03 - 轉存" }
+    };
+
+    // Query results
+    //private List<CheckInfo6_2> GridData = new();
+    private List<CheckInfoDB> GridData = new();
+    private IEnumerable<CheckInfoDB> SelectedItems { get; set; } = Enumerable.Empty<CheckInfoDB>();
+    private List<string> SearchableFields = new() 
+    { 
+        nameof(CheckInfo6_2.checkNo),
+        nameof(CheckInfo6_2.drwrAcctNo),
+        nameof(CheckInfo6_2.payingBkCod),
+        nameof(CheckInfo6_2.drwr)
+    };
+
+    private bool hasSearched = false;
+    private bool isSearching = false;
+    private string? responseMessage;
+    private bool isSuccess = false;
+    private int totalRecords = 0;
+    private TelerikNotification? NotificationRef;
+
+    /// <summary>
+    /// Handle search submission
+    /// </summary>
+    private async Task HandleSearch()
+    {
+        isSearching = true;
+        ClearMessage();
+
+        try
+        {
+            // Convert dates
+            if (inquBegDate.HasValue)
+                searchCriteria.inquBegD = inquBegDate.Value.ToString("yyyyMMdd");
+
+            if (inquEndDate.HasValue)
+                searchCriteria.inquEndD = inquEndDate.Value.ToString("yyyyMMdd");
+
+            if (checkDate.HasValue)
+                searchCriteria.checkD = checkDate.Value.ToString("yyyyMMdd");
+
+            // Validate date range
+            if (inquBegDate.HasValue && inquEndDate.HasValue && inquBegDate > inquEndDate)
+            {
+                ShowNotification("驗證錯誤", "查詢開始日期不能大於結束日期", "error");
+                return;
+            }
+            if (payeeAcctInfo == null) searchCriteria.payeeAcctInfo = null;
+            else
+            {
+                searchCriteria.payeeAcctInfo = payeeAcctInfo.PadLeft(16, '0');
+            }
+
+
+            // Execute query
+            var result = await QueryService.QueryCheckLocalExAsync(searchCriteria);
+
+            // if (result.rCode == "0000" || string.IsNullOrEmpty(result.rCode))
+            if (result.Count >0)
+            {
+                GridData = result;/* result.listCheckInfo ?? new List<CheckInfo6_2>(); */
+                totalRecords = GridData.Count;
+                hasSearched = true;
+                isSuccess = true;
+                ShowNotification("查詢成功", $"共找到 {totalRecords} 筆資料", "success");
+                
+                Logger.LogInformation("InGoing query successful. Found {Count} records", totalRecords);
+            }
+            else
+            {
+                GridData = new /* List<CheckInfo6_2> */List<CheckInfoDB>();
+                totalRecords = 0;
+                hasSearched = true;
+                isSuccess = false;
+                //ShowNotification("查詢失敗", $"錯誤代碼: {result.rCode} - {result.rCodeDesc}", "error");
+                ShowNotification("查詢失敗", $"錯誤代碼 0012-查無此票據資訊", "error");
+                // Logger.LogWarning("InGoing query failed. Code: {Code}, Message: {Message}", 
+                //     result.rCode, result.rCodeDesc);
+            }
+        }
+        catch (Exception ex)
+        {
+            GridData = new /* List<CheckInfo6_2> */List<CheckInfoDB>();
+            totalRecords = 0;
+            hasSearched = true;
+            isSuccess = false;
+            // ShowNotification("系統錯誤", $"查詢發生錯誤: {ex.Message}", "error");
+            ShowNotification("查詢失敗", $"錯誤代碼 0363-不明錯誤發生", "error");
+            Logger.LogError(ex, "Error during InGoing check query");
+        }
+        finally
+        {
+            isSearching = false;
+        }
+    }
+
+    /// <summary>
+    /// Clear search criteria
+    /// </summary>
+    private void ClearSearch()
+    {
+        searchCriteria = new CheckInfo6_1_In
+            {
+            checkType = "61",
+            checkNo = null/* "" */,
+            drwrAcctNo = null/* "" */,
+            checkD = null/* "" */,
+            payingBkCod = null/* "" */,
+            inquBegD = DateTime.Now.AddMonths(-1).ToString("yyyyMMdd"),
+            inquEndD = DateTime.Now.ToString("yyyyMMdd"),
+            prsnClrgD = "99999999",
+            payeeBkCod = null,
+            payeeAcctInfo = null,
+            txType3_1 = null/* "" */,
+            txType1_1 = null/* "" */
+            };
+        
+        inquBegDate = DateTime.Now.AddMonths(-1);
+        inquEndDate = DateTime.Now;
+        checkDate = null;
+        
+        GridData = new /* List<CheckInfo6_2> */List<CheckInfoDB>();
+        hasSearched = false;
+        totalRecords = 0;
+        ClearMessage();
+        
+        Logger.LogInformation("Search criteria cleared");
+    }
+
+    private void ClearMessage() => responseMessage = null;
+
+    private void ExportToExcel()
+    {
+        Logger.LogInformation("Exporting {Count} InGoing records to Excel", GridData.Count);
+        // TODO: Implement Excel export
+    }
+
+    private string FormatDate(string dateStr)
+    {
+        if (string.IsNullOrEmpty(dateStr) || dateStr.Length != 8)
+            return dateStr;
+
+        try
+        {
+            return $"{dateStr.Substring(0, 4)}/{dateStr.Substring(4, 2)}/{dateStr.Substring(6, 2)}";
+        }
+        catch
+        {
+            return dateStr;
+        }
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "01" => "bg-warning text-dark",
+            "02" => "bg-info",
+            "03" => "bg-success",
+            "04" => "bg-primary",
+            "05" => "bg-secondary",
+            "06" => "bg-warning",
+            _ => "bg-light text-dark"
+        };
+    }
+
+    private string GetStatusText(string status)
+    {
+        return status switch
+        {
+            "01" => "簽發待確認",
+            "02" => "背書待確認",
+            "03" => "正常確認",
+            "04" => "待支付",
+            "05" => "已支付",
+            "06" => "變更待確認",
+            _ => status
+        };
+    }
+
+    private string GetPayingPlaceName(string code)
+    {
+        return code switch
+        {
+            "63000" => "台北市",
+            "64000" => "高雄市",
+            "65000" => "新北市",
+            "66000" => "台中市",
+            "67000" => "台南市",
+            "68000" => "桃園市",
+            "10002" => "宜蘭縣",
+            "10004" => "新竹縣",
+            "10005" => "苗栗縣",
+            "10007" => "彰化縣",
+            "10008" => "南投縣",
+            "10009" => "雲林縣",
+            "10010" => "嘉義縣",
+            "10013" => "屏東縣",
+            "10014" => "台東縣",
+            "10015" => "花蓮縣",
+            "10016" => "澎湖縣",
+            "10017" => "基隆市",
+            "10018" => "新竹市",
+            "10020" => "嘉義市",
+            "09007" => "連江縣",
+            "09020" => "金門縣",
+            _ => code
+        };
+    }
+
+    private void ShowNotification(string title, string message, string type)
+    {
+        if (NotificationRef != null)
+        {
+            NotificationRef.Show(new NotificationModel
+            {
+                Text = $"{title} : {message}",
+                ThemeColor = type == "success" ? "success" : type == "error" ? "error" : "info",
+                CloseAfter = 4000
+            });
+        }
+    }
+
+    // 將 DetailTemplate 拆分為多個 RenderFragment 方法
+    private RenderFragment RenderBasicInfo(/* CheckInfo6_2 */CheckInfoDB check) => __builder =>
+    {
+        <div class="row g-3">
+            <div class="col-md-6">
+                <table class="table table-sm table-bordered">
+                    <tbody>
+                        <tr>
+                            <th class="bg-success text-white" style="width: 40%">支票號碼</th>
+                            <td><span class="badge bg-success">@check.checkNo</span></td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">票據狀態</th>
+                            <td><span class="badge @GetStatusBadgeClass(check.checkstatus)">@GetStatusText(check.checkstatus)</span></td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">發票人帳號</th>
+                            <td>@check.drwrAcctNo</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">發票人</th>
+                            <td>@check.drwr</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">發票人統編</th>
+                            <td>@check.drwrID</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">付款行代號</th>
+                            <td>@check.payingBkCod</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">付款行名稱</th>
+                            <td>@check.payingBkName</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">付款行電話</th>
+                            <td>@check.payingBkTel</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-sm table-bordered">
+                    <tbody>
+                        <tr>
+                            <th class="bg-success text-white" style="width: 40%">發票日</th>
+                            <td>@FormatDate(check.checkD)</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">幣別</th>
+                            <td>@check.currCod</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">金額</th>
+                            <td class="fw-bold text-success">NT$ @check.amt.ToString("N0")</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">票據種類</th>
+                            <td>@(check.checkType == "61" ? "電子支票" : check.checkType)</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">票據樣式</th>
+                            <td>@(check.chTmplt == "C" ? "中文樣式" : "英文樣式")</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">提示行代號</th>
+                            <td>@check.payeeBkCod</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">執票人帳號</th>
+                            <td>@check.payeeAcctInfo</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">禁止背書轉讓</th>
+                            <td>
+                                @if (check.payeeOnly)
+                                {
+                                    <span class="badge bg-danger">是</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">否</span>
+                                }
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(check.comment))
+        {
+            <div class="alert alert-info mt-3">
+                <strong>附言欄:</strong> @check.comment
+            </div>
+        }
+    };
+
+    private RenderFragment RenderPayeeInfo(/* CheckInfo6_2 */CheckInfoDB check) => __builder =>
+    {
+        <table class="table table-sm table-bordered">
+            <tbody>
+                <tr>
+                    <th class="bg-success text-white" style="width: 30%">執票人身份識別代碼</th>
+                    <td>
+                        @(check.payeeNo switch
+                        {
+                            "01" => "企業戶統編",
+                            "02" => "個人戶手機號碼",
+                            "03" => "個人戶戶名",
+                            "04" => "個人戶統編末4碼",
+                            _ => check.payeeNo
+                        })
+                    </td>
+                </tr>
+                <tr>
+                    <th class="bg-success text-white">執票人身份資訊</th>
+                    <td class="font-monospace">@check.payeeIdNo</td>
+                </tr>
+                <tr>
+                    <th class="bg-success text-white">付款地</th>
+                    <td>@GetPayingPlaceName(check.payingPlace)</td>
+                </tr>
+            </tbody>
+        </table>
+    };
+
+    private RenderFragment RenderEndorsementInfo(/* CheckInfo6_2 */CheckInfoDB check) => __builder =>
+    {
+        @if (!string.IsNullOrEmpty(check.trnsfDate))
+        {
+            <table class="table table-sm table-bordered">
+                <tbody>
+                    <tr>
+                        <th class="bg-success text-white" style="width: 30%">轉讓日期</th>
+                        <td>@FormatDate(check.trnsfDate)</td>
+                    </tr>
+                    <tr>
+                        <th class="bg-success text-white">背書人資訊</th>
+                        <td>@check.endorser</td>
+                    </tr>
+                    <tr>
+                        <th class="bg-success text-white">背書人統編</th>
+                        <td>@check.endorsID</td>
+                    </tr>
+                    <tr>
+                        <th class="bg-success text-white">執票人統編</th>
+                        <td>@check.assignID</td>
+                    </tr>
+                </tbody>
+            </table>
+        }
+
+        @if (check.listEndorsementExtendedDB != null && check.listEndorsementExtendedDB.Any())
+        {
+            <h6 class="mt-4 mb-3 text-success">背書歷程 (@check.listEndorsementExtendedDB.Count 筆)</h6>
+            <TelerikGrid Data="@check.listEndorsementExtendedDB"
+                         Pageable="true"
+                         PageSize="5"
+                         Height="300px">
+                <GridColumns>
+                    <GridColumn Field="endorser" Title="背書人" />
+                    <GridColumn Field="enendorsID" Title="背書人統編" Width="150px" />
+                </GridColumns>
+            </TelerikGrid>
+        }
+        else
+        {
+            <div class="alert alert-secondary">
+                <i class="bi bi-info-circle me-2"></i>
+                無背書轉讓資訊
+            </div>
+        }
+    };
+
+    private RenderFragment RenderBondInfo(/* CheckInfo6_2 */CheckInfoDB check) => __builder =>
+    {
+        @if (check.listBondDB/* .listBondBase */ != null && check.listBondDB/* .listBondBase */.Any())
+        {
+            <TelerikGrid Data="@check.listBondDB"
+                         Pageable="true"
+                         PageSize="5"
+                         AutoGenerateColumns="true"
+                         Height="300px">
+            </TelerikGrid>
+        }
+        else
+        {
+            <div class="alert alert-secondary">
+                <i class="bi bi-info-circle me-2"></i>
+                無保證資訊
+            </div>
+        }
+    };
+
+    private RenderFragment RenderProofInfo(/* CheckInfo6_2 */CheckInfoDB check) => __builder =>
+    {
+        @if (check.listProofDB/* .listBondBase */ != null && check.listBondDB/* .listBondBase */.Any())
+        {
+            <TelerikGrid Data="@check.listProofDB"
+                         Pageable="true"
+                         PageSize="5"
+                         AutoGenerateColumns="true"
+                         Height="300px">
+            </TelerikGrid>
+        }
+        else
+        {
+            <div class="alert alert-secondary">
+                <i class="bi bi-info-circle me-2"></i>
+                無保證資訊
+            </div>
+        }
+    };
+
+    private RenderFragment RenderSignatureInfo(/* CheckInfo6_2 */CheckInfoDB check) => __builder =>
+    {
+        <table class="table table-sm table-bordered">
+            <tbody>
+                <tr>
+                    <th class="bg-success text-white" style="width: 30%">使用者簽章值</th>
+                    <td class="font-monospace small text-break">@(check.userSigValue ?? "N/A")</td>
+                </tr>
+                <tr>
+                    <th class="bg-success text-white">背書人/轉存人簽章值</th>
+                    <td class="font-monospace small text-break">@(check.endrserSigValue ?? "N/A")</td>
+                </tr>
+                <tr>
+                    <th class="bg-success text-white">銀行簽章值</th>
+                    <td class="font-monospace small text-break">@check.bankSigValue</td>
+                </tr>
+            </tbody>
+        </table>
+    };
+
+    private RenderFragment RenderComment(/* CheckInfo6_2 */CheckInfoDB check) => __builder =>
+    {
+        <TelerikTextArea @bind-Value="@check.comment"
+                         Width="500px"
+                         ResizeMode="TextAreaResizeMode.Auto"
+                         Class="max-height-200" />
+    };
+
+    public class TxTypeOption
+    {
+        public string Value { get; set; } = "";
+        public string Text { get; set; } = "";
+    }
+
+
+    private async Task Approve(CheckInfoDB account)
+    {
+
+    }
+    private async Task Reject(CheckInfoDB account)
+    {
+
+    }
+}

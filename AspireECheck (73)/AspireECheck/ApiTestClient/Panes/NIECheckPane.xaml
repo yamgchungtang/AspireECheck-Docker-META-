@@ -1,0 +1,1998 @@
+﻿<UserControl x:Class="ApiTestClient.Panes.NIECheckPane"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:telerik="http://schemas.telerik.com/2008/xaml/presentation">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" x:Name="HeaderText" FontSize="18" FontWeight="Bold" Margin="0,0,0,12"/>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,6">
+            <TextBlock Text="服務位址：" Width="90"/>
+            <TextBlock x:Name="BaseUrlText"/>
+        </StackPanel>
+
+        <!-- CHANGED (2026-10-29): was a Horizontal StackPanel (label to the left, fixed Width="440"
+             box to the right, MaxHeight="80" letting it grow up to ~5 wrapped lines before scrolling) -
+             the narrow fixed width forced a long access token to wrap across many lines, making this
+             row visibly tall. Switched to Vertical (label on its own line above) so the TextBox below
+             it isn't width-constrained by a sibling label and can stretch to the full row width
+             (default HorizontalAlignment="Stretch", so no explicit Width needed) - wider means fewer
+             wrapped lines for the same token. Height="40" is now a fixed cap (not MaxHeight) sized for
+             about two lines of the default FontSize/Consolas combination plus the TextBox's own
+             padding/border; VerticalScrollBarVisibility="Auto" still lets you scroll to see the rest of
+             a token that needs more than two lines. -->
+        <StackPanel Grid.Row="2" Orientation="Vertical" Margin="0,0,0,6">
+            <TextBlock Text="權杖：" Margin="0,0,0,2"/>
+            <TextBox x:Name="TokenTextBox" IsReadOnly="True" TextWrapping="Wrap"
+                     Height="40" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/>
+        </StackPanel>
+
+        <Button Grid.Row="3" x:Name="LogoutButton" Content="登出" HorizontalAlignment="Left" Width="90"
+                Click="LogoutButton_Click" Margin="0,8,0,12"/>
+
+        <!-- Left nav menu + content area. Add future NIECheck feature sections here as more ListBoxItems;
+             MenuList_SelectionChanged dispatches on Content text. -->
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="160"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <ListBox Grid.Column="0" x:Name="MenuList" SelectionChanged="MenuList_SelectionChanged"
+                     PreviewMouseRightButtonDown="MenuList_PreviewMouseRightButtonDown"
+                     Background="#FFF6DE" BorderBrush="#E8D9A0" BorderThickness="1">
+                <!-- 2026-10-24 新增 (修正版，取代一開始用 ListBox.ItemContainerStyle 的寫法——那個寫法
+                     在 Setter.Value 裡面的 MenuItem 用 Click 屬性掛事件，XAML/BAML 的
+                     IComponentConnector.Connect() 產生的程式碼在這裡會把 connectionId 對應錯物件型別
+                     （MenuItem 被誤判成 ListBoxItem），一開啟這個畫面就直接 XamlParseException /
+                     InvalidCastException，整個視窗都開不起來): 讓每個選單項目的名稱可以直接複製——
+                     右鍵任何一個項目，選「複製功能名稱」就會把被按右鍵的那個項目目前顯示的文字
+                     （Content）複製到剪貼簿，不用先把它點成目前選中的項目。改成跟同檔案裡
+                     ResultsGrid_PreviewMouseRightButtonDown / CopyCell_Click 完全一樣的既有慣例：
+                     ContextMenu 直接掛在 MenuList 這個真正存在於畫面樹（visual tree）上的元素本身
+                     （不是透過 Style/Setter 間接套用），搭配 MenuList 自己的
+                     PreviewMouseRightButtonDown 事件，在按下右鍵的當下先用 FindAncestor&lt;ListBoxItem&gt;
+                     從滑鼠點擊的原始來源往上找出「被按右鍵的是哪一個 ListBoxItem」存進
+                     _rightClickedMenuItem，CopyMenuItemName_Click 再從這個欄位讀出 Content 文字——
+                     跟 CopyCell_Click 讀 _rightClickedCell 的做法一模一樣，已知可以正常運作。 -->
+                <ListBox.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="複製功能名稱" Click="CopyMenuItemName_Click"/>
+                    </ContextMenu>
+                </ListBox.ContextMenu>
+                <ListBoxItem Content="使用者管理"/>
+                <ListBoxItem Content="銀行資料維護"/><!-- 原文字: BankInfoDB CRUD -->
+                <ListBoxItem Content="NIBankECheck登入"/>
+                <ListBoxItem Content="銀行憑證設定"/><!-- 原文字: BankCredential -->
+                <ListBoxItem Content="保護標頭設定"/><!-- 原文字: ProtectedHeader -->
+                <ListBoxItem Content="簽發查詢"/><!-- 原文字: IssueQuery -->
+                <ListBoxItem Content="簽發訊息查詢"/><!-- 原文字: Issue Msg Query -->
+                <ListBoxItem Content="單一分行提示作業(S1)"/><!-- 原文字: PresentOneBank -->
+                <ListBoxItem Content="單一分行提回作業(S3)"/><!-- 原文字: PaidOneBank -->
+                <ListBoxItem Content="單一銀行提示預覽"/><!-- 原文字: PresentOneBankPreview -->
+                <ListBoxItem Content="EC01 參加銀行總行代碼"/>
+                <ListBoxItem Content="EC02 參加銀行分行代碼"/>
+                <ListBoxItem Content="EC03 手續費代碼"/>
+                <ListBoxItem Content="EC04 交易回應代碼"/>
+                <ListBoxItem Content="EC05 申購用途代碼"/>
+                <ListBoxItem Content="EC06 交換區碼"/>
+                <ListBoxItem Content="EC07 縣市代碼"/>
+                <ListBoxItem Content="EC08 次平台業者代碼"/>
+            </ListBox>
+
+            <Grid Grid.Column="2" x:Name="UserManagementPanel">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="使用者管理 User Management" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="2*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Filter bar: POST /api/Account/QueryUsers with branch=CompanyCode (StartsWith match on
+                     the user's Companycode - see UserQueryRequest). Empty box = no company-code filter. -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="公司代碼：" Width="110" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeStartsWith}" ToolTip="前置比對（StartsWith）：query.Where(e =&gt; e.Companycode.StartsWith(輸入值))（AccountController.QueryUsers 的 branch 條件）"><TextBlock Text="abc*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                    <TextBox x:Name="CompanyCodeFilterBox" Width="160" KeyDown="CompanyCodeFilterBox_KeyDown"/>
+                    <Button Content="查詢" Width="80" Margin="8,0,0,0" Click="SearchButton_Click"/>
+                    <Button Content="新增使用者" Width="90" Margin="8,0,0,0" Click="NewUserButton_Click"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="1" x:Name="ContentStatusText" Margin="0,0,0,8"
+                           Text="請輸入公司代碼並點選查詢（留空以查詢所有使用者）。"/>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="ResultsGrid" AutoGenerateColumns="True" IsReadOnly="True"
+                                      SelectionChanged="ResultsGrid_SelectionChanged"
+                                      AutoGeneratingColumn="ResultsGrid_AutoGeneratingColumn"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      Margin="0,0,0,8" telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                </telerik:RadGridView>
+
+                <!-- Add/edit form. NewUserButton_Click clears this for Add mode; selecting a grid row
+                     (ResultsGrid_SelectionChanged) loads it for Edit mode. SaveButton_Click dispatches to
+                     AddUser or UpdateUser2 depending on _editingUserName. -->
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10">
+                    <StackPanel>
+                        <TextBlock x:Name="EditModeText" FontWeight="Bold" Margin="0,0,0,8" Text="新增使用者"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="260"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="帳號：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="UserNameBox" Margin="0,2"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="密碼：" VerticalAlignment="Center"/>
+                            <PasswordBox Grid.Row="1" Grid.Column="1" x:Name="PasswordInput" Margin="0,2"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="顯示名稱：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="DisplayNameBox" Margin="0,2"/>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="公司代碼：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="3" Grid.Column="1" x:Name="CompanyCodeBox" Margin="0,2"/>
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="角色：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="4" Grid.Column="1" x:Name="RolesBox" Margin="0,2"/>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Text="宣告：" Width="120" Margin="0,4,0,0"/>
+                            <TextBox x:Name="ClaimsBox" Width="260" AcceptsReturn="True" TextWrapping="Wrap"
+                                     Height="50" VerticalScrollBarVisibility="Auto"/>
+                        </StackPanel>
+                        <TextBlock x:Name="FormStatusText" Foreground="#B00020" Margin="0,6,0,0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="SaveButton" Content="新增" Width="90" Click="SaveButton_Click"/>
+                            <Button x:Name="DeleteButton" Content="刪除" Width="90" Margin="8,0,0,0"
+                                    Click="DeleteButton_Click" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <!-- BankInfoDB CRUD panel: based on POST /api/BankInfoDBs/QueryBankInfo (query), plus
+                 PostBankInfoDB/PutBankInfoDB/DeleteBankInfoDB (add/edit/delete) - see BankInfoDBsController.cs.
+                 Overlaps UserManagementPanel in the same grid cell; MenuList_SelectionChanged toggles which
+                 one is visible. -->
+            <Grid Grid.Column="2" x:Name="BankInfoPanel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="銀行資訊維護 BankInfoDB CRUD" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="2*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Filter bar: POST /api/BankInfoDBs/QueryBankInfo. Code/Name use StartsWith matching
+                     server-side (see BankInfoDBsController.QueryBankInfo); empty box = no filter on that field. -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="銀行代號：" Width="80" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeStartsWith}" ToolTip="前置比對（StartsWith）：c.Code.StartsWith(輸入值)"><TextBlock Text="abc*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                    <TextBox x:Name="BankCodeFilterBox" Width="120" KeyDown="BankCodeFilterBox_KeyDown"/>
+                    <StackPanel Orientation="Horizontal" Margin="12,0,0,0"><TextBlock Text="銀行名稱：" Width="80" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeStartsWith}" ToolTip="前置比對（StartsWith）：c.Name.StartsWith(輸入值) 或 任一別名起始於輸入值（listAliasDB）"><TextBlock Text="abc*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                    <TextBox x:Name="BankNameFilterBox" Width="160" KeyDown="BankCodeFilterBox_KeyDown"/>
+                    <Button Content="查詢" Width="80" Margin="8,0,0,0" Click="BankSearchButton_Click"/>
+                    <Button Content="新增銀行" Width="90" Margin="8,0,0,0" Click="NewBankButton_Click"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="1" x:Name="BankContentStatusText" Margin="0,0,0,8"
+                           Text="請輸入查詢條件並點選查詢（留空以查詢所有銀行）。"/>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="BankInfoResultsGrid" AutoGenerateColumns="True" IsReadOnly="True"
+                                      SelectionChanged="BankInfoResultsGrid_SelectionChanged"
+                                      AutoGeneratingColumn="BankInfoResultsGrid_AutoGeneratingColumn"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      Margin="0,0,0,8" telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                </telerik:RadGridView>
+
+                <!-- Add/edit form. NewBankButton_Click clears this for Add mode; selecting a grid row
+                     (BankInfoResultsGrid_SelectionChanged) loads it for Edit mode. BankSaveButton_Click
+                     dispatches to PostBankInfoDB or PutBankInfoDB/{id} depending on _editingBankId. -->
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10">
+                    <StackPanel>
+                        <TextBlock x:Name="BankEditModeText" FontWeight="Bold" Margin="0,0,0,8" Text="新增銀行資訊"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="260"/>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="260"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="銀行代號：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="BankCodeBox" Margin="0,2"/>
+
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="銀行名稱：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="BankNameBox" Margin="0,2"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Web伺服器IP：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="BankWebIPBox" Margin="0,2"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="行動裝置IP：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="3" x:Name="BankMobileIPBox" Margin="0,2"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="備用IP：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="BankOtherIPBox" Margin="0,2"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="2" Text="銀行電話：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="2" Grid.Column="3" x:Name="BankTelBox" Margin="0,2"/>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="所在地代碼：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="3" Grid.Column="1" x:Name="BankPlaceBox" Margin="0,2"/>
+                        </Grid>
+
+                        <!-- Editable alias list (BankInfoDB.listAliasDB). Built from the Include(c => c.listAliasDB)
+                             already eager-loaded by QueryBankInfo, edited in-memory here, then sent whole on
+                             Save as part of both PostBankInfoDB (add) and PutBankInfoDB (edit). PutBankInfoDB's
+                             CollectionSyncHelper syncs the submitted array against the existing rows by Id
+                             (Id=0/missing = new, existing Id = update, an existing Id omitted from the array =
+                             deleted - including sending an empty array to clear all aliases) - see
+                             BankInfoDBsController.PutBankInfoDB's doc comment. DeleteBankInfoDB needs no alias
+                             handling here at all: the DB's FK is CASCADE DELETE, so removing the bank removes
+                             its aliases automatically server-side. -->
+                        <StackPanel Margin="0,6,0,0">
+                            <TextBlock Text="別名：" Margin="0,0,0,4"/>
+                            <StackPanel Orientation="Horizontal">
+                                <ListBox x:Name="BankAliasesListBox" Width="300" Height="70" DisplayMemberPath="Name"/>
+                                <StackPanel Margin="8,0,0,0" VerticalAlignment="Top">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBox x:Name="NewAliasNameBox" Width="140" KeyDown="NewAliasNameBox_KeyDown"/>
+                                        <Button Content="新增" Width="60" Margin="6,0,0,0" Click="AddAliasButton_Click"/>
+                                    </StackPanel>
+                                    <Button Content="移除選定別名" Width="206" Margin="0,6,0,0" Click="RemoveAliasButton_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBox x:Name="BankFormStatusText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                     Foreground="#B00020" Width="520" MaxHeight="100" VerticalScrollBarVisibility="Auto"
+                                     BorderThickness="0" Background="Transparent" Padding="0"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" VerticalAlignment="Top"
+                                    Click="CopyBankFormStatusButton_Click"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="BankSaveButton" Content="新增" Width="90" Click="BankSaveButton_Click"/>
+                            <Button x:Name="BankDeleteButton" Content="刪除" Width="90" Margin="8,0,0,0"
+                                    Click="BankDeleteButton_Click" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <!-- NIBankECheck登入 panel: same pattern as NIBankECheckPane's "NIECheck 登入" panel (the mirror-
+                 image feature added earlier) - NIBankECheck is a separate service (own base URL/port/token
+                 domain) from this pane's own NIECheck Client, so calls to it need a token obtained from ITS
+                 OWN login endpoint (POST /api/Login/LoginEx on NIBankECheck's own LoginController). LoginEx ->
+                 access+refresh token, kept in NIBankECheckClient (an AuthenticatedApiClient scoped to
+                 NIBankECheck's own base URL/token) that any future NIBankECheck-calling feature added to this
+                 pane can reuse; RefreshToken exchanges the refresh token for a new pair once the access token
+                 has actually expired (the server rejects a not-yet-expired one).
+
+                 Persistence key: per explicit instruction, the NIDictionary volume these tokens are stored
+                 under is the logged-in NIBankECheck userName itself (not a fixed string like "NIBankECheckIP"
+                 used elsewhere) - so logging in as different NIBankECheck users from this pane keeps each
+                 one's token pair in its own slot instead of overwriting a shared one. -->
+            <Grid Grid.Column="2" x:Name="NIBankECheckLoginPanel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="NIBankECheck 登入 NIBankECheck Login" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="320"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="服務位址：" VerticalAlignment="Center"/>
+                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="NIBankECheckBaseUrlBox" Margin="0,2"
+                             Text="https://localhost:7320"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="帳號：" VerticalAlignment="Center"/>
+                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="NIBankECheckUserNameBox" Margin="0,2"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="密碼：" VerticalAlignment="Center"/>
+                    <PasswordBox Grid.Row="2" Grid.Column="1" x:Name="NIBankECheckPasswordInput" Margin="0,2"/>
+                </Grid>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button x:Name="NIBankECheckLoginExButton" Content="登入（LoginEx）" Width="120" Click="NIBankECheckLoginExButton_Click"/>
+                    <Button x:Name="NIBankECheckRefreshTokenButton" Content="重新整理權杖" Width="100" Margin="8,0,0,0"
+                            Click="NIBankECheckRefreshTokenButton_Click" IsEnabled="False"
+                            ToolTip="呼叫 /api/Login/RefreshToken - 僅在存取權杖已實際過期時才會成功，未過期時伺服器會回傳錯誤代碼 4"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="2" x:Name="NIBankECheckLoginStatusText" Margin="0,8,0,0" Foreground="#B00020"
+                           TextWrapping="Wrap" Width="440" HorizontalAlignment="Left"/>
+
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,8,0,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="存取權杖：" Width="90" VerticalAlignment="Top"/>
+                            <TextBox x:Name="NIBankECheckAccessTokenBox" IsReadOnly="True" TextWrapping="Wrap" Width="440"
+                                     MaxHeight="80" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="刷新權杖：" Width="90" VerticalAlignment="Top"/>
+                            <TextBox x:Name="NIBankECheckRefreshTokenBox" IsReadOnly="True" TextWrapping="Wrap" Width="440"
+                                     MaxHeight="80" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/>
+                        </StackPanel>
+                        <TextBlock x:Name="NIBankECheckExpirationText" Text="尚未登入。"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Confirms the bearer token actually works end-to-end by calling a real [Authorize]
+                     NIBankECheck endpoint (POST /api/Login/LoginCheck, purpose-built to "check whether the
+                     token still works") through NIBankECheckClient. -->
+                <StackPanel Grid.Row="4" Margin="0,10,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="NIBankECheckTestCallButton" Content="測試呼叫（LoginCheck）" Width="150"
+                                Click="NIBankECheckTestCallButton_Click" IsEnabled="False"/>
+                    </StackPanel>
+                    <TextBlock x:Name="NIBankECheckTestCallStatusText" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <!-- BankCredential panel: POST /api/Issue/SetBankCredential / GET /api/Issue/GetBankCredential
+                 (IssueController.cs). Unlike BankInfoDB, this isn't a per-row CRUD resource - both endpoints
+                 read/write a single global slot (NIDictionary key "BankCredential", field "_ExchangeCenter")
+                 used for payment processing. Exactly one of the two credential types (A: PFX file, B:
+                 certificate store) should be set at a time - the radio buttons below pick which one is sent,
+                 the other is left null. -->
+            <Grid Grid.Column="2" x:Name="BankCredentialPanel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="銀行憑證設定 BankCredential" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                    <RadioButton x:Name="CredentialTypeARadio" Content="PFX 憑證檔（A）" GroupName="CredType"
+                                 IsChecked="True" Checked="CredentialType_Checked" VerticalAlignment="Center"/>
+                    <RadioButton x:Name="CredentialTypeBRadio" Content="憑證存放區（B）" GroupName="CredType"
+                                 Margin="16,0,0,0" Checked="CredentialType_Checked" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Credential A: a PFX file's raw bytes + its password. Only sent (bankCredentialA populated,
+                     bankCredentialB left null) when CredentialTypeARadio is selected. -->
+                <StackPanel Grid.Row="1" x:Name="CredentialAPanel">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="選擇 PFX 檔案..." Width="120" Click="BrowsePfxButton_Click"/>
+                        <TextBlock x:Name="PfxFileNameText" Margin="10,0,0,0" VerticalAlignment="Center"
+                                   FontStyle="Italic" Text="尚未選擇 PFX 檔案。"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="PFX 密碼：" Width="90" VerticalAlignment="Center"/>
+                        <PasswordBox x:Name="PfxPasswordInput" Width="260"/>
+                        <Button Content="驗證 PFX" Width="80" Margin="8,0,0,0" Click="ValidatePfxButton_Click"/>
+                    </StackPanel>
+
+                    <!-- Populated by ValidatePfxButton_Click (local file + password entered above) or
+                         automatically by GetCredentialButton_Click (the PFX currently stored server-side,
+                         parsed from GetBankCredential's own bankCredentialA.pfxBytes/pfxPassword - the server
+                         does return those in full, unlike this panel's own "查詢" summary which deliberately
+                         doesn't echo the raw secret back). Shows real certificate metadata (Subject/Issuer/
+                         Thumbprint/validity window) - never the private key or the raw password itself. -->
+                    <Border BorderBrush="#D0D0D0" BorderThickness="1" Padding="8" Margin="0,8,0,0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <TextBlock Text="PFX 憑證詳細資訊：" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <Button Content="複製" Width="55" Margin="8,0,0,0" Click="CopyPfxDetailsButton_Click"/>
+                            </StackPanel>
+                            <!-- IsReadOnly TextBox (not TextBlock) so the text is selectable/copyable by hand
+                                 too, matching this app's usual read-only-field convention (e.g. TokenTextBox) -
+                                 the Copy button above is just a one-click shortcut for the whole block. -->
+                            <TextBox x:Name="PfxDetailsText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                     Text="尚未驗證。" Height="140" VerticalScrollBarVisibility="Auto"
+                                     BorderThickness="0" Background="Transparent" Padding="0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Credential B: a certificate already installed in a Windows certificate store, identified
+                     by thumbprint. Only sent (bankCredentialB populated, bankCredentialA left null) when
+                     CredentialTypeBRadio is selected. -->
+                <StackPanel Grid.Row="1" x:Name="CredentialBPanel" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="憑證指紋：" Width="90" VerticalAlignment="Center"/>
+                        <TextBox x:Name="CertThumbprintBox" Width="300"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="存放區名稱：" Width="90" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="StoreNameCombo" Width="160" SelectedIndex="0">
+                            <ComboBoxItem Content="My"/>
+                            <ComboBoxItem Content="Root"/>
+                            <ComboBoxItem Content="CertificateAuthority"/>
+                            <ComboBoxItem Content="TrustedPeople"/>
+                            <ComboBoxItem Content="TrustedPublisher"/>
+                            <ComboBoxItem Content="AddressBook"/>
+                            <ComboBoxItem Content="AuthRoot"/>
+                            <ComboBoxItem Content="Disallowed"/>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="存放區位置：" Width="90" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="StoreLocationCombo" Width="160" SelectedIndex="0">
+                            <ComboBoxItem Content="CurrentUser"/>
+                            <ComboBoxItem Content="LocalMachine"/>
+                        </ComboBox>
+                        <Button Content="選擇憑證..." Width="90" Margin="8,0,0,0" Click="SelectCertButton_Click"/>
+                        <Button Content="驗證憑證" Width="80" Margin="8,0,0,0" Click="ValidateCertButton_Click"/>
+                    </StackPanel>
+
+                    <!-- Populated by ValidateCertButton_Click (looks up the thumbprint/store fields above in
+                         this machine's own certificate store) or automatically by GetCredentialButton_Click
+                         (the same lookup, using whatever thumbprint/store GetBankCredential reports is
+                         currently configured server-side). Note this always searches the store on the machine
+                         running THIS WPF app, not the server's machine - in the typical localhost dev setup
+                         they're the same box, but if not, "not found" here doesn't necessarily mean the
+                         server can't find it either. -->
+                    <Border BorderBrush="#D0D0D0" BorderThickness="1" Padding="8" Margin="0,8,0,0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <TextBlock Text="憑證存放區詳細資訊：" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <Button Content="複製" Width="55" Margin="8,0,0,0" Click="CopyCertDetailsButton_Click"/>
+                            </StackPanel>
+                            <TextBox x:Name="CertDetailsText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                     Text="尚未驗證。" Height="140" VerticalScrollBarVisibility="Auto"
+                                     BorderThickness="0" Background="Transparent" Padding="0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Common to both credential types. -->
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                    <CheckBox x:Name="DetachedCheckBox" Content="Detached" IsChecked="True" VerticalAlignment="Center"/>
+                    <TextBlock Text="Digest OID：" Width="90" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                    <!-- Tag on each item carries the actual OID string sent to the server; Content is just
+                         the human-readable algorithm name. SelectedIndex=3 (SHA512) - previously defaulted
+                         to SHA256 ("2.16.840.1.101.3.4.2.1"), switched to SHA512 per request. -->
+                    <ComboBox x:Name="DigestOidCombo" Width="200" SelectedIndex="3">
+                        <ComboBoxItem Content="SHA1" Tag="1.3.14.3.2.26"/>
+                        <ComboBoxItem Content="SHA256" Tag="2.16.840.1.101.3.4.2.1"/>
+                        <ComboBoxItem Content="SHA384" Tag="2.16.840.1.101.3.4.2.2"/>
+                        <ComboBoxItem Content="SHA512" Tag="2.16.840.1.101.3.4.2.3"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
+                    <Button x:Name="SetCredentialButton" Content="設定憑證（SetBankCredential）" Width="200"
+                            Click="SetCredentialButton_Click"/>
+                    <Button x:Name="GetCredentialButton" Content="查詢目前憑證（GetBankCredential）" Width="200"
+                            Margin="8,0,0,0" Click="GetCredentialButton_Click"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="4" x:Name="CredentialStatusText" Margin="0,8,0,0" Foreground="#B00020"
+                           TextWrapping="Wrap"/>
+
+                <!-- Populated by GetCredentialButton_Click. Secret material (pfxPassword, pfxBytes content)
+                     is deliberately not echoed back here - only non-secret metadata is shown. -->
+                <Border Grid.Row="5" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,8,0,0"
+                        VerticalAlignment="Top">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="目前設定（GetBankCredential 回傳）：" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" Click="CopyCurrentCredentialButton_Click"/>
+                        </StackPanel>
+                        <TextBox x:Name="CurrentCredentialText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                 Text="尚未查詢。" Height="220" VerticalScrollBarVisibility="Auto"
+                                 BorderThickness="0" Background="Transparent" Padding="0"/>
+                    </StackPanel>
+                </Border>
+            
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <!-- ProtectedHeader panel: POST /api/Issue/SetBankProtectedHeader, GET /api/Issue/
+                 GetBankProtectedHeader (IssueController.cs). Reads/writes NIDictionary key "ProtectedHeader",
+                 field "_ExchangeCenter" - a single global slot (like this pane's own BankCredentialPanel
+                 above), unlike NIBankECheck's InGoing/OutGoing split which has separate "_PayeeBank"/
+                 "_PayingBank" slots. -->
+            <Grid Grid.Column="2" x:Name="ProtectedHeaderPanel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="保護標頭設定 ProtectedHeader" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="typ：" Width="90" VerticalAlignment="Center"/>
+                        <TextBox x:Name="ProtectedHeaderTypBox" Width="200" Text="JOSE+JSON"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="cty：" Width="90" VerticalAlignment="Center"/>
+                        <TextBox x:Name="ProtectedHeaderCtyBox" Width="200" Text="JSON"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="alg：" Width="90" VerticalAlignment="Center"/>
+                        <TextBox x:Name="ProtectedHeaderAlgBox" Width="200" Text="PS512"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="timeStamp：" Width="90" VerticalAlignment="Center"/>
+                        <TextBox x:Name="ProtectedHeaderTimeStampBox" Width="200"/>
+                        <Button Content="重設為現在" Width="90" Margin="8,0,0,0" Click="ResetProtectedHeaderTimeStampButton_Click"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="kid：" Width="90" VerticalAlignment="Center"/>
+                        <TextBox x:Name="ProtectedHeaderKidBox" Width="200"/>
+                        <TextBlock Text="（選填，格式如 990-01）" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,0">
+                    <Button x:Name="SetProtectedHeaderButton" Content="設定標頭（SetBankProtectedHeader）" Width="220"
+                            Click="SetProtectedHeaderButton_Click"/>
+                    <Button x:Name="GetProtectedHeaderButton" Content="查詢目前標頭（GetBankProtectedHeader）" Width="220"
+                            Margin="8,0,0,0" Click="GetProtectedHeaderButton_Click"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="2" x:Name="ProtectedHeaderStatusText" Margin="0,8,0,0" Foreground="#B00020"
+                           TextWrapping="Wrap"/>
+
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,8,0,0"
+                        VerticalAlignment="Top">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="目前設定（GetBankProtectedHeader 回傳）：" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" Click="CopyCurrentProtectedHeaderButton_Click"/>
+                        </StackPanel>
+                        <TextBox x:Name="CurrentProtectedHeaderText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                 Text="尚未查詢。" Height="160" VerticalScrollBarVisibility="Auto"
+                                 BorderThickness="0" Background="Transparent" Padding="0"/>
+                    </StackPanel>
+                </Border>
+            
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <Grid Grid.Column="2" x:Name="IssueQueryPanel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="簽發查詢 IssueQuery" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Query condition form: mirrors NIECheckCommon.Models.ECheckModelsG.MapEx.CheckDBExQuery's
+                     fields that QueryCheckLocal actually applies as filters (checkD is declared on
+                     CheckDBExQuery but never wired into a Where() there, so it's left off this form - a box
+                     for it would silently do nothing). Every box is optional; empty means "no filter on this
+                     field", same convention as CheckAccountInfo CRUD's search above. -->
+                <Border Grid.Row="0" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="150"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="查詢日期起：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeGe}" ToolTip="大於等於（&gt;=）：query.Where(c =&gt; c.checkD != null &amp;&amp; c.checkD &gt;= 輸入值)（QueryCheckLocal 的 inquBegD 條件）"><TextBlock Text="&#8805;" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <DatePicker Grid.Row="0" Grid.Column="1" x:Name="IssueQueryBegDPicker" Margin="0,2" ToolTip="查詢日期起（可留空）"/>
+                            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="查詢日期迄：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeLe}" ToolTip="小於等於（&lt;=）：query.Where(c =&gt; c.checkD != null &amp;&amp; c.checkD &lt;= 輸入值)（QueryCheckLocal 的 inquEndD 條件）"><TextBlock Text="&#8804;" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <DatePicker Grid.Row="0" Grid.Column="3" x:Name="IssueQueryEndDPicker" Margin="0,2" ToolTip="查詢日期迄（可留空）"/>
+                            <StackPanel Grid.Row="0" Grid.Column="4" Orientation="Horizontal"><TextBlock Text="支票號碼：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：c.checkNo == 輸入值"><TextBlock Text="=" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="5" x:Name="IssueQueryCheckNoBox" Margin="0,2"/>
+
+                            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="付款行代號：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：c.payingBkCod == 輸入值"><TextBlock Text="=" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="IssueQueryPayingBkCodBox" Margin="0,2"/>
+                            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="發票人帳號：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：c.drwrAcctNo == 輸入值"><TextBlock Text="=" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="3" x:Name="IssueQueryDrwrAcctNoBox" Margin="0,2"/>
+                            <StackPanel Grid.Row="1" Grid.Column="4" Orientation="Horizontal"><TextBlock Text="支票種類：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：c.checkType == 輸入值"><TextBlock Text="=" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="5" x:Name="IssueQueryCheckTypeBox" Margin="0,2" Text="61"/>
+
+                            <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="提示行代號：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==），三選一符合即可：depositCheckInfo.holderInfo.holderBkCod 或 endorseSignedInfo.signedPayload.endorseeInfo.endorseeBkCod 或 userSignedInfo.signedPayload.payeeInfo.payeeBkCod 任一等於輸入值"><TextBlock Text="=" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="IssueQueryPayeeBkCodBox" Margin="0,2"/>
+                            <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="執票人帳號：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==），三選一符合即可 - 注意：原始碼實際比對的仍是與「提示行代號」相同的三個 *BkCod 欄位，並非帳號欄位，可能是既有邏輯的疏漏"><TextBlock Text="=" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="2" Grid.Column="3" x:Name="IssueQueryPayeeAcctInfoBox" Margin="0,2"/>
+                            <StackPanel Grid.Row="2" Grid.Column="4" Orientation="Horizontal"><TextBlock Text="提示交換日：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：c.prsnClrgD == 輸入值"><TextBlock Text="=" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="2" Grid.Column="5" x:Name="IssueQueryPrsnClrgDBox" Margin="0,2" ToolTip="yyyyMMdd，未提示為 99999999"/>
+
+                            <StackPanel Grid.Row="3" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="支票狀態：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：c.checkStatus == 輸入值"><TextBlock Text="=" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <telerik:RadComboBox Grid.Row="3" Grid.Column="1" x:Name="IssueQueryCheckStatusBox" Margin="0,2"
+                                 IsEditable="True" IsTextSearchEnabled="True" TextSearchMode="Contains" OpenDropDownOnFocus="True"
+                                 DisplayMemberPath="Value" SelectedValuePath="Value"
+                                 ToolTip="可從清單挑選常見狀態值，或直接輸入任意字串（含複合前綴/後綴組合值，例如 xxx等待確認）"/>
+                            <StackPanel Grid.Row="3" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="兌付狀態：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：c.paidstatus == 輸入值"><TextBlock Text="=" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="3" Grid.Column="3" x:Name="IssueQueryPaidStatusBox" Margin="0,2"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="查詢" Width="80" Click="IssueQuerySearchButton_Click"/>
+                            <Button Content="清除條件" Width="90" Margin="8,0,0,0" Click="IssueQueryClearButton_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBox x:Name="IssueQueryStatusText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                             Text="輸入查詢條件並點選查詢（全部留空以查詢所有票據，請留意資料量）。"
+                             Width="600" MaxHeight="120" VerticalScrollBarVisibility="Auto"
+                             BorderThickness="0" Background="Transparent" Padding="0"/>
+                    <Button Content="複製" Width="55" Margin="8,0,0,0" VerticalAlignment="Top"
+                            Click="CopyIssueQueryStatusButton_Click"/>
+                </StackPanel>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="IssueQueryResultsGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      RowDetailsVisibilityMode="Collapsed"
+                                      telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                    <telerik:RadGridView.Columns>
+                        <telerik:GridViewToggleRowDetailsColumn Width="34"/>
+                        <telerik:GridViewDataColumn Header="Id" DataMemberBinding="{Binding Id}" Width="70"/>
+                        <telerik:GridViewDataColumn Header="支票號碼" DataMemberBinding="{Binding checkNo}" Width="110"/>
+                        <telerik:GridViewDataColumn Header="支票種類" DataMemberBinding="{Binding checkType}" Width="70"/>
+                        <telerik:GridViewDataColumn Header="發票日" DataMemberBinding="{Binding checkD}" Width="90"/>
+                        <telerik:GridViewDataColumn Header="金額" DataMemberBinding="{Binding amt}" Width="90"/>
+                        <telerik:GridViewDataColumn Header="幣別" DataMemberBinding="{Binding currCod}" Width="60"/>
+                        <telerik:GridViewDataColumn Header="付款行代號" DataMemberBinding="{Binding payingBkCod}" Width="110"/>
+                        <telerik:GridViewDataColumn Header="發票人帳號" DataMemberBinding="{Binding drwrAcctNo}" Width="120"/>
+                        <telerik:GridViewDataColumn Header="支票狀態" DataMemberBinding="{Binding checkStatus}" Width="100"/>
+                        <telerik:GridViewDataColumn Header="兌付狀態" DataMemberBinding="{Binding paidstatus}" Width="80"/>
+                        <telerik:GridViewDataColumn Header="對帳日期" DataMemberBinding="{Binding bizDate}" Width="90"/>
+                        <telerik:GridViewDataColumn Header="提示交換日" DataMemberBinding="{Binding prsnClrgD}" Width="90"/>
+                    </telerik:RadGridView.Columns>
+                    <telerik:RadGridView.RowDetailsTemplate>
+                        <DataTemplate>
+                            <!-- All non-empty properties anywhere in this row's full nested object graph -
+                                 see CheckDBExRow.DetailFields - "detailed template ... all non-empty
+                                 properties", per the feature request. -->
+                            <Border BorderBrush="#D0D0D0" BorderThickness="0,1,0,0" Padding="8" MaxHeight="320">
+                                <DockPanel>
+                                    <!-- ADDED (2026-11-01): summary line above the full property list below,
+                                         per the user's request - shows the check's payee bank code/account using
+                                         CheckDBEx's own getPayeeBankCod()/getPayeeAccount() (via the
+                                         CheckDBExRow.payeeBankCod/payeeAccount wrapper properties - see
+                                         Models/CheckDBExQueryModels.cs), rather than requiring scrolling/searching
+                                         through DetailFields for the same information. -->
+                                    <Border DockPanel.Dock="Top" BorderBrush="#D0D0D0" BorderThickness="0,0,0,1"
+                                            Padding="0,0,0,6" Margin="0,0,0,6">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="受款人行庫代碼：" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding payeeBankCod}" Margin="0,0,16,0" FontFamily="Consolas"/>
+                                            <TextBlock Text="受款人帳號：" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding payeeAccount}" FontFamily="Consolas"/>
+                                        </StackPanel>
+                                    </Border>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding DetailFields}" AlternationCount="2">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,2" Style="{StaticResource DetailFieldRowStyle}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="280"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <!-- Read-only, borderless TextBoxes rather than TextBlocks - a TextBlock has no
+                                                         built-in text selection, so its content couldn't be copied at all. TextBox gives
+                                                         click-drag selection and Ctrl+C/right-click-Copy for free while still looking
+                                                         like a plain label. -->
+                                                    <TextBox Grid.Column="0" Text="{Binding Name, Mode=OneWay}" IsReadOnly="True"
+                                                             BorderThickness="0" Background="Transparent" Padding="0" IsReadOnlyCaretVisible="True"
+                                                             FontFamily="Consolas" Foreground="#555"
+                                                             TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,0,8,0"/>
+                                                    <StackPanel Grid.Column="1">
+                                                        <!-- proofs[n].attachFile (Base64, no separate mime-type field - see
+                                                             CheckDBExRow.ApplyAttachFile) shown as an actual image when it can
+                                                             be decoded as one, or a "檢視 PDF" button (opens the existing
+                                                             PdfViewerWindow, WebView2) when it's a PDF instead. Value always
+                                                             shows too, as either the normal text or a short note. -->
+                                                        <Image Source="{Binding Image}" Visibility="{Binding IsImage, Converter={StaticResource BoolToVis}}"
+                                                               MaxWidth="240" MaxHeight="240" Stretch="Uniform"
+                                                               HorizontalAlignment="Left" Margin="0,0,0,4"/>
+                                                        <Button Content="檢視 PDF" Width="90" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                                                Visibility="{Binding IsPdf, Converter={StaticResource BoolToVis}}"
+                                                                Click="ViewAttachFilePdfButton_Click"/>
+                                                        <Button Content="另存並開啟（Excel）" Width="140" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                                                Visibility="{Binding IsExcel, Converter={StaticResource BoolToVis}}"
+                                                                Click="ViewAttachFileExcelButton_Click"/>
+                                                        <Button Content="另存並開啟（Word）" Width="140" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                                                Visibility="{Binding IsWord, Converter={StaticResource BoolToVis}}"
+                                                                Click="ViewAttachFileWordButton_Click"/>
+                                                        <TextBox Text="{Binding DisplayValue, Mode=OneWay}" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                                                                 BorderThickness="0" Background="Transparent" Padding="0"
+                                                                 TextWrapping="Wrap" FontFamily="Consolas" VerticalAlignment="Top"/>
+                                                        <Button Content="查看完整" Width="80" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                                                Visibility="{Binding IsTruncated, Converter={StaticResource BoolToVis}}"
+                                                                Click="ViewFullValueButton_Click"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </telerik:RadGridView.RowDetailsTemplate>
+                </telerik:RadGridView>
+            
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+
+
+            <!-- Issue Msg Query: POST api/SignedDataMsgDBs/QuerySignedDataMsgDB
+                 (SignedDataMsgDBsController.cs in the NIECheck project), read-only. Queries SignedDataMsgDB,
+                 the raw request/reply log for bank-to-bank messages this (issuing) side handled - same
+                 model/filters as NIBankECheckPane's "Ingoing Msg Query"/"Outgoing Msg Query" panels
+                 (NIECheckCommon's XChangeDBModels.cs defines SignedDataMsgDB/SignedDataMsgDBQuery once,
+                 shared by every project), just against NIECheck's own SignedDataMsgDBsController instead of
+                 NIBankECheck's In/Out pair. sourceID/destID identify the two banks; rCode/rCodeDesc/msgCode/
+                 txDateTime/bizDate/checkStatus mirror the response envelope; msgJsonRequest/msgJsonReply hold
+                 the full request/reply bodies as JSON text - shown in a RowDetailsTemplate rather than as
+                 grid columns since they can be large. txListItem (when present) is the check identity the
+                 message concerned - see SignedDataMsgDB/TxListItem/CheckInfoTrace in XChangeDBModels.cs. -->
+            <Grid Grid.Column="2" x:Name="IssueMsgQueryPanel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="受理訊息查詢 Issue Msg Query" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Query condition form: mirrors SignedDataMsgDBQuery's fields that QuerySignedDataMsgDB
+                     actually applies as filters. txNo and time are declared on SignedDataMsgDBQuery but
+                     QuerySignedDataMsgDB never wires them into a Where() - same "declared but dead" pattern
+                     noted on the NIBankECheck side - so they're deliberately left off this form.
+                     sourceID/destID use StartsWith; msgCode/msgJsonRequest/msgJsonReply use Contains
+                     (msgCode's own XML doc comment says StartsWith, but the controller's actual code calls
+                     .Contains() - the badge/tooltip below reflects the real behaviour, not the doc comment).
+                     Every box is optional; empty means "no filter on this field". -->
+                <Border Grid.Row="0" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="150"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="請求時間起：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeGe}" ToolTip="大於等於（&gt;=）：query.Where(c =&gt; c.RequestDateTime &gt;= 輸入值)"><TextBlock Text="&#8805;" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <DatePicker Grid.Row="0" Grid.Column="1" x:Name="IssueMsgQueryReqBegPicker" Margin="0,2" ToolTip="請求時間起（可留空；比對到當日 00:00:00）"/>
+                            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="請求時間迄：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeLe}" ToolTip="小於等於（&lt;=）：query.Where(c =&gt; c.RequestDateTime &lt;= 輸入值)"><TextBlock Text="&#8804;" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <DatePicker Grid.Row="0" Grid.Column="3" x:Name="IssueMsgQueryReqEndPicker" Margin="0,2" ToolTip="請求時間迄（可留空；送出時自動補到當日 23:59:59.9999999，確保當天資料不會被排除）"/>
+                            <StackPanel Grid.Row="0" Grid.Column="4" Orientation="Horizontal"><TextBlock Text="訊息代碼：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeContains}" ToolTip="模糊比對（Contains）：query.Where(c =&gt; c.msgCode.Contains(輸入值)) - 注意：msgCode 欄位的文件註解寫「支援前綴匹配 (StartsWith)」，但 QuerySignedDataMsgDB 實際程式碼呼叫的是 .Contains()，此處依實際行為顯示"><TextBlock Text="*x*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="5" x:Name="IssueMsgQueryMsgCodeBox" Margin="0,2"/>
+
+                            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="回覆時間起：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeGe}" ToolTip="大於等於（&gt;=）：query.Where(c =&gt; c.ReplyDateTime &gt;= 輸入值)"><TextBlock Text="&#8805;" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <DatePicker Grid.Row="1" Grid.Column="1" x:Name="IssueMsgQueryRepBegPicker" Margin="0,2" ToolTip="回覆時間起（可留空；比對到當日 00:00:00）"/>
+                            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="回覆時間迄：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeLe}" ToolTip="小於等於（&lt;=）：query.Where(c =&gt; c.ReplyDateTime &lt;= 輸入值)"><TextBlock Text="&#8804;" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <DatePicker Grid.Row="1" Grid.Column="3" x:Name="IssueMsgQueryRepEndPicker" Margin="0,2" ToolTip="回覆時間迄（可留空；送出時自動補到當日 23:59:59.9999999，確保當天資料不會被排除）"/>
+                            <StackPanel Grid.Row="1" Grid.Column="4" Orientation="Horizontal"><TextBlock Text="來源銀行：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeStartsWith}" ToolTip="前置比對（StartsWith）：c.sourceID.StartsWith(輸入值)"><TextBlock Text="abc*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="5" x:Name="IssueMsgQuerySourceIDBox" Margin="0,2"/>
+
+                            <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="目的銀行：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeStartsWith}" ToolTip="前置比對（StartsWith）：c.destID.StartsWith(輸入值)"><TextBlock Text="abc*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="IssueMsgQueryDestIDBox" Margin="0,2"/>
+                            <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="請求內容：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeContains}" ToolTip="模糊比對（Contains）：query.Where(c =&gt; c.msgJsonRequest.Contains(輸入值))"><TextBlock Text="*x*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="2" Grid.Column="3" x:Name="IssueMsgQueryJsonRequestBox" Margin="0,2"/>
+                            <StackPanel Grid.Row="2" Grid.Column="4" Orientation="Horizontal"><TextBlock Text="回覆內容：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeContains}" ToolTip="模糊比對（Contains）：query.Where(c =&gt; c.msgJsonReply.Contains(輸入值))"><TextBlock Text="*x*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="2" Grid.Column="5" x:Name="IssueMsgQueryJsonReplyBox" Margin="0,2"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="查詢" Width="80" Click="IssueMsgQuerySearchButton_Click"/>
+                            <Button Content="清除條件" Width="90" Margin="8,0,0,0" Click="IssueMsgQueryClearButton_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBox x:Name="IssueMsgQueryStatusText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                             Text="輸入查詢條件並點選查詢（全部留空以查詢所有訊息，請留意資料量）。"
+                             Width="600" MaxHeight="120" VerticalScrollBarVisibility="Auto"
+                             BorderThickness="0" Background="Transparent" Padding="0"/>
+                    <Button Content="複製" Width="55" Margin="8,0,0,0" VerticalAlignment="Top"
+                            Click="CopyIssueMsgQueryStatusButton_Click"/>
+                </StackPanel>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="IssueMsgQueryResultsGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      RowDetailsVisibilityMode="Collapsed"
+                                      telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                    <telerik:RadGridView.Columns>
+                        <telerik:GridViewToggleRowDetailsColumn Width="34"/>
+                        <telerik:GridViewDataColumn Header="Id" DataMemberBinding="{Binding Id}" Width="60"/>
+                        <telerik:GridViewDataColumn Header="支票號碼" DataMemberBinding="{Binding txListItem.checkNo}" Width="110"/>
+                        <telerik:GridViewDataColumn Header="支票種類" DataMemberBinding="{Binding txListItem.checkType}" Width="70"/>
+                        <telerik:GridViewDataColumn Header="發票日" DataMemberBinding="{Binding txListItem.checkD}" Width="90"/>
+                        <telerik:GridViewDataColumn Header="付款行代號" DataMemberBinding="{Binding txListItem.payingBkCod}" Width="110"/>
+                        <telerik:GridViewDataColumn Header="發票人帳號" DataMemberBinding="{Binding txListItem.drwrAcctNo}" Width="120"/>
+                        <telerik:GridViewDataColumn Header="提示交換日" DataMemberBinding="{Binding txListItem.prsnClrgD}" Width="90"/>
+                        <telerik:GridViewDataColumn Header="來源銀行" DataMemberBinding="{Binding sourceID}" Width="90"/>
+                        <telerik:GridViewDataColumn Header="目的銀行" DataMemberBinding="{Binding destID}" Width="90"/>
+                        <telerik:GridViewDataColumn Header="回應代碼" DataMemberBinding="{Binding rCode}" Width="80"/>
+                        <telerik:GridViewDataColumn Header="回應說明" DataMemberBinding="{Binding rCodeDesc}" Width="160"/>
+                        <telerik:GridViewDataColumn Header="訊息代碼" DataMemberBinding="{Binding msgCode}" Width="90"/>
+                        <telerik:GridViewDataColumn Header="原交易日期時間" DataMemberBinding="{Binding txDateTime}" Width="130"/>
+                        <telerik:GridViewDataColumn Header="對帳日期" DataMemberBinding="{Binding bizDate}" Width="90"/>
+                        <telerik:GridViewDataColumn Header="支票狀態" DataMemberBinding="{Binding checkStatus}" Width="100"/>
+                        <telerik:GridViewDataColumn Header="重送" DataMemberBinding="{Binding flagType}" Width="60"/>
+                        <telerik:GridViewDataColumn Header="系統交易識別碼" DataMemberBinding="{Binding seqNo}" Width="110"/>
+                        <telerik:GridViewDataColumn Header="HTTP 狀態碼" DataMemberBinding="{Binding ResponseStatusCode}" Width="100"/>
+                        <telerik:GridViewDataColumn Header="物件名稱" DataMemberBinding="{Binding objectName}" Width="140"/>
+                        <telerik:GridViewDataColumn Header="Request 日期" DataMemberBinding="{Binding RequestDateTime}" Width="150"/>
+                        <telerik:GridViewDataColumn Header="Reply 日期" DataMemberBinding="{Binding ReplyDateTime}" Width="150"/>
+                        <telerik:GridViewDataColumn Header="訊息發送時間" DataMemberBinding="{Binding time}" Width="150"/>
+                    </telerik:RadGridView.Columns>
+                    <telerik:RadGridView.RowDetailsTemplate>
+                        <DataTemplate>
+                            <!-- msgCode plus the full request/reply JSON bodies. msgJsonRequest/msgJsonReply
+                                 can be large and arrive from the server as compact single-line JSON, so
+                                 JsonPrettyConverter (ApiTestClient/Helpers/GridColumnHelpers.cs) re-indents
+                                 them for readability before display; a non-JSON or malformed value still
+                                 shows as-is (the converter falls back to the raw string). Every box here is
+                                 a wrap-able, read-only TextBox (not TextBlock) so its content stays
+                                 selectable/copyable. -->
+                            <Border BorderBrush="#D0D0D0" BorderThickness="0,1,0,0" Padding="8" MaxHeight="320">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="訊息代碼 msgCode" FontWeight="Bold" Margin="0,0,0,2"/>
+                                        <TextBox Text="{Binding msgCode, Mode=OneWay}" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                                                 BorderThickness="0" Background="Transparent" Padding="0"
+                                                 TextWrapping="Wrap" FontFamily="Consolas" Margin="0,0,0,8"/>
+                                        <TextBlock Text="傳送的交易 msgJsonRequest" FontWeight="Bold" Margin="0,0,0,2"/>
+                                        <TextBox Text="{Binding msgJsonRequest, Mode=OneWay, Converter={StaticResource JsonPrettyConverter}}"
+                                                 IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                                                 BorderThickness="0" Background="Transparent" Padding="0"
+                                                 TextWrapping="Wrap" FontFamily="Consolas" Margin="0,0,0,8"/>
+                                        <TextBlock Text="回覆的交易 msgJsonReply" FontWeight="Bold" Margin="0,0,0,2"/>
+                                        <TextBox Text="{Binding msgJsonReply, Mode=OneWay, Converter={StaticResource JsonPrettyConverter}}"
+                                                 IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                                                 BorderThickness="0" Background="Transparent" Padding="0"
+                                                 TextWrapping="Wrap" FontFamily="Consolas"/>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
+                        </DataTemplate>
+                    </telerik:RadGridView.RowDetailsTemplate>
+                </telerik:RadGridView>
+
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <Grid Grid.Column="2" x:Name="PresentOneBankPanel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="提示通知 PresentOneBank" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="提示行代號：" Width="110" VerticalAlignment="Center"/>
+                        <TextBox x:Name="PresentOneBankPayeeBkCodBox" Width="140" MaxLength="7"/>
+                        <TextBlock Text="（7 碼數字：3碼銀行代碼+4碼分行代碼）" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="提示交換日：" Width="110" VerticalAlignment="Center"/>
+                        <DatePicker x:Name="PresentOneBankNextDayPicker" Width="140"/>
+                        <TextBlock Text="（送出時自動轉換為 yyyyMMdd；nextDay 參數）" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,0">
+                    <Button x:Name="PresentOneBankSubmitButton" Content="送出（PresentOneBank → SendPresentOneBank）" Width="240"
+                            Click="PresentOneBankSubmitButton_Click"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="2" x:Name="PresentOneBankStatusText" Margin="0,8,0,0" Foreground="#B00020"
+                           TextWrapping="Wrap"/>
+
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,8,0,0"
+                        VerticalAlignment="Top">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="回傳結果（PresentOneBank 回傳 UserUnsignedData）：" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" Click="CopyPresentOneBankResultButton_Click"/>
+                        </StackPanel>
+                        <TextBox x:Name="PresentOneBankResultText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                 Text="尚未送出。" Height="200" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"
+                                 BorderThickness="0" Background="Transparent" Padding="0"/>
+                    </StackPanel>
+                </Border>
+
+                </Grid>
+                </ScrollViewer>
+              </DockPanel>
+            </Grid>
+
+            <Grid Grid.Column="2" x:Name="PaidOneBankPanel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="提回通知 PaidOneBank" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="提回行代號：" Width="110" VerticalAlignment="Center"/>
+                        <TextBox x:Name="PaidOneBankPaidBkCodBox" Width="140" MaxLength="7"/>
+                        <TextBlock Text="（7 碼數字：3碼銀行代碼+4碼分行代碼）" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="提回交換日：" Width="110" VerticalAlignment="Center"/>
+                        <DatePicker x:Name="PaidOneBankNextDayPicker" Width="140"/>
+                        <TextBlock Text="（送出時自動轉換為 yyyyMMdd；nextDay 參數）" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,0">
+                    <Button x:Name="PaidOneBankSubmitButton" Content="送出（PaidOneBank，內部已含 SendPaidOneBank 通知銀行）" Width="320"
+                            Click="PaidOneBankSubmitButton_Click"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="2" x:Name="PaidOneBankStatusText" Margin="0,8,0,0" Foreground="#B00020"
+                           TextWrapping="Wrap"/>
+
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,8,0,0"
+                        VerticalAlignment="Top">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="回傳結果（PaidOneBank 回傳 PaidInfoReqResponse）：" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" Click="CopyPaidOneBankResultButton_Click"/>
+                        </StackPanel>
+                        <TextBox x:Name="PaidOneBankResultText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                 Text="尚未送出。" Height="200" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"
+                                 BorderThickness="0" Background="Transparent" Padding="0"/>
+                    </StackPanel>
+                </Border>
+
+                </Grid>
+                </ScrollViewer>
+              </DockPanel>
+            </Grid>
+
+            <!-- PresentOneBankPreview: GET api/Issue/PresentOneBankPreview (IssueController.cs) - a
+                 read-only preview of the same List<CheckDBEx> that PresentOneBank itself would act on for
+                 this payeeBkCod/nextDay, without actually sending anything. Grid/columns/RowDetailsTemplate
+                 are the same CheckDBExRow-based setup as IssueQueryPanel's own grid above, since both bind
+                 the exact same List<CheckDBEx> shape - see SearchIssueAsync's doc comment for why
+                 List<CheckDBEx> is what's actually deserialized here too. -->
+            <Grid Grid.Column="2" x:Name="PresentOneBankPreviewPanel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="提示銀行支票預覽 PresentOneBankPreview" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,8">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="提示行代號：" Width="110" VerticalAlignment="Center"/>
+                            <TextBox x:Name="PresentOneBankPreviewPayeeBkCodBox" Width="140" MaxLength="7"/>
+                            <TextBlock Text="（7 碼數字：3碼銀行代碼+4碼分行代碼）" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="提示交換日：" Width="110" VerticalAlignment="Center"/>
+                            <DatePicker x:Name="PresentOneBankPreviewNextDayPicker" Width="140"/>
+                            <TextBlock Text="（送出時自動轉換為 yyyyMMdd；nextDay 參數）" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <Button Content="查詢" Width="80" Click="PresentOneBankPreviewSearchButton_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBox x:Name="PresentOneBankPreviewStatusText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                             Text="請輸入提示行代號與提示交換日並點選查詢。"
+                             Width="600" MaxHeight="120" VerticalScrollBarVisibility="Auto"
+                             BorderThickness="0" Background="Transparent" Padding="0"/>
+                    <Button Content="複製" Width="55" Margin="8,0,0,0" VerticalAlignment="Top"
+                            Click="CopyPresentOneBankPreviewStatusButton_Click"/>
+                </StackPanel>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="PresentOneBankPreviewResultsGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      RowDetailsVisibilityMode="Collapsed"
+                                      telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                    <telerik:RadGridView.Columns>
+                        <telerik:GridViewToggleRowDetailsColumn Width="34"/>
+                        <telerik:GridViewDataColumn Header="Id" DataMemberBinding="{Binding Id}" Width="70"/>
+                        <telerik:GridViewDataColumn Header="支票號碼" DataMemberBinding="{Binding checkNo}" Width="110"/>
+                        <telerik:GridViewDataColumn Header="支票種類" DataMemberBinding="{Binding checkType}" Width="70"/>
+                        <telerik:GridViewDataColumn Header="發票日" DataMemberBinding="{Binding checkD}" Width="90"/>
+                        <telerik:GridViewDataColumn Header="金額" DataMemberBinding="{Binding amt}" Width="90"/>
+                        <telerik:GridViewDataColumn Header="幣別" DataMemberBinding="{Binding currCod}" Width="60"/>
+                        <telerik:GridViewDataColumn Header="付款行代號" DataMemberBinding="{Binding payingBkCod}" Width="110"/>
+                        <telerik:GridViewDataColumn Header="發票人帳號" DataMemberBinding="{Binding drwrAcctNo}" Width="120"/>
+                        <telerik:GridViewDataColumn Header="支票狀態" DataMemberBinding="{Binding checkStatus}" Width="100"/>
+                        <telerik:GridViewDataColumn Header="兌付狀態" DataMemberBinding="{Binding paidstatus}" Width="80"/>
+                        <telerik:GridViewDataColumn Header="對帳日期" DataMemberBinding="{Binding bizDate}" Width="90"/>
+                        <telerik:GridViewDataColumn Header="提示交換日" DataMemberBinding="{Binding prsnClrgD}" Width="90"/>
+                    </telerik:RadGridView.Columns>
+                    <telerik:RadGridView.RowDetailsTemplate>
+                        <DataTemplate>
+                            <!-- All non-empty properties anywhere in this row's full nested object graph -
+                                 see CheckDBExRow.DetailFields - "detailed template ... all non-empty
+                                 properties", per the feature request. -->
+                            <Border BorderBrush="#D0D0D0" BorderThickness="0,1,0,0" Padding="8" MaxHeight="320">
+                                <DockPanel>
+                                    <!-- ADDED (2026-11-01): summary line above the full property list below,
+                                         per the user's request - shows the check's payee bank code/account using
+                                         CheckDBEx's own getPayeeBankCod()/getPayeeAccount() (via the
+                                         CheckDBExRow.payeeBankCod/payeeAccount wrapper properties - see
+                                         Models/CheckDBExQueryModels.cs), rather than requiring scrolling/searching
+                                         through DetailFields for the same information. -->
+                                    <Border DockPanel.Dock="Top" BorderBrush="#D0D0D0" BorderThickness="0,0,0,1"
+                                            Padding="0,0,0,6" Margin="0,0,0,6">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="受款人行庫代碼：" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding payeeBankCod}" Margin="0,0,16,0" FontFamily="Consolas"/>
+                                            <TextBlock Text="受款人帳號：" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding payeeAccount}" FontFamily="Consolas"/>
+                                        </StackPanel>
+                                    </Border>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding DetailFields}" AlternationCount="2">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,2" Style="{StaticResource DetailFieldRowStyle}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="280"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <!-- Read-only, borderless TextBoxes rather than TextBlocks - a TextBlock has no
+                                                         built-in text selection, so its content couldn't be copied at all. TextBox gives
+                                                         click-drag selection and Ctrl+C/right-click-Copy for free while still looking
+                                                         like a plain label. -->
+                                                    <TextBox Grid.Column="0" Text="{Binding Name, Mode=OneWay}" IsReadOnly="True"
+                                                             BorderThickness="0" Background="Transparent" Padding="0" IsReadOnlyCaretVisible="True"
+                                                             FontFamily="Consolas" Foreground="#555"
+                                                             TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,0,8,0"/>
+                                                    <StackPanel Grid.Column="1">
+                                                        <!-- proofs[n].attachFile (Base64, no separate mime-type field - see
+                                                             CheckDBExRow.ApplyAttachFile) shown as an actual image when it can
+                                                             be decoded as one, or a "檢視 PDF" button (opens the existing
+                                                             PdfViewerWindow, WebView2) when it's a PDF instead. Value always
+                                                             shows too, as either the normal text or a short note. -->
+                                                        <Image Source="{Binding Image}" Visibility="{Binding IsImage, Converter={StaticResource BoolToVis}}"
+                                                               MaxWidth="240" MaxHeight="240" Stretch="Uniform"
+                                                               HorizontalAlignment="Left" Margin="0,0,0,4"/>
+                                                        <Button Content="檢視 PDF" Width="90" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                                                Visibility="{Binding IsPdf, Converter={StaticResource BoolToVis}}"
+                                                                Click="ViewAttachFilePdfButton_Click"/>
+                                                        <Button Content="另存並開啟（Excel）" Width="140" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                                                Visibility="{Binding IsExcel, Converter={StaticResource BoolToVis}}"
+                                                                Click="ViewAttachFileExcelButton_Click"/>
+                                                        <Button Content="另存並開啟（Word）" Width="140" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                                                Visibility="{Binding IsWord, Converter={StaticResource BoolToVis}}"
+                                                                Click="ViewAttachFileWordButton_Click"/>
+                                                        <TextBox Text="{Binding DisplayValue, Mode=OneWay}" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                                                                 BorderThickness="0" Background="Transparent" Padding="0"
+                                                                 TextWrapping="Wrap" FontFamily="Consolas" VerticalAlignment="Top"/>
+                                                        <Button Content="查看完整" Width="80" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                                                Visibility="{Binding IsTruncated, Converter={StaticResource BoolToVis}}"
+                                                                Click="ViewFullValueButton_Click"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </telerik:RadGridView.RowDetailsTemplate>
+                </telerik:RadGridView>
+
+                </Grid>
+                </ScrollViewer>
+              </DockPanel>
+            </Grid>
+
+            <!-- 參加銀行總行代碼檔維護 EC01 CRUD panel: based on POST /api/Ec01BankDetails/Query (query), plus
+                 GetAll/GetById/Create/Update/Delete - see Ec01BankDetailsController.cs. Natural key: BankCode
+                 (unique index set in NIECheck's Identity_DbContext.OnModelCreating) - Create/Update reject
+                 duplicates server-side; the raw error text is shown as-is on failure, same convention as
+                 BankInfoDB CRUD above. Overlaps the other panels in the same grid cell; MenuList_SelectionChanged
+                 toggles which one is visible. -->
+            <Grid Grid.Column="2" x:Name="Ec01Panel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="參加銀行總行代碼檔維護 EC01 CRUD" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="2*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,8">
+                  <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="參加銀行代號(7碼)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.BankCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec01BankCodeFilterBox" Margin="0,2" KeyDown="Ec01FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="參加銀行名稱：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeContains}" ToolTip="部分比對（Contains）：query.Where(e =&gt; e.BankName.Contains(輸入值))"><TextBlock Text="*x*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec01BankNameFilterBox" Margin="0,2" KeyDown="Ec01FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="0" Grid.Column="4" Orientation="Horizontal"><TextBlock Text="啟用日期(yyyyMMdd)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.ActivateDate == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="5" x:Name="Ec01ActivateDateFilterBox" Margin="0,2" KeyDown="Ec01FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="停用日期(yyyyMMdd)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.DeactivateDate == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="Ec01DeactivateDateFilterBox" Margin="0,2" KeyDown="Ec01FilterBox_KeyDown"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="查詢" Width="80" Click="Ec01SearchButton_Click"/>
+                        <Button Content="新增" Width="90" Margin="8,0,0,0" Click="Ec01NewButton_Click"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <TextBlock Grid.Row="1" x:Name="Ec01ContentStatusText" Margin="0,0,0,8"
+                           Text="請輸入查詢條件並點選查詢（留空以查詢所有記錄）。"/>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="Ec01ResultsGrid" AutoGenerateColumns="True" IsReadOnly="True" ValidationType="None"
+                                      SelectionChanged="Ec01ResultsGrid_SelectionChanged"
+                                      AutoGeneratingColumn="Ec01ResultsGrid_AutoGeneratingColumn"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      Margin="0,0,0,8" telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                </telerik:RadGridView>
+
+                <!-- Add/edit form. Ec01NewButton_Click clears this for Add mode; selecting a grid row
+                     (Ec01ResultsGrid_SelectionChanged) loads it for Edit mode. Ec01SaveButton_Click
+                     dispatches to Create or Update/{id} depending on _editingEc01Id. -->
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10">
+                    <StackPanel>
+                        <TextBlock x:Name="Ec01EditModeText" FontWeight="Bold" Margin="0,0,0,8" Text="新增記錄"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="參加銀行代號(7碼)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec01BankCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="參加銀行名稱：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec01BankNameBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="啟用日期(yyyyMMdd)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="Ec01ActivateDateBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="停用日期(yyyyMMdd)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="3" x:Name="Ec01DeactivateDateBox" Margin="0,2"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBox x:Name="Ec01FormStatusText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                     Foreground="#B00020" Width="520" MaxHeight="100" VerticalScrollBarVisibility="Auto"
+                                     BorderThickness="0" Background="Transparent" Padding="0"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" VerticalAlignment="Top"
+                                    Click="Ec01CopyFormStatusButton_Click"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="Ec01SaveButton" Content="新增" Width="90" Click="Ec01SaveButton_Click"/>
+                            <Button x:Name="Ec01DeleteButton" Content="刪除" Width="90" Margin="8,0,0,0"
+                                    Click="Ec01DeleteButton_Click" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <!-- 參加銀行分行代碼檔維護 EC02 CRUD panel: based on POST /api/Ec02BranchDetails/Query (query), plus
+                 GetAll/GetById/Create/Update/Delete - see Ec02BranchDetailsController.cs. Natural key: BranchCode
+                 (unique index set in NIECheck's Identity_DbContext.OnModelCreating) - Create/Update reject
+                 duplicates server-side; the raw error text is shown as-is on failure, same convention as
+                 BankInfoDB CRUD above. Overlaps the other panels in the same grid cell; MenuList_SelectionChanged
+                 toggles which one is visible. -->
+            <Grid Grid.Column="2" x:Name="Ec02Panel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="參加銀行分行代碼檔維護 EC02 CRUD" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="2*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,8">
+                  <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="分行代號(7碼)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.BranchCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec02BranchCodeFilterBox" Margin="0,2" KeyDown="Ec02FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="總行代號(7碼)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.HeadBankCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec02HeadBankCodeFilterBox" Margin="0,2" KeyDown="Ec02FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="0" Grid.Column="4" Orientation="Horizontal"><TextBlock Text="分行簡稱：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeContains}" ToolTip="部分比對（Contains）：query.Where(e =&gt; e.BranchShortName.Contains(輸入值))"><TextBlock Text="*x*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="5" x:Name="Ec02BranchShortNameFilterBox" Margin="0,2" KeyDown="Ec02FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="啟用日期(yyyyMMdd)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.ActivateDate == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="Ec02ActivateDateFilterBox" Margin="0,2" KeyDown="Ec02FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="停用日期(yyyyMMdd)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.DeactivateDate == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="3" x:Name="Ec02DeactivateDateFilterBox" Margin="0,2" KeyDown="Ec02FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="1" Grid.Column="4" Orientation="Horizontal"><TextBlock Text="交換所代號(2碼)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.ExchangeZoneCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="5" x:Name="Ec02ExchangeZoneCodeFilterBox" Margin="0,2" KeyDown="Ec02FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="縣市代碼(5碼)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.CityCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="Ec02CityCodeFilterBox" Margin="0,2" KeyDown="Ec02FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="與總行同步(Y/N)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.SyncWithHeadBank == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="2" Grid.Column="3" x:Name="Ec02SyncWithHeadBankFilterBox" Margin="0,2" KeyDown="Ec02FilterBox_KeyDown"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="查詢" Width="80" Click="Ec02SearchButton_Click"/>
+                        <Button Content="新增" Width="90" Margin="8,0,0,0" Click="Ec02NewButton_Click"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <TextBlock Grid.Row="1" x:Name="Ec02ContentStatusText" Margin="0,0,0,8"
+                           Text="請輸入查詢條件並點選查詢（留空以查詢所有記錄）。"/>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="Ec02ResultsGrid" AutoGenerateColumns="True" IsReadOnly="True" ValidationType="None"
+                                      SelectionChanged="Ec02ResultsGrid_SelectionChanged"
+                                      AutoGeneratingColumn="Ec02ResultsGrid_AutoGeneratingColumn"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      Margin="0,0,0,8" telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                </telerik:RadGridView>
+
+                <!-- Add/edit form. Ec02NewButton_Click clears this for Add mode; selecting a grid row
+                     (Ec02ResultsGrid_SelectionChanged) loads it for Edit mode. Ec02SaveButton_Click
+                     dispatches to Create or Update/{id} depending on _editingEc02Id. -->
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10">
+                    <StackPanel>
+                        <TextBlock x:Name="Ec02EditModeText" FontWeight="Bold" Margin="0,0,0,8" Text="新增記錄"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="分行代號(7碼)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec02BranchCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="總行代號(7碼)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec02HeadBankCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="分行簡稱：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="Ec02BranchShortNameBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="啟用日期(yyyyMMdd)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="3" x:Name="Ec02ActivateDateBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="停用日期(yyyyMMdd)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="Ec02DeactivateDateBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="2" Grid.Column="2" Text="交換所代號(2碼)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="2" Grid.Column="3" x:Name="Ec02ExchangeZoneCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="縣市代碼(5碼)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="3" Grid.Column="1" x:Name="Ec02CityCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="3" Grid.Column="2" Text="與總行同步(Y/N)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="3" Grid.Column="3" x:Name="Ec02SyncWithHeadBankBox" Margin="0,2" Text="Y"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBox x:Name="Ec02FormStatusText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                     Foreground="#B00020" Width="520" MaxHeight="100" VerticalScrollBarVisibility="Auto"
+                                     BorderThickness="0" Background="Transparent" Padding="0"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" VerticalAlignment="Top"
+                                    Click="Ec02CopyFormStatusButton_Click"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="Ec02SaveButton" Content="新增" Width="90" Click="Ec02SaveButton_Click"/>
+                            <Button x:Name="Ec02DeleteButton" Content="刪除" Width="90" Margin="8,0,0,0"
+                                    Click="Ec02DeleteButton_Click" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <!-- 手續費代碼檔維護 EC03 CRUD panel: based on POST /api/Ec03FeeCodeDetails/Query (query), plus
+                 GetAll/GetById/Create/Update/Delete - see Ec03FeeCodeDetailsController.cs. Natural key: FeeCode
+                 (unique index set in NIECheck's Identity_DbContext.OnModelCreating) - Create/Update reject
+                 duplicates server-side; the raw error text is shown as-is on failure, same convention as
+                 BankInfoDB CRUD above. Overlaps the other panels in the same grid cell; MenuList_SelectionChanged
+                 toggles which one is visible. -->
+            <Grid Grid.Column="2" x:Name="Ec03Panel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="手續費代碼檔維護 EC03 CRUD" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="2*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,8">
+                  <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="手續費代號(3碼)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.FeeCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec03FeeCodeFilterBox" Margin="0,2" KeyDown="Ec03FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="交易項目名稱：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeContains}" ToolTip="部分比對（Contains）：query.Where(e =&gt; e.ItemName.Contains(輸入值))"><TextBlock Text="*x*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec03ItemNameFilterBox" Margin="0,2" KeyDown="Ec03FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="0" Grid.Column="4" Orientation="Horizontal"><TextBlock Text="啟用日期(yyyyMMdd)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.ActivateDate == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="5" x:Name="Ec03ActivateDateFilterBox" Margin="0,2" KeyDown="Ec03FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="備註：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeContains}" ToolTip="部分比對（Contains）：query.Where(e =&gt; e.Remark.Contains(輸入值))"><TextBlock Text="*x*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="Ec03RemarkFilterBox" Margin="0,2" KeyDown="Ec03FilterBox_KeyDown"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="查詢" Width="80" Click="Ec03SearchButton_Click"/>
+                        <Button Content="新增" Width="90" Margin="8,0,0,0" Click="Ec03NewButton_Click"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <TextBlock Grid.Row="1" x:Name="Ec03ContentStatusText" Margin="0,0,0,8"
+                           Text="請輸入查詢條件並點選查詢（留空以查詢所有記錄）。"/>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="Ec03ResultsGrid" AutoGenerateColumns="True" IsReadOnly="True" ValidationType="None"
+                                      SelectionChanged="Ec03ResultsGrid_SelectionChanged"
+                                      AutoGeneratingColumn="Ec03ResultsGrid_AutoGeneratingColumn"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      Margin="0,0,0,8" telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                </telerik:RadGridView>
+
+                <!-- Add/edit form. Ec03NewButton_Click clears this for Add mode; selecting a grid row
+                     (Ec03ResultsGrid_SelectionChanged) loads it for Edit mode. Ec03SaveButton_Click
+                     dispatches to Create or Update/{id} depending on _editingEc03Id. -->
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10">
+                    <StackPanel>
+                        <TextBlock x:Name="Ec03EditModeText" FontWeight="Bold" Margin="0,0,0,8" Text="新增記錄"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="手續費代號(3碼)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec03FeeCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="交易項目名稱：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec03ItemNameBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="發動行手續費正負號(+/-)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="Ec03IssuerFeeSignBox" Margin="0,2" Text="+"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="發動行手續費：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="3" x:Name="Ec03IssuerFeeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="折扣後發動行手續費正負號(+/-)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="Ec03DiscountIssuerFeeSignBox" Margin="0,2" Text="+"/>
+                            <TextBlock Grid.Row="2" Grid.Column="2" Text="折扣後發動行手續費：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="2" Grid.Column="3" x:Name="Ec03DiscountIssuerFeeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="接收行手續費正負號(+/-)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="3" Grid.Column="1" x:Name="Ec03ReceiverFeeSignBox" Margin="0,2" Text="+"/>
+                            <TextBlock Grid.Row="3" Grid.Column="2" Text="接收行手續費：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="3" Grid.Column="3" x:Name="Ec03ReceiverFeeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="折扣後接收行手續費正負號(+/-)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="4" Grid.Column="1" x:Name="Ec03DiscountReceiverFeeSignBox" Margin="0,2" Text="+"/>
+                            <TextBlock Grid.Row="4" Grid.Column="2" Text="折扣後接收行手續費：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="4" Grid.Column="3" x:Name="Ec03DiscountReceiverFeeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="交換所手續費正負號(+/-)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="5" Grid.Column="1" x:Name="Ec03ClearingFeeSignBox" Margin="0,2" Text="+"/>
+                            <TextBlock Grid.Row="5" Grid.Column="2" Text="交換所手續費：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="5" Grid.Column="3" x:Name="Ec03ClearingFeeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="折扣後交換所手續費正負號(+/-)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="6" Grid.Column="1" x:Name="Ec03DiscountClearingFeeSignBox" Margin="0,2" Text="+"/>
+                            <TextBlock Grid.Row="6" Grid.Column="2" Text="折扣後交換所手續費：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="6" Grid.Column="3" x:Name="Ec03DiscountClearingFeeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="啟用日期(yyyyMMdd)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="7" Grid.Column="1" x:Name="Ec03ActivateDateBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="7" Grid.Column="2" Text="備註：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="7" Grid.Column="3" x:Name="Ec03RemarkBox" Margin="0,2"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBox x:Name="Ec03FormStatusText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                     Foreground="#B00020" Width="520" MaxHeight="100" VerticalScrollBarVisibility="Auto"
+                                     BorderThickness="0" Background="Transparent" Padding="0"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" VerticalAlignment="Top"
+                                    Click="Ec03CopyFormStatusButton_Click"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="Ec03SaveButton" Content="新增" Width="90" Click="Ec03SaveButton_Click"/>
+                            <Button x:Name="Ec03DeleteButton" Content="刪除" Width="90" Margin="8,0,0,0"
+                                    Click="Ec03DeleteButton_Click" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <!-- 交易回應代碼檔維護 EC04 CRUD panel: based on POST /api/Ec04ErrorCodeDetails/Query (query), plus
+                 GetAll/GetById/Create/Update/Delete - see Ec04ErrorCodeDetailsController.cs. Natural key: (TxCategoryCode, StatusCode, TxErrorCode)
+                 (unique index set in NIECheck's Identity_DbContext.OnModelCreating) - Create/Update reject
+                 duplicates server-side; the raw error text is shown as-is on failure, same convention as
+                 BankInfoDB CRUD above. Overlaps the other panels in the same grid cell; MenuList_SelectionChanged
+                 toggles which one is visible. -->
+            <Grid Grid.Column="2" x:Name="Ec04Panel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="交易回應代碼檔維護 EC04 CRUD" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="2*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,8">
+                  <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="交易類別代碼(4碼)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.TxCategoryCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec04TxCategoryCodeFilterBox" Margin="0,2" KeyDown="Ec04FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="狀態碼(E=error/I=info)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.StatusCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec04StatusCodeFilterBox" Margin="0,2" KeyDown="Ec04FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="0" Grid.Column="4" Orientation="Horizontal"><TextBlock Text="交易回應代碼(4碼)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.TxErrorCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="5" x:Name="Ec04TxErrorCodeFilterBox" Margin="0,2" KeyDown="Ec04FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="交易狀況說明：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeContains}" ToolTip="部分比對（Contains）：query.Where(e =&gt; e.Description.Contains(輸入值))"><TextBlock Text="*x*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="Ec04DescriptionFilterBox" Margin="0,2" KeyDown="Ec04FilterBox_KeyDown"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="查詢" Width="80" Click="Ec04SearchButton_Click"/>
+                        <Button Content="新增" Width="90" Margin="8,0,0,0" Click="Ec04NewButton_Click"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <TextBlock Grid.Row="1" x:Name="Ec04ContentStatusText" Margin="0,0,0,8"
+                           Text="請輸入查詢條件並點選查詢（留空以查詢所有記錄）。"/>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="Ec04ResultsGrid" AutoGenerateColumns="True" IsReadOnly="True" ValidationType="None"
+                                      SelectionChanged="Ec04ResultsGrid_SelectionChanged"
+                                      AutoGeneratingColumn="Ec04ResultsGrid_AutoGeneratingColumn"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      Margin="0,0,0,8" telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                </telerik:RadGridView>
+
+                <!-- Add/edit form. Ec04NewButton_Click clears this for Add mode; selecting a grid row
+                     (Ec04ResultsGrid_SelectionChanged) loads it for Edit mode. Ec04SaveButton_Click
+                     dispatches to Create or Update/{id} depending on _editingEc04Id. -->
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10">
+                    <StackPanel>
+                        <TextBlock x:Name="Ec04EditModeText" FontWeight="Bold" Margin="0,0,0,8" Text="新增記錄"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="交易類別代碼(4碼)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec04TxCategoryCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="狀態碼(E=error/I=info)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec04StatusCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="交易回應代碼(4碼)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="Ec04TxErrorCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="交易狀況說明：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="3" x:Name="Ec04DescriptionBox" Margin="0,2"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBox x:Name="Ec04FormStatusText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                     Foreground="#B00020" Width="520" MaxHeight="100" VerticalScrollBarVisibility="Auto"
+                                     BorderThickness="0" Background="Transparent" Padding="0"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" VerticalAlignment="Top"
+                                    Click="Ec04CopyFormStatusButton_Click"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="Ec04SaveButton" Content="新增" Width="90" Click="Ec04SaveButton_Click"/>
+                            <Button x:Name="Ec04DeleteButton" Content="刪除" Width="90" Margin="8,0,0,0"
+                                    Click="Ec04DeleteButton_Click" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <!-- 一般本行支票申購用途代碼檔維護 EC05 CRUD panel: based on POST /api/Ec05PurposeCodeDetails/Query (query), plus
+                 GetAll/GetById/Create/Update/Delete - see Ec05PurposeCodeDetailsController.cs. Natural key: PurposeCode
+                 (unique index set in NIECheck's Identity_DbContext.OnModelCreating) - Create/Update reject
+                 duplicates server-side; the raw error text is shown as-is on failure, same convention as
+                 BankInfoDB CRUD above. Overlaps the other panels in the same grid cell; MenuList_SelectionChanged
+                 toggles which one is visible. -->
+            <Grid Grid.Column="2" x:Name="Ec05Panel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="一般本行支票申購用途代碼檔維護 EC05 CRUD" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="2*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="申購用途代碼(3碼)：" Width="130" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.PurposeCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                    <TextBox x:Name="Ec05PurposeCodeFilterBox" Width="130" Margin="0,0,12,0" KeyDown="Ec05FilterBox_KeyDown"/>
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="申購用途名稱：" Width="130" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeContains}" ToolTip="部分比對（Contains）：query.Where(e =&gt; e.PurposeName.Contains(輸入值))"><TextBlock Text="*x*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                    <TextBox x:Name="Ec05PurposeNameFilterBox" Width="130" Margin="0,0,12,0" KeyDown="Ec05FilterBox_KeyDown"/>
+                    <Button Content="查詢" Width="80" Margin="0,0,0,0" Click="Ec05SearchButton_Click"/>
+                    <Button Content="新增" Width="90" Margin="8,0,0,0" Click="Ec05NewButton_Click"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="1" x:Name="Ec05ContentStatusText" Margin="0,0,0,8"
+                           Text="請輸入查詢條件並點選查詢（留空以查詢所有記錄）。"/>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="Ec05ResultsGrid" AutoGenerateColumns="True" IsReadOnly="True" ValidationType="None"
+                                      SelectionChanged="Ec05ResultsGrid_SelectionChanged"
+                                      AutoGeneratingColumn="Ec05ResultsGrid_AutoGeneratingColumn"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      Margin="0,0,0,8" telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                </telerik:RadGridView>
+
+                <!-- Add/edit form. Ec05NewButton_Click clears this for Add mode; selecting a grid row
+                     (Ec05ResultsGrid_SelectionChanged) loads it for Edit mode. Ec05SaveButton_Click
+                     dispatches to Create or Update/{id} depending on _editingEc05Id. -->
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10">
+                    <StackPanel>
+                        <TextBlock x:Name="Ec05EditModeText" FontWeight="Bold" Margin="0,0,0,8" Text="新增記錄"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="申購用途代碼(3碼)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec05PurposeCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="申購用途名稱：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec05PurposeNameBox" Margin="0,2"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBox x:Name="Ec05FormStatusText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                     Foreground="#B00020" Width="520" MaxHeight="100" VerticalScrollBarVisibility="Auto"
+                                     BorderThickness="0" Background="Transparent" Padding="0"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" VerticalAlignment="Top"
+                                    Click="Ec05CopyFormStatusButton_Click"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="Ec05SaveButton" Content="新增" Width="90" Click="Ec05SaveButton_Click"/>
+                            <Button x:Name="Ec05DeleteButton" Content="刪除" Width="90" Margin="8,0,0,0"
+                                    Click="Ec05DeleteButton_Click" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <!-- 交換區碼檔維護 EC06 CRUD panel: based on POST /api/Ec06ExchangeZoneDetails/Query (query), plus
+                 GetAll/GetById/Create/Update/Delete - see Ec06ExchangeZoneDetailsController.cs. Natural key: ExchangeZoneCode
+                 (unique index set in NIECheck's Identity_DbContext.OnModelCreating) - Create/Update reject
+                 duplicates server-side; the raw error text is shown as-is on failure, same convention as
+                 BankInfoDB CRUD above. Overlaps the other panels in the same grid cell; MenuList_SelectionChanged
+                 toggles which one is visible. -->
+            <Grid Grid.Column="2" x:Name="Ec06Panel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="交換區碼檔維護 EC06 CRUD" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="2*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="交換區碼(2碼)：" Width="130" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.ExchangeZoneCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                    <TextBox x:Name="Ec06ExchangeZoneCodeFilterBox" Width="130" Margin="0,0,12,0" KeyDown="Ec06FilterBox_KeyDown"/>
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="交換區名稱：" Width="130" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeContains}" ToolTip="部分比對（Contains）：query.Where(e =&gt; e.ExchangeZoneName.Contains(輸入值))"><TextBlock Text="*x*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                    <TextBox x:Name="Ec06ExchangeZoneNameFilterBox" Width="130" Margin="0,0,12,0" KeyDown="Ec06FilterBox_KeyDown"/>
+                    <Button Content="查詢" Width="80" Margin="0,0,0,0" Click="Ec06SearchButton_Click"/>
+                    <Button Content="新增" Width="90" Margin="8,0,0,0" Click="Ec06NewButton_Click"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="1" x:Name="Ec06ContentStatusText" Margin="0,0,0,8"
+                           Text="請輸入查詢條件並點選查詢（留空以查詢所有記錄）。"/>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="Ec06ResultsGrid" AutoGenerateColumns="True" IsReadOnly="True" ValidationType="None"
+                                      SelectionChanged="Ec06ResultsGrid_SelectionChanged"
+                                      AutoGeneratingColumn="Ec06ResultsGrid_AutoGeneratingColumn"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      Margin="0,0,0,8" telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                </telerik:RadGridView>
+
+                <!-- Add/edit form. Ec06NewButton_Click clears this for Add mode; selecting a grid row
+                     (Ec06ResultsGrid_SelectionChanged) loads it for Edit mode. Ec06SaveButton_Click
+                     dispatches to Create or Update/{id} depending on _editingEc06Id. -->
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10">
+                    <StackPanel>
+                        <TextBlock x:Name="Ec06EditModeText" FontWeight="Bold" Margin="0,0,0,8" Text="新增記錄"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="交換區碼(2碼)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec06ExchangeZoneCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="交換區名稱：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec06ExchangeZoneNameBox" Margin="0,2"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBox x:Name="Ec06FormStatusText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                     Foreground="#B00020" Width="520" MaxHeight="100" VerticalScrollBarVisibility="Auto"
+                                     BorderThickness="0" Background="Transparent" Padding="0"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" VerticalAlignment="Top"
+                                    Click="Ec06CopyFormStatusButton_Click"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="Ec06SaveButton" Content="新增" Width="90" Click="Ec06SaveButton_Click"/>
+                            <Button x:Name="Ec06DeleteButton" Content="刪除" Width="90" Margin="8,0,0,0"
+                                    Click="Ec06DeleteButton_Click" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <!-- 縣市代碼檔維護 EC07 CRUD panel: based on POST /api/Ec07CityCodeDetails/Query (query), plus
+                 GetAll/GetById/Create/Update/Delete - see Ec07CityCodeDetailsController.cs. Natural key: CityCode
+                 (unique index set in NIECheck's Identity_DbContext.OnModelCreating) - Create/Update reject
+                 duplicates server-side; the raw error text is shown as-is on failure, same convention as
+                 BankInfoDB CRUD above. Overlaps the other panels in the same grid cell; MenuList_SelectionChanged
+                 toggles which one is visible. -->
+            <Grid Grid.Column="2" x:Name="Ec07Panel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="縣市代碼檔維護 EC07 CRUD" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="2*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="縣市代碼(5碼)：" Width="130" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.CityCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                    <TextBox x:Name="Ec07CityCodeFilterBox" Width="130" Margin="0,0,12,0" KeyDown="Ec07FilterBox_KeyDown"/>
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="縣市名稱：" Width="130" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeContains}" ToolTip="部分比對（Contains）：query.Where(e =&gt; e.CityName.Contains(輸入值))"><TextBlock Text="*x*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                    <TextBox x:Name="Ec07CityNameFilterBox" Width="130" Margin="0,0,12,0" KeyDown="Ec07FilterBox_KeyDown"/>
+                    <Button Content="查詢" Width="80" Margin="0,0,0,0" Click="Ec07SearchButton_Click"/>
+                    <Button Content="新增" Width="90" Margin="8,0,0,0" Click="Ec07NewButton_Click"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="1" x:Name="Ec07ContentStatusText" Margin="0,0,0,8"
+                           Text="請輸入查詢條件並點選查詢（留空以查詢所有記錄）。"/>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="Ec07ResultsGrid" AutoGenerateColumns="True" IsReadOnly="True" ValidationType="None"
+                                      SelectionChanged="Ec07ResultsGrid_SelectionChanged"
+                                      AutoGeneratingColumn="Ec07ResultsGrid_AutoGeneratingColumn"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      Margin="0,0,0,8" telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                </telerik:RadGridView>
+
+                <!-- Add/edit form. Ec07NewButton_Click clears this for Add mode; selecting a grid row
+                     (Ec07ResultsGrid_SelectionChanged) loads it for Edit mode. Ec07SaveButton_Click
+                     dispatches to Create or Update/{id} depending on _editingEc07Id. -->
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10">
+                    <StackPanel>
+                        <TextBlock x:Name="Ec07EditModeText" FontWeight="Bold" Margin="0,0,0,8" Text="新增記錄"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="縣市代碼(5碼)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec07CityCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="縣市名稱：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec07CityNameBox" Margin="0,2"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBox x:Name="Ec07FormStatusText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                     Foreground="#B00020" Width="520" MaxHeight="100" VerticalScrollBarVisibility="Auto"
+                                     BorderThickness="0" Background="Transparent" Padding="0"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" VerticalAlignment="Top"
+                                    Click="Ec07CopyFormStatusButton_Click"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="Ec07SaveButton" Content="新增" Width="90" Click="Ec07SaveButton_Click"/>
+                            <Button x:Name="Ec07DeleteButton" Content="刪除" Width="90" Margin="8,0,0,0"
+                                    Click="Ec07DeleteButton_Click" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+            <!-- 次平台業者代碼檔維護 EC08 CRUD panel: based on POST /api/Ec08MemberDetails/Query (query), plus
+                 GetAll/GetById/Create/Update/Delete - see Ec08MemberDetailsController.cs. Natural key: MemberCode
+                 (unique index set in NIECheck's Identity_DbContext.OnModelCreating) - Create/Update reject
+                 duplicates server-side; the raw error text is shown as-is on failure, same convention as
+                 BankInfoDB CRUD above. Overlaps the other panels in the same grid cell; MenuList_SelectionChanged
+                 toggles which one is visible. -->
+            <Grid Grid.Column="2" x:Name="Ec08Panel" Visibility="Collapsed">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="#1B5E8A" BorderThickness="0,0,0,2"
+                        Padding="0,0,0,6" Margin="0,0,0,10">
+                    <TextBlock Text="次平台業者代碼檔維護 EC08 CRUD" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A"/>
+                </Border>
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="2*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,8">
+                  <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/><ColumnDefinition Width="140"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="次平台業者代碼(7碼)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.MemberCode == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec08MemberCodeFilterBox" Margin="0,2" KeyDown="Ec08FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="次平台業者名稱：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeContains}" ToolTip="部分比對（Contains）：query.Where(e =&gt; e.MemberName.Contains(輸入值))"><TextBlock Text="*x*" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec08MemberNameFilterBox" Margin="0,2" KeyDown="Ec08FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="0" Grid.Column="4" Orientation="Horizontal"><TextBlock Text="次平台業者統編：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.MemberTaxId == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="0" Grid.Column="5" x:Name="Ec08MemberTaxIdFilterBox" Margin="0,2" KeyDown="Ec08FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"><TextBlock Text="啟用日期(yyyyMMdd)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.ActivateDate == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="Ec08ActivateDateFilterBox" Margin="0,2" KeyDown="Ec08FilterBox_KeyDown"/>
+                            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal"><TextBlock Text="停用日期(yyyyMMdd)：" VerticalAlignment="Center"/><Border Style="{StaticResource FilterBadgeEq}" ToolTip="完全比對（==）：query.Where(e =&gt; e.DeactivateDate == 輸入值)"><TextBlock Text="=" FontSize="9" Style="{StaticResource FilterBadgeText}"/></Border></StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="3" x:Name="Ec08DeactivateDateFilterBox" Margin="0,2" KeyDown="Ec08FilterBox_KeyDown"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="查詢" Width="80" Click="Ec08SearchButton_Click"/>
+                        <Button Content="新增" Width="90" Margin="8,0,0,0" Click="Ec08NewButton_Click"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <TextBlock Grid.Row="1" x:Name="Ec08ContentStatusText" Margin="0,0,0,8"
+                           Text="請輸入查詢條件並點選查詢（留空以查詢所有記錄）。"/>
+
+                <telerik:RadGridView AlternationCount="2" RowStyle="{StaticResource AlternatingRowStyle}" Grid.Row="2" x:Name="Ec08ResultsGrid" AutoGenerateColumns="True" IsReadOnly="True" ValidationType="None"
+                                      SelectionChanged="Ec08ResultsGrid_SelectionChanged"
+                                      AutoGeneratingColumn="Ec08ResultsGrid_AutoGeneratingColumn"
+                                      PreviewMouseRightButtonDown="ResultsGrid_PreviewMouseRightButtonDown"
+                                      Margin="0,0,0,8" telerik:StyleManager.Theme="Windows11" MinHeight="150"
+                                      BorderBrush="Gray" BorderThickness="1">
+                    <telerik:RadGridView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="複製儲存格內容" Click="CopyCell_Click"/>
+                        </ContextMenu>
+                    </telerik:RadGridView.ContextMenu>
+                </telerik:RadGridView>
+
+                <!-- Add/edit form. Ec08NewButton_Click clears this for Add mode; selecting a grid row
+                     (Ec08ResultsGrid_SelectionChanged) loads it for Edit mode. Ec08SaveButton_Click
+                     dispatches to Create or Update/{id} depending on _editingEc08Id. -->
+                <Border Grid.Row="3" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10">
+                    <StackPanel>
+                        <TextBlock x:Name="Ec08EditModeText" FontWeight="Bold" Margin="0,0,0,8" Text="新增記錄"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/><ColumnDefinition Width="160"/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="次平台業者代碼(7碼)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="Ec08MemberCodeBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="次平台業者名稱：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="0" Grid.Column="3" x:Name="Ec08MemberNameBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="次平台業者統編：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="Ec08MemberTaxIdBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="啟用日期(yyyyMMdd)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="3" x:Name="Ec08ActivateDateBox" Margin="0,2"/>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="停用日期(yyyyMMdd)：" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="Ec08DeactivateDateBox" Margin="0,2"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBox x:Name="Ec08FormStatusText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                     Foreground="#B00020" Width="520" MaxHeight="100" VerticalScrollBarVisibility="Auto"
+                                     BorderThickness="0" Background="Transparent" Padding="0"/>
+                            <Button Content="複製" Width="55" Margin="8,0,0,0" VerticalAlignment="Top"
+                                    Click="Ec08CopyFormStatusButton_Click"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="Ec08SaveButton" Content="新增" Width="90" Click="Ec08SaveButton_Click"/>
+                            <Button x:Name="Ec08DeleteButton" Content="刪除" Width="90" Margin="8,0,0,0"
+                                    Click="Ec08DeleteButton_Click" IsEnabled="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                </Grid>
+              </DockPanel>
+            </Grid>
+
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,181 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>API 8.0 ConfirmPresent 資料流程圖</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f5f7fa;
+            margin: 0;
+            padding: 24px;
+            color: #222;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            color: #1a4e8a;
+            border-left: 5px solid #1a4e8a;
+            padding-left: 12px;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 28px;
+            padding-left: 17px;
+        }
+
+        .diagram-card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.09);
+            padding: 32px 40px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 28px;
+            font-size: 0.82rem;
+            border-top: 1px solid #e8edf2;
+            padding-top: 16px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>API 8.0 — ConfirmPresent 資料流程圖</h1>
+    <p class="subtitle">POST /ECHECK_API/V1/msg/prsnClrgReq　|　InGoingController.cs</p>
+
+    <div class="diagram-card">
+        <div class="mermaid">
+            flowchart TD
+
+            A(["`**Client**
+            POST /ECHECK_API/V1/msg/prsnClrgReq`"])
+            B["**ConfirmPresent**
+            入口 Action
+            接收 SignedDataMultiSignatureDto"]
+            C["ToGeneric&lt;Request&lt;UnsignedDataPayload8_1&gt;&gt;
+            解包為強型別 SignedDataMultiSignature"]
+            D["**HandleMessageAsync**
+            signedDataMultiSignature.payload
+            + processFunc: ConfirmPresent01
+            + JsonCloner Deep Clone × 2
+            + _context.SignedDataMsgDBs"]
+
+            subgraph inner ["ConfirmPresent01 (內部處理)"]
+            E["CreateResponseFromRequest
+            建立 SignedData8_1ResponseMsg
+            rCode=0000, rCodeDesc=Success"]
+            F["取得 payloadObj
+            request.transData.userUnsignedData
+            (UnsignedDataPayload8_1)"]
+            G["**ReadStringFromSftpAsync**
+            host: prsnClrgFTP
+            port: 22
+            user/pass: CenterSFTP config
+            path: prsnClrgFile
+            encoding: UTF8"]
+
+            subgraph ftpok ["下載成功"]
+            H["AutoMapper
+            UnsignedDataPayload8_1 → UnsignedData8DB
+            設定: Id=0, ReceiveDate=Now
+            content=檔案內容
+            ProcessStatus='00'"]
+            I{"Validator
+            .TryValidateObject"}
+            J["_context.ChangeTracker.Clear()
+            UnsignedData8DBs.Add()
+            SaveChangesAsync()"]
+            K(["`✅ Return **Ok**
+            rCode=0000`"])
+            end
+
+            subgraph ftpfail ["下載失敗"]
+            L(["`❌ Return **BadRequest**
+            rCode=0176`"])
+            end
+
+            subgraph valfail ["驗證失敗 / 例外"]
+            M(["`❌ Return **BadRequest**
+            rCode=0176`"])
+            end
+            end
+
+            N{"success == null ?"}
+            O(["`❌ Return **BadRequest**
+            (HandleMessageAsync 失敗)`"])
+            P["**UpdateSignedDataResponse8Async**
+            seqNo, response → 更新 DB 回應記錄"]
+            Q{"updateSuccess ?"}
+            R(["`❌ Return **BadRequest**
+            rCode=0131`"])
+            S(["`✅ Return **Ok**
+            SignedData8_1ResponseMsg`"])
+
+            A --> B --> C --> D --> inner
+            E --> F --> G
+            G -- "success=true" --> ftpok
+            G -- "success=false" --> ftpfail
+            H --> I
+            I -- "Pass" --> J --> K
+            I -- "Fail / Exception" --> M
+            inner --> N
+            N -- "是 (失敗)" --> O
+            N -- "否 (成功)" --> P
+            P --> Q
+            Q -- "false" --> R
+            Q -- "true" --> S
+
+            style inner fill:#eef4ff,stroke:#6699cc,stroke-width:1.5px
+            style ftpok fill:#eaffea,stroke:#66bb6a,stroke-width:1px
+            style ftpfail fill:#fff0f0,stroke:#e57373,stroke-width:1px
+            style valfail fill:#fff0f0,stroke:#e57373,stroke-width:1px
+            style A fill:#1a4e8a,color:#fff,stroke:none
+            style S fill:#2e7d32,color:#fff,stroke:none
+            style O fill:#c62828,color:#fff,stroke:none
+            style R fill:#c62828,color:#fff,stroke:none
+            style L fill:#c62828,color:#fff,stroke:none
+            style M fill:#c62828,color:#fff,stroke:none
+            style K fill:#2e7d32,color:#fff,stroke:none
+        </div>
+
+        <div class="legend">
+            <div class="legend-item"><div class="dot" style="background:#1a4e8a"></div>外部呼叫端 (Client)</div>
+            <div class="legend-item"><div class="dot" style="background:#eef4ff;border:1.5px solid #6699cc"></div>ConfirmPresent01 內部處理</div>
+            <div class="legend-item"><div class="dot" style="background:#eaffea;border:1px solid #66bb6a"></div>SFTP 下載成功路徑</div>
+            <div class="legend-item"><div class="dot" style="background:#fff0f0;border:1px solid #e57373"></div>失敗 / 例外路徑</div>
+            <div class="legend-item"><div class="dot" style="background:#2e7d32"></div>成功回傳 (200 OK)</div>
+            <div class="legend-item"><div class="dot" style="background:#c62828"></div>失敗回傳 (400 BadRequest)</div>
+        </div>
+    </div>
+
+    <script>mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    flowchart: { curve: 'basis', padding: 20 }
+  });</script>
+</body>
+</html>

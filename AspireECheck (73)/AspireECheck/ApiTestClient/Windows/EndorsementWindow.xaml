@@ -1,0 +1,202 @@
+<Window x:Class="ApiTestClient.Windows.EndorsementWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="背書轉讓 Endorsement / Transfer" Height="760" Width="600" WindowStartupLocation="CenterOwner">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="背書轉讓 Endorsement / Transfer" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A" Margin="0,0,0,10"/>
+
+        <!-- Read-only snapshot of the row the "動作" button was clicked on - same checkBaseInfo fields the
+             EndorserSignedSignaturePayload built below reuses (checkNo/checkD/currCod/amt/checkType/
+             payingBkCod/drwrAcctNo all come straight off this row, not re-typed). -->
+        <Border Grid.Row="1" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock x:Name="CheckSummaryText" TextWrapping="Wrap" FontFamily="Consolas"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Two-step flow, same shape as NIBankECheckPane's "Client Sign" panel: (1) build the
+             EndorserSignedSignaturePayload from the form below, POST api/InGoing/GetBase64ToSign to get the
+             Base64URL string to sign, sign it locally against a cert picked from the Windows cert store; (2)
+             reuse the row's own stored userUnsignedData (JsonCloner round-trip, same technique
+             RedepositWindow already uses) and POST api/InGoing/EndorseCheck with
+             TransData.endorserSignedSignature = the pkcs7Base64 from step 1. -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="endorserInfo（背書人／轉讓發動方）" FontWeight="Bold" Margin="0,0,0,6"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="背書人戶名：" VerticalAlignment="Center" Margin="0,4"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="EndorserNameBox" Margin="0,4" MaxLength="1068"
+                                     ToolTip="背書人戶名（遮罩姓名或完整商號，採CNS11643與Base64編碼）"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="背書人銀行代號：" VerticalAlignment="Center" Margin="0,4"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="EndorserBankBox" Margin="0,4" MaxLength="9"
+                                     ToolTip="背書人往來銀行代號（9 碼數字）"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="背書人往來帳號：" VerticalAlignment="Center" Margin="0,4"/>
+                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="EndorserAcctInfoBox" Margin="0,4" MaxLength="16"
+                                     ToolTip="背書人之銀行往來帳號 - 只需輸入實際帳號，送出時會自動右靠左補 0 補滿 16 碼"/>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="轉讓日期：" VerticalAlignment="Center" Margin="0,4"/>
+                            <DatePicker Grid.Row="3" Grid.Column="1" x:Name="EndorserTrnsfDatePicker" Margin="0,4" HorizontalAlignment="Left" Width="140"
+                                        ToolTip="票據背書轉讓日期（送出時自動轉換為 yyyyMMdd）"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="endorseeInfo（被背書人／轉讓收受方）" FontWeight="Bold" Margin="0,0,0,6"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="被背書人銀行代號：" VerticalAlignment="Center" Margin="0,4"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="EndorseeBkCodBox" Margin="0,4" MaxLength="9"
+                                     ToolTip="被背書人提示往來銀行代號（9 碼數字）"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="被背書人帳號：" VerticalAlignment="Center" Margin="0,4"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="EndorseeAcctInfoBox" Margin="0,4" MaxLength="16"
+                                     ToolTip="被背書人往來帳號 - 只需輸入實際帳號，送出時會自動右靠左補 0 補滿 16 碼"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="被背書人身分識別代碼：" VerticalAlignment="Center" Margin="0,4" TextWrapping="Wrap"/>
+                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="EndorseeNoBox" Margin="0,4" MaxLength="2" Text="01" HorizontalAlignment="Left" Width="60"
+                                     ToolTip="01 企業統編、02 手機、03 戶名、04 統編末4碼"/>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="被背書人身份資訊：" VerticalAlignment="Top" Margin="0,4"/>
+                            <TextBox Grid.Row="3" Grid.Column="1" x:Name="EndorseeIdNoBox" Margin="0,4" MaxLength="1068"
+                                     TextWrapping="Wrap" AcceptsReturn="True" Height="60" VerticalScrollBarVisibility="Auto"
+                                     ToolTip="依上方代碼對應的實際內容，中文需經 CNS 及 Base64 編碼"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="前手簽章值 exUserSignValue" FontWeight="Bold" Margin="0,0,0,6"/>
+                        <TextBlock Text="發票人或前手背書轉讓人的原始簽章值（Base64編碼）。若此票尚未被背書過，已預先帶入發票人（userSignedInfo）的簽章值 - 若此票已被背書過一次以上，請改填最近一手背書人的簽章值。"
+                                   TextWrapping="Wrap" Foreground="Gray" Margin="0,0,0,6"/>
+                        <TextBox x:Name="ExUserSignValueBox" TextWrapping="Wrap" AcceptsReturn="True" Height="70"
+                                 VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- UserUnsignedData's remaining scalar fields (comment/client_ip) plus proofs - same
+                     "新增單據" pattern as IssueCheckWindow's own Client Sign flow / RedepositWindow,
+                     reusing AddProofWindow. comment/client_ip are seeded from the row's own cloned
+                     userUnsignedData (see class comment in the code-behind) and editable here rather
+                     than silently defaulted. -->
+                <Border BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="UserUnsignedData（其餘欄位）" FontWeight="Bold" Margin="0,0,0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="附言欄：" Width="120" VerticalAlignment="Center"/>
+                            <TextBox x:Name="CommentBox" Width="300" MaxLength="80"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <TextBlock Text="操作者 IP：" Width="120" VerticalAlignment="Center"/>
+                            <TextBox x:Name="ClientIpBox" Width="160" MaxLength="15"/>
+                            <TextBlock Text="（同時套用至 checkInfo.client_ip）" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <TextBlock Text="proofs（執票人銷帳/對帳單據，選填）" FontWeight="Bold" Margin="0,0,0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <Button x:Name="AddProofButton" Content="新增單據（Add Proof）" Width="160"
+                                    Click="AddProofButton_Click"/>
+                            <Button x:Name="RemoveProofButton" Content="移除選取單據" Width="110" Margin="8,0,0,0"
+                                    Click="RemoveProofButton_Click"/>
+                        </StackPanel>
+                        <ListBox x:Name="ProofsListBox" Height="90"/>
+                    </StackPanel>
+                </Border>
+
+                <Border BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="簽章設定 / 取得 Base64 並選擇憑證簽章" FontWeight="Bold" Margin="0,0,0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <!-- Defaults unchecked - same reasoning as ClientSignPanel's own DetachedCheckBox:
+                                 EndorseCheck's own ToEndorseSignedInfo/ToCheckBaseInfoForEndorser recover the
+                                 original signed payload via Pkcs7ContentExtractor, which requires an
+                                 attached/enveloping PKCS#7 (content encapsulated in the envelope). -->
+                            <CheckBox x:Name="DetachedCheckBox" Content="Detached" IsChecked="False" VerticalAlignment="Center"/>
+                            <TextBlock Text="摘要演算法：" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="DigestOidCombo" Width="160" SelectedIndex="2">
+                                <ComboBoxItem Content="SHA256" Tag="2.16.840.1.101.3.4.2.1"/>
+                                <ComboBoxItem Content="SHA384" Tag="2.16.840.1.101.3.4.2.2"/>
+                                <ComboBoxItem Content="SHA512" Tag="2.16.840.1.101.3.4.2.3"/>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <Button x:Name="GetBase64Button" Content="取得 Base64 並選擇憑證簽章" Width="220" HorizontalAlignment="Left"
+                                Click="GetBase64Button_Click"/>
+
+                        <TextBlock x:Name="SignStatusText" Margin="0,8,0,0" Foreground="#B00020" TextWrapping="Wrap"/>
+
+                        <Border BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,8,0,0">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Text="GetBase64ToSign 回傳（待簽章 Base64URL）：" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <Button Content="複製" Width="55" Margin="8,0,0,0" Click="CopyBase64Button_Click"/>
+                                </StackPanel>
+                                <TextBox x:Name="Base64Text" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                         Text="尚未送出。" Height="80" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"
+                                         BorderThickness="0" Background="Transparent" Padding="0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,8,0,0">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Text="pkcs7Base64（簽章結果）：" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <Button Content="複製" Width="55" Margin="8,0,0,0" Click="CopyPkcs7Button_Click"/>
+                                </StackPanel>
+                                <TextBox x:Name="Pkcs7Text" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                         Text="尚未簽章。" Height="120" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"
+                                         BorderThickness="0" Background="Transparent" Padding="0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,10">
+            <Button x:Name="SendButton" Content="送出 背書轉讓 Send" Width="140" Margin="0,0,8,0" Click="SendButton_Click"/>
+            <Button Content="關閉" Width="80" Click="CloseButton_Click"/>
+        </StackPanel>
+
+        <Border Grid.Row="4" BorderBrush="#D0D0D0" BorderThickness="1" Padding="8" MaxHeight="180">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <TextBox x:Name="ResponseText" IsReadOnly="True" IsReadOnlyCaretVisible="True" TextWrapping="Wrap" FontFamily="Consolas"
+                         BorderThickness="0" Background="Transparent" Padding="0" VerticalAlignment="Top" Text="尚未送出。"/>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</Window>

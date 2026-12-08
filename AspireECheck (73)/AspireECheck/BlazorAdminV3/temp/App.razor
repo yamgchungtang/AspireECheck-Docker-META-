@@ -1,0 +1,73 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>影像電腦股份有限公司 | 提回票據集中作業系統</title>
+    <base href="/" />
+    <link rel="stylesheet" href="bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="BlazorAdminV3.styles.css" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+
+    <!-- Load jQuery First -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://kendo.cdn.telerik.com/2024.1.117/js/kendo.all.min.js"></script>
+    <script src="https://kendo.cdn.telerik.com/2024.1.117/js/cultures/kendo.culture.zh-Hant.min.js"></script>
+   @*  <script>
+        $(document).ready(function () {
+            kendo.culture("zh-Hant");
+        });
+    </script> *@
+
+    @* <script src="/lang/kendo.zh-Hant.js"></script> *@
+
+    @* <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.8.2/jquery.min.js"></script>
+    <script src="https://cdn.kendostatic.com/2012.3.1114/js/kendo.all.min.js"></script> *@
+   @*  <script src="/lang/kendo.zh-Hant.js"></script> *@
+   
+    <!-- Load Kendo UI (Latest Version) -->
+   @*  <script src="https://kendo.cdn.telerik.com/2024.1.117/js/kendo.all.min.js"></script> *@
+    
+    
+    <!-- Load Kendo UI Localization -->
+    @* <script src="https://kendo.cdn.telerik.com/2024.1.117/js/cultures/kendo.culture.zh-Hant.min.js"></script>
+    <script src="https://kendo.cdn.telerik.com/2024.1.117/js/messages/kendo.messages.zh-Hant.min.js"></script> *@
+
+    <!-- Load Custom Language Pack -->
+   @*  <script src="/lang/kendo.zh-Hant.js"></script> *@
+
+    <!-- Set Kendo UI Culture -->
+  @*   <script>
+        $(document).ready(function () {
+            if (typeof kendo !== "undefined") {
+                kendo.culture("zh-Hant");
+            } else {
+                console.error("Kendo UI is not loaded. Check the script paths.");
+            }
+        });
+    </script> *@
+
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            if (typeof kendo !== "undefined" && kendo.culture) {
+                kendo.culture("en-US"); // Default to English if zh-Hant is missing
+            }
+        });
+    </script>
+
+
+    <link rel="stylesheet" href="_content/Telerik.UI.for.Blazor/css/kendo-theme-default/all.css" />
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2024.1.117/styles/kendo.default-v2.min.css" />
+
+    <HeadOutlet />
+</head>
+
+<body>
+    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+
+</html>

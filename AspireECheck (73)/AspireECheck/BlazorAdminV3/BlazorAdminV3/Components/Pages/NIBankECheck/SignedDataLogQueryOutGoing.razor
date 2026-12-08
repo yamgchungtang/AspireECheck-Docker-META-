@@ -1,0 +1,223 @@
+﻿@page "/out-signed-data-query"
+@using BlazorAdminV3.Common
+@using System.Net.Http.Headers
+@using Telerik.Blazor.Components
+@using NIECheckCommon.Models
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject IHttpClientFactory httpClientFactory
+@inject IHttpContextAccessor httpContextAccessor
+@inject ProtectedSessionStorage ProtectedSessionStore
+
+<style>
+    /* 網格標題：溫暖深棕色 */
+    .k-grid-header .k-header {
+        background-color: #5D4037 !important; 
+        color: #FFFFFF !important;
+    }
+    
+    /* 群組區塊背景：淺暖黃 */
+    .k-grouping-header {
+        background-color: #FFF8E1 !important;
+        border-bottom: 2px solid #FFE082 !important;
+    }
+
+    /* 查詢按鈕：琥珀黃 */
+    .k-button-solid-primary {
+        background-color: #FFB300 !important;
+        border-color: #FFA000 !important;
+        color: #3E2723 !important;
+        font-weight: bold;
+    }
+
+    /* 詳細資訊區塊樣式 */
+    .detail-container {
+        border: 2px solid #D7CCC8;
+        background-color: #FFFDE7;
+        padding: 20px;
+        border-radius: 4px;
+    }
+
+    .json-preview {
+        background-color: #263238;
+        color: #C1FFC1;
+        padding: 15px;
+        border-radius: 5px;
+        font-family: 'Courier New', Courier, monospace;
+        max-height: 200px;
+        overflow-y: auto;
+    }
+</style>
+
+<h3 style="color: #3E2723; border-bottom: 3px solid #FFB300; padding-bottom: 10px;">
+    簽發票據紀錄查詢
+</h3>
+<div style="max-height: 1800px; height: 700px;overflow-y: auto; border: 1px solid #ccc; padding: 1rem;">
+<div class="p-3 mb-4" style="background-color: #FFFBF0; border: 1px solid #FFE082; border-radius: 8px;">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label class="fw-bold">Request 開始日</label>
+            <TelerikDatePicker @bind-Value="@queryParams.RequestDateTimeBegin" Format="yyyy-MM-dd" Width="100%" />
+        </div>
+        <div class="col-md-3">
+            <label class="fw-bold">Request 結束日</label>
+            <TelerikDatePicker @bind-Value="@queryParams.RequestDateTimeEnd" Format="yyyy-MM-dd" Width="100%" />
+        </div>
+        <div class="col-md-3">
+            <label class="fw-bold">來源端 (sourceID, 前綴)</label>
+            <TelerikTextBox @bind-Value="@queryParams.sourceID" Width="100%" />
+        </div>
+        <div class="col-md-3">
+            <label class="fw-bold">目的端 (destID, 前綴 )</label>
+            <TelerikTextBox @bind-Value="@queryParams.destID" Width="100%" />
+        </div>
+            <div class="col-md-3">
+                <label class="fw-bold">訊息代碼 (msgCode, 包含 )</label>
+                <TelerikTextBox @bind-Value="@queryParams.msgCode" Width="100%" />
+            </div>
+        <div class="col-md-3">
+                <label class="fw-bold">傳送的交易 (msgJsonRequest, 包含 )</label>
+                <TelerikTextBox @bind-Value="@queryParams.msgJsonRequest" Width="100%" />
+        </div>
+        <div class="col-md-3">
+            <label class="fw-bold">回覆的交易 (msgJsonReply, 包含 )</label>
+            <TelerikTextBox @bind-Value="@queryParams.msgJsonReply" Width="100%" />
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <TelerikButton OnClick="@ExecuteQuery"
+                           ThemeColor="primary"
+                           Icon="@FontIcon.Search"
+                           Class="w-100">
+                立即查詢
+            </TelerikButton>
+        </div>
+        
+    </div>
+</div>
+
+<TelerikGrid Data="@GridData"
+             Pageable="true"
+             PageSize="20"
+             Sortable="true"
+             SortMode="@MainGridSortMode"
+             Groupable="true"
+             FilterMode="@GridFilterMode.FilterMenu"
+             Resizable="true"
+             Reorderable="true"
+             Height="650px">
+    
+    <GridSettings>
+        <GridColumnMenuSettings Lockable="true" />
+    </GridSettings>
+
+    <GridColumns>
+        <GridColumn Field="@(nameof(SignedDataMsgDB.Id))" Title="編號" Width="100px" Groupable="false" />
+        <GridColumn Field="@(nameof(SignedDataMsgDB.sourceID))" Title="來源銀行" Width="140px" />
+        <GridColumn Field="@(nameof(SignedDataMsgDB.destID))" Title="目的端" Width="140px" />
+     @*    <GridColumn Field="@(nameof(SignedDataMsgDB.txNo))" Title="交易序號" Width="250px" Resizable="true" /> *@
+        <GridColumn Field="@(nameof(SignedDataMsgDB.msgCode))" Title="訊息代碼" Width="120px" Resizable="true" />
+        <GridColumn Field="@(nameof(SignedDataMsgDB.RequestDateTime))" Title="請求日期" DisplayFormat="{0:yyyy-MM-dd HH:mm:ssz}" Width="200px" />
+    </GridColumns>
+
+    <DetailTemplate>
+        @{
+            var item = context as SignedDataMsgDB;
+            <div class="detail-container shadow-sm">
+                <div class="row">
+                    <div class="col-md-4">
+                        <p><strong><i class="k-icon k-i-clock"></i> 原始時間字串:</strong> @item.time</p>
+                        <p><strong><i class="k-icon k-i-redo"></i> 重送交易:</strong> @(item.flagType ? "是" : "否")</p>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <label class="fw-bold text-brown">訊息代碼:</label>
+                    <div class="json-preview">@item.msgCode</div>
+                </div>
+                <div class="mt-3">
+                    <label class="fw-bold text-brown">Request 內容 (msgJsonRequest):</label>
+                    <div class="json-preview">@item.msgJsonRequest</div>
+                </div>
+                <div class="mt-3">
+                    <label class="fw-bold text-brown">Reply 內容 (msgJsonReply):</label>
+                    <div class="json-preview">@item.msgJsonReply</div>
+                </div>
+            </div>
+        }
+    </DetailTemplate>
+
+    @* 修正後的無資料範本標籤 *@
+    <NoDataTemplate>
+        <div class="text-center p-5" style="color: #8D6E63;">
+           <p class="mt-2">目前沒有符合條件的資料，請修改查詢條件後重新搜尋。</p>
+        </div>
+    </NoDataTemplate>
+</TelerikGrid>
+</div>
+@code {
+    private List<SignedDataMsgDB> GridData { get; set; } = new();
+    private SignedDataMsgDBQuery queryParams { get; set; } = new();
+
+    // 設定排序模式為多重排序
+    private SortMode MainGridSortMode { get; set; } = SortMode.Multiple;
+
+
+
+
+    private async Task ExecuteQuery()
+    {
+        var apiBaseUrl = Configuration["NIBankECheck"] ?? "https://localhost:7320";
+        using (var _httpClient = httpClientFactory.CreateClient())
+        {
+            _httpClient.Timeout = TimeSpan.FromSeconds(230);
+            _httpClient.BaseAddress = new Uri(apiBaseUrl);
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token ?? "");
+
+            try
+            {
+                var response = await _httpClient.PostAsJsonAsync("api/SignedDataMsgDBsOut/QuerySignedDataMsgDB", queryParams);
+                if (response.IsSuccessStatusCode)
+                {
+                    GridData = await response.Content.ReadFromJsonAsync<List<SignedDataMsgDB>>() ?? new();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"查詢出錯: {ex.Message}");
+            }
+        }
+    }
+
+
+    private BlazorAppContext blazorAppContext = new();
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+
+            var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+            if (result.Success == false)
+            {
+                blazorAppContext = new BlazorAppContext();
+                await ProtectedSessionStore.SetAsync("BlazorAppContext", JsonConvert.SerializeObject(blazorAppContext));
+            }
+            else
+            {
+                blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+            }
+            // 如需基於取得的 session 更新 UI，呼叫 StateHasChanged
+            StateHasChanged();
+        }
+        catch (InvalidOperationException)
+        {
+            // 如果仍發生 JS interop 在不允許時被呼叫，可忽略或記錄
+            // 例如：prerendered 模式沒有開啟互動或錯誤環境
+        }
+        catch (Exception ex)
+        {
+            // 非必要時簡短處理或記 log
+            // Console.Error.WriteLine(ex);
+        }
+    }
+}

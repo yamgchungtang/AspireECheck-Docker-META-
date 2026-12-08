@@ -1,0 +1,1917 @@
+﻿序號 欄位名稱 欄位代號 性質 長度 備 註
+1 首錄別 RH-BOF X(03) 3 ’BOF’
+2 資料代號 RH-CDATA X(04) 4 ’RC01’
+3 處理日期 RH-TDATE 9(08) 8 民國 xxxxyyzz
+4 處理時間 RH-TTIME 9(06) 6 hhmmss
+5 發送單位代號 RH-SORG 9(09) 9 ’019990000’
+6 接收單位代號 RH-RORG 9(09) 9 代表行代號
+7 備用 RH-FILLER X(41) 41 
+
+
+
+
+類別名稱 狀態碼
+(E:error,
+I:info)
+Serial NO
+(4 碼)
+交易狀況說明
+通訊類 E A030 參加單位代號格式不符或參加單位不存在
+通訊類 E A031 交易發送時間(RqTimeStamp)格式錯誤
+通訊類 E A032 交易發送時間(RqTimeStamp)範圍不符，須為當
+日交易
+通訊類 E A101 訊息簽章驗證時，發生例外狀況，交易失敗
+通訊類 E A102 訊息簽章驗證失敗
+通訊類 E A103 訊息簽章演算法與規範不符
+通訊類 E A109 MAC 檢核有誤
+通訊類 E A201 交易正在處理中，請稍後以同訊息序號 txNO 或
+SeqNo 取回結果
+通訊類 E A202 發送交易不存在
+通訊類 E A211 參加單位代號不存在，開關機失敗
+通訊類 E A212 應用系統代碼錯誤，開關機失敗
+通訊類 E A213 應用系統代碼所屬交易暫停服務
+通訊類 E A301 存取訊息時，發生例外狀況
+通訊類 E A302 交易主機服務時，發生例外狀況
+通訊類 E A303 交易主機無法正確連結，交易處理中
+通訊類 E A991 銀行暫停服務
+通訊類 E A992 採購網系統暫停服務
+通訊類 E A993 電子支票平台系統暫停服務
+
+交易一般 E 0131 指定欄位為必要欄位[{0}]，不可為空值
+交易一般 E 0132 傳送資料格式不符
+交易一般 E 0133 發票日格式不符或不可為空白
+交易一般 E 0134 轉讓日格式不符或不可為空白
+交易一般 E 0135 幣別代號格式不符或不可為空白
+交易一般 E 0136 銀行代號格式不符或不可為空白
+交易一般 E 0137 銀行帳號格式不符或不可為空白
+交易一般 E 0138 票據號碼格式不符或不可為空白
+交易一般 E 0139 票據種類格式不符或不可為空白
+交易一般 E 0140 票據樣式格式不符或不可為空白
+交易一般 E 0141 提示日期格式不符或不可為空白
+交易一般 E 0142 提示/回覆筆數格式不符或不可為空白
+交易一般 E 0143 提示/確認回覆檔名格式不符或不可為空白
+交易一般 E 0160 押標金資料欄位格式不符或不可為空白
+交易一般 E 0161 押標金欄位標案案號格式不符或不可為空白
+交易一般 E 0162 押標金欄位招標機關代碼格式不符或不可為空
+白
+交易一般 E 0163 押標金欄位招標機關統一編號格式不符或不可
+為空白
+交易一般 E 0164 押標金欄位招標傳輸次數格式不符或不可為空
+白
+交易一般 E 0165 押標金欄位投標廠商統一編號格式不符或不可
+為空白
+
+交易一般 E 0166 押標金欄位投標廠入帳帳號格式不符或不可為
+空白
+交易一般 E 0171 開立票據需具備付款銀行名稱，開票失敗
+交易一般 E 0172 開立票據需具備付款地資料代碼，開票失敗
+交易一般 E 0173 開立票據需具備付款銀行電話，開票失敗
+交易一般 E 0174 是否禁止背書轉讓形式不符
+交易一般 E 0175 電子支票簽章驗證錯誤
+交易一般 E 0176 交易傳送資料有誤
+交易一般 E 0180 本所並無發送此交易[{0}]
+交易一般 E 0181 已超過五十秒未回應。系統判斷時間為[{0}]
+交易一般 E 0182 交易訊息不明
+交易一般 E 0191 參加單位格式不符
+交易一般 E 0192 票據號碼後 7 碼不可為[0000000]
+交易一般 E 0193 背書人資料格不符
+交易一般 E 0194 押標金資料格不符
+
+交易一般 E 0361 所查票據不在資料庫中，請您確認輸入資料無
+誤。
+交易一般 E 0362 資料無法正確判讀。
+交易一般 E 0363 不明錯誤發生，請洽詢相關單位。
+
+
+ALL I 0000 交易成功！
+查詢類 E 0010 查無戶名
+查詢類 E 0011 非票據相關人無法查詢
+查詢類 E 0012 查無此票據資訊
+查詢類 E 0013 日期範圍不符，自查詢日起回溯一年內
+查詢類 E 0014 日期範圍不符，自查詢日起回溯一年內及自查
+詢日起未來一至七日內
+查詢類 E 0015 日期範圍不符，自查詢日起指定未來一至七日
+內
+查詢類 E 0016 日期範圍不符，自查詢最近一年內
+查詢類 E 0017 日期範圍不符，非台灣票據交換所系統當日時
+間
+查詢類 E 0051 帳號與身份識別資訊相符!
+查詢類 E 0052 帳號與身份識別資訊不相符!
+服務類 E 0081 付款銀行代號不可為空白值或格式不符
+服務類 E 0082 付款帳號不可為空白值或格式不符
+服務類 E 0083 扣款銀行代號不可為空白值或格式不符
+服務類 E 0084 扣款帳號不可為空白值或格式不符
+服務類 E 0085 背書人銀行代號不可為空白或格式不符
+服務類 E 0081 背書人帳號不可為空白值或格式不符
+服務類 E 0086 被背書人銀行代號不可為空白值或格式不符
+服務類 E 0087 被背書人帳號不可為空白值或格式不符
+服務類 E 0088 票據號碼後 7 碼需為阿拉伯數字
+
+服務類 E 0091 票據發票日有誤
+服務類 E 0092 提示日期不可為空白
+服務類 E 0093 提示金額不可為空白
+服務類 E 0094 提示交換日期不可為空白
+服務類 E 0095 確認回覆檔時間戳記不可為空白
+服務類 E 0096 不允許申請此類交易
+
+
+交易類 E 1071 非電子支票權利人[{0}]，不得存入託收登錄。
+交易類 E 1072 非電子支票權利人[{0}]，不得背書轉讓登錄。
+交易類 E 1080 票據種類有誤
+交易類 E 1081 票據號碼長度不符
+交易類 E 1082 票據號碼 7 碼需為阿拉伯數字
+交易類 E 1083 票據發票日期不得小於票交所系統日一年
+交易類 E 1084 票據發票日期不得超過票交所系統日七年
+交易類 E 1085 銀行單位代碼尚未於本所系統中登記
+交易類 E 1086 銀行單位代碼錯誤
+交易類 E 1090 銀行託收存入帳號不存在
+交易類 E 1091 此帳戶為結清戶
+交易類 E 1092 此帳戶為拒往戶
+交易類 E 1093 此帳戶為靜止戶/凍結戶
+交易類 E 1094 此帳戶為死亡戶
+
+
+交易類 E 1095 此帳戶為警示戶/警衍戶
+交易類 E 1096 此帳戶為特定帳戶，不得收受電子支票
+交易類 E 1097 該票據已存在，無法重複開票
+交易類 E 1098 該票據處理中，無法重複登錄。
+交易類 E 1099 票據號碼不存在或錯誤
+交易類 E 1100 票據種類不符
+交易類 E 1101 票據幣別代碼不符
+交易類 E 1111 票據金額不得超過一百億
+交易類 E 1112 執票人/被背書人身份識別碼，未填
+交易類 E 1113 執票人/被背書人身份資訊，未填
+交易類 E 1114 執票人/被背書人身份資訊內容有誤
+交易類 E 1116 執票人/被背書人身份識別碼填入身份識別資訊
+形式不符
+交易類 E 1117 轉讓超過 10 次，不得背書轉讓
+交易類 E 1118 基本票況不符，不得背書轉讓
+交易類 E 1119 禁止背書，不得背書轉讓
+交易類 E 1120 融資票況，不得背書轉讓
+交易類 E 1121 該票據已兌付，不得背書轉讓
+交易類 E 1122
+交易類 E 1123 電子支票簽章驗證錯誤
+交易類 E 1131 該票據已經失敗
+交易類 E 1132 背書歷程資訊錯誤
+交易類 E 1151 押標金-標案案號格式或資料有誤
+
+
+交易類 E 1152 押標金-招標機關代碼格式或資料有誤
+交易類 E 1153 押標金-招標機關統一編號格式或資料有誤
+交易類 E 1154 押標金-招標傳輸次數格式或資料有誤
+交易類 E 1155 押標金-投標廠商統一編號格式或資料有誤
+交易類 E 1156 押標金-投標廠商入帳帳號格式或資料有誤
+交易類 E 1161 單據資料內容有誤
+交易類 E 1162 單據夾帶檔有誤
+押標金類 E 1201 招標機關代碼不可為空白
+押標金類 E 1202 標案案號不可為空白
+押標金類 E 1203 招標傳輸次數不可為空白
+押標金類 E 1204 無此標案資訊
+押標金類 E 1205 標案無須繳納押標金
+押標金類 E 1206 標案未提供電子支票繳納押標金
+押標金類 E 1207 標案已過截止投標時間
+押標金類 E 1208 標案已更正待重新公告
+押標金類 E 1209 標案已取消採購
+
+通知類 E 4001 開機成功
+通知類 E 4002 關機成功
+通知類 E 4003 開機失敗
+通知類 E 4004 關機失敗
+
+ps: tree /f /a
++---.vs
+|   +---CopilotSnapshots
+|   |   \---6F71E4DEA738C44DBAABD7E298CF8258
+|   |       |   state.mpack
+|   |       |
+|   |       \---BB3BEB1296146246830F94BBD36DC5BE
+|   |               4008982929EB87C56E5DC395CCFA467C
+|   |               A6E9E08D93551EA12E6FB4EF97CD7F35
+|   |               BF4C879556DB8442E50B3953B9F8E68F
+|   |
+|   +---NIECheck
+|   |   +---config
+|   |   |       applicationhost.config
+|   |   |
+|   |   +---copilot-chat
+|   |   |   \---6586ca8d
+|   |   |       \---sessions
+|   |   |               690fe1de-86a7-401b-863d-fc5af601d59d
+|   |   |               dee4716f-38a7-4dc4-baab-d7e298cf8258
+|   |   |
+|   |   +---CopilotIndices
+|   |   |   \---18.0.981.45449
+|   |   |           CodeChunks.db
+|   |   |           CodeChunks.db-shm
+|   |   |           CodeChunks.db-wal
+|   |   |           SemanticSymbols.db
+|   |   |           SemanticSymbols.db-shm
+|   |   |           SemanticSymbols.db-wal
+|   |   |
+|   |   +---DesignTimeBuild
+|   |   |       .dtbcache.v2
+|   |   |
+|   |   +---FileContentIndex
+|   |   |       110551ae-ccef-418b-8385-c55f38f6641f.vsidx
+|   |   |       5fa5325a-1b72-4bb5-a721-7c0f12b02e68.vsidx
+|   |   |       763dc4c7-a036-4b31-b059-22682531bdbc.vsidx
+|   |   |       f44dbce9-13f6-49bc-991a-2ea806c79653.vsidx
+|   |   |       ff1c6ecb-3697-47e1-8456-cfbf7eb1c5c1.vsidx
+|   |   |
+|   |   +---v17
+|   |   |   |   .futdcache.v2
+|   |   |   |   DocumentLayout.backup.json
+|   |   |   |   DocumentLayout.json
+|   |   |   |
+|   |   |   \---ResourceExplorer
+|   |   |           settings.json
+|   |   |
+|   |   \---v18
+|   |           .futdcache.v2
+|   |           DocumentLayout.backup.json
+|   |           DocumentLayout.json
+|   |
+|   +---ProjectEvaluation
+|   |       niecheck.metadata.v10.bin
+|   |       niecheck.projects.v10.bin
+|   |       niecheck.strings.v10.bin
+|   |
+|   \---sd
+|       \---af8b602f-84e4-41da-8e97-9d8cf5306b95
++---Models
+|       DishonoredCheckRecord.cs
+|
+\---NIECheck
+    |   appsettings.Development.json
+    |   appsettings.json
+    |   libman.json
+    |   nicert.pfx
+    |   NIECheck.csproj
+    |   NIECheck.csproj.user
+    |   nlog.config
+    |   Program.cs
+    |   TextFile.txt
+    |   YTBUserInfo.dll
+    |
+    +---bin
+    |   \---Debug
+    |       +---net8.0
+    |       |   |   appsettings.Development.json
+    |       |   |   appsettings.json
+    |       |   |   Azure.Core.dll
+    |       |   |   Azure.Identity.dll
+    |       |   |   dotnet-aspnet-codegenerator-design.dll
+    |       |   |   FluentValidation.dll
+    |       |   |   Humanizer.dll
+    |       |   |   MicroElements.OpenApi.FluentValidation.dll
+    |       |   |   MicroElements.Swashbuckle.FluentValidation.dll
+    |       |   |   Microsoft.AspNetCore.Authentication.JwtBearer.dll
+    |       |   |   Microsoft.AspNetCore.Identity.EntityFrameworkCore.dll
+    |       |   |   Microsoft.AspNetCore.JsonPatch.dll
+    |       |   |   Microsoft.AspNetCore.OpenApi.dll
+    |       |   |   Microsoft.AspNetCore.Razor.Language.dll
+    |       |   |   Microsoft.Bcl.AsyncInterfaces.dll
+    |       |   |   Microsoft.Build.dll
+    |       |   |   Microsoft.Build.Framework.dll
+    |       |   |   Microsoft.CodeAnalysis.AnalyzerUtilities.dll
+    |       |   |   Microsoft.CodeAnalysis.CSharp.dll
+    |       |   |   Microsoft.CodeAnalysis.CSharp.Features.dll
+    |       |   |   Microsoft.CodeAnalysis.CSharp.Workspaces.dll
+    |       |   |   Microsoft.CodeAnalysis.dll
+    |       |   |   Microsoft.CodeAnalysis.Elfie.dll
+    |       |   |   Microsoft.CodeAnalysis.Features.dll
+    |       |   |   Microsoft.CodeAnalysis.Razor.dll
+    |       |   |   Microsoft.CodeAnalysis.Scripting.dll
+    |       |   |   Microsoft.CodeAnalysis.Workspaces.dll
+    |       |   |   Microsoft.Data.SqlClient.dll
+    |       |   |   Microsoft.DiaSymReader.dll
+    |       |   |   Microsoft.DotNet.Scaffolding.Shared.dll
+    |       |   |   Microsoft.EntityFrameworkCore.Abstractions.dll
+    |       |   |   Microsoft.EntityFrameworkCore.Design.dll
+    |       |   |   Microsoft.EntityFrameworkCore.dll
+    |       |   |   Microsoft.EntityFrameworkCore.Relational.dll
+    |       |   |   Microsoft.EntityFrameworkCore.SqlServer.dll
+    |       |   |   Microsoft.Extensions.DependencyModel.dll
+    |       |   |   Microsoft.Identity.Client.dll
+    |       |   |   Microsoft.Identity.Client.Extensions.Msal.dll
+    |       |   |   Microsoft.IdentityModel.Abstractions.dll
+    |       |   |   Microsoft.IdentityModel.JsonWebTokens.dll
+    |       |   |   Microsoft.IdentityModel.Logging.dll
+    |       |   |   Microsoft.IdentityModel.Protocols.dll
+    |       |   |   Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+    |       |   |   Microsoft.IdentityModel.Tokens.dll
+    |       |   |   Microsoft.NET.StringTools.dll
+    |       |   |   Microsoft.OpenApi.dll
+    |       |   |   Microsoft.SqlServer.Server.dll
+    |       |   |   Microsoft.VisualStudio.Web.CodeGeneration.Core.dll
+    |       |   |   Microsoft.VisualStudio.Web.CodeGeneration.dll
+    |       |   |   Microsoft.VisualStudio.Web.CodeGeneration.EntityFrameworkCore.dll
+    |       |   |   Microsoft.VisualStudio.Web.CodeGeneration.Templating.dll
+    |       |   |   Microsoft.VisualStudio.Web.CodeGeneration.Utils.dll
+    |       |   |   Microsoft.VisualStudio.Web.CodeGenerators.Mvc.dll
+    |       |   |   Microsoft.Win32.SystemEvents.dll
+    |       |   |   Mono.TextTemplating.dll
+    |       |   |   Newtonsoft.Json.dll
+    |       |   |   NIECheck.deps.json
+    |       |   |   NIECheck.dll
+    |       |   |   NIECheck.exe
+    |       |   |   NIECheck.pdb
+    |       |   |   NIECheck.runtimeconfig.json
+    |       |   |   NIECheck.staticwebassets.endpoints.json
+    |       |   |   NIECheck.xml
+    |       |   |   nlog.config
+    |       |   |   NLog.dll
+    |       |   |   NLog.Extensions.Logging.dll
+    |       |   |   NLog.Web.AspNetCore.dll
+    |       |   |   NuGet.Common.dll
+    |       |   |   NuGet.Configuration.dll
+    |       |   |   NuGet.DependencyResolver.Core.dll
+    |       |   |   NuGet.Frameworks.dll
+    |       |   |   NuGet.LibraryModel.dll
+    |       |   |   NuGet.Packaging.dll
+    |       |   |   NuGet.ProjectModel.dll
+    |       |   |   NuGet.Protocol.dll
+    |       |   |   NuGet.Versioning.dll
+    |       |   |   Pipelines.Sockets.Unofficial.dll
+    |       |   |   RoyT.TrueType.dll
+    |       |   |   Scrutor.dll
+    |       |   |   Spire.Pdf.dll
+    |       |   |   StackExchange.Redis.dll
+    |       |   |   Swashbuckle.AspNetCore.Annotations.dll
+    |       |   |   Swashbuckle.AspNetCore.Filters.Abstractions.dll
+    |       |   |   Swashbuckle.AspNetCore.Filters.dll
+    |       |   |   Swashbuckle.AspNetCore.Swagger.dll
+    |       |   |   Swashbuckle.AspNetCore.SwaggerGen.dll
+    |       |   |   Swashbuckle.AspNetCore.SwaggerUI.dll
+    |       |   |   System.CodeDom.dll
+    |       |   |   System.Composition.AttributedModel.dll
+    |       |   |   System.Composition.Convention.dll
+    |       |   |   System.Composition.Hosting.dll
+    |       |   |   System.Composition.Runtime.dll
+    |       |   |   System.Composition.TypedParts.dll
+    |       |   |   System.Configuration.ConfigurationManager.dll
+    |       |   |   System.Drawing.Common.dll
+    |       |   |   System.IdentityModel.Tokens.Jwt.dll
+    |       |   |   System.Memory.Data.dll
+    |       |   |   System.Reflection.MetadataLoadContext.dll
+    |       |   |   System.Runtime.Caching.dll
+    |       |   |   System.Security.Cryptography.ProtectedData.dll
+    |       |   |   System.Security.Permissions.dll
+    |       |   |   System.Windows.Extensions.dll
+    |       |   |   YTBUserInfo.dll
+    |       |   |
+    |       |   +---af
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---ar
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---az
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---bg
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---bn-BD
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---cs
+    |       |   |       Humanizer.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |   |
+    |       |   +---da
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---de
+    |       |   |       Humanizer.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |   |
+    |       |   +---el
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---es
+    |       |   |       Humanizer.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |   |
+    |       |   +---fa
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---fi-FI
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---fr
+    |       |   |       Humanizer.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |   |
+    |       |   +---fr-BE
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---he
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---hr
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---hu
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---hy
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---id
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---is
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---it
+    |       |   |       Humanizer.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |   |
+    |       |   +---ja
+    |       |   |       Humanizer.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |   |
+    |       |   +---ko
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |   |
+    |       |   +---ko-KR
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---ku
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---lv
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---ms-MY
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---mt
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---nb
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---nb-NO
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---nl
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---pl
+    |       |   |       Humanizer.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |   |
+    |       |   +---pt
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---pt-BR
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |   |
+    |       |   +---ro
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---ru
+    |       |   |       Humanizer.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |   |
+    |       |   +---runtimes
+    |       |   |   +---unix
+    |       |   |   |   \---lib
+    |       |   |   |       \---net6.0
+    |       |   |   |               Microsoft.Data.SqlClient.dll
+    |       |   |   |
+    |       |   |   +---win
+    |       |   |   |   \---lib
+    |       |   |   |       +---net6.0
+    |       |   |   |       |       Microsoft.Data.SqlClient.dll
+    |       |   |   |       |       System.Runtime.Caching.dll
+    |       |   |   |       |
+    |       |   |   |       \---net7.0
+    |       |   |   |               Microsoft.Win32.SystemEvents.dll
+    |       |   |   |               System.Drawing.Common.dll
+    |       |   |   |               System.Security.Cryptography.ProtectedData.dll
+    |       |   |   |               System.Windows.Extensions.dll
+    |       |   |   |
+    |       |   |   +---win-arm
+    |       |   |   |   \---native
+    |       |   |   |           Microsoft.Data.SqlClient.SNI.dll
+    |       |   |   |
+    |       |   |   +---win-arm64
+    |       |   |   |   \---native
+    |       |   |   |           Microsoft.Data.SqlClient.SNI.dll
+    |       |   |   |
+    |       |   |   +---win-x64
+    |       |   |   |   \---native
+    |       |   |   |           Microsoft.Data.SqlClient.SNI.dll
+    |       |   |   |
+    |       |   |   \---win-x86
+    |       |   |       \---native
+    |       |   |               Microsoft.Data.SqlClient.SNI.dll
+    |       |   |
+    |       |   +---sk
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---sl
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---sr
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---sr-Latn
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---sv
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---th-TH
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---tr
+    |       |   |       Humanizer.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |   |
+    |       |   +---uk
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---uz-Cyrl-UZ
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---uz-Latn-UZ
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---vi
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---zh-CN
+    |       |   |       Humanizer.resources.dll
+    |       |   |
+    |       |   +---zh-Hans
+    |       |   |       Humanizer.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Features.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |   |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |   |
+    |       |   \---zh-Hant
+    |       |           Humanizer.resources.dll
+    |       |           Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |       |           Microsoft.CodeAnalysis.CSharp.resources.dll
+    |       |           Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |       |           Microsoft.CodeAnalysis.Features.resources.dll
+    |       |           Microsoft.CodeAnalysis.resources.dll
+    |       |           Microsoft.CodeAnalysis.Scripting.resources.dll
+    |       |           Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |       |
+    |       \---net9.0
+    |           |   appsettings.Development.json
+    |           |   appsettings.json
+    |           |   AspireECheck.ServiceDefaults.dll
+    |           |   AspireECheck.ServiceDefaults.pdb
+    |           |   AutoMapper.dll
+    |           |   AutoMapper.Extensions.Microsoft.DependencyInjection.dll
+    |           |   Azure.Core.dll
+    |           |   Azure.Identity.dll
+    |           |   BouncyCastle.Crypto.dll
+    |           |   dotnet-aspnet-codegenerator-design.dll
+    |           |   FluentFTP.dll
+    |           |   FluentValidation.dll
+    |           |   Google.Protobuf.dll
+    |           |   Grpc.Core.Api.dll
+    |           |   Grpc.Net.Client.dll
+    |           |   Grpc.Net.Common.dll
+    |           |   Humanizer.dll
+    |           |   libman.json
+    |           |   MicroElements.OpenApi.FluentValidation.dll
+    |           |   MicroElements.Swashbuckle.FluentValidation.dll
+    |           |   Microsoft.AspNetCore.Authentication.JwtBearer.dll
+    |           |   Microsoft.AspNetCore.Cryptography.Internal.dll
+    |           |   Microsoft.AspNetCore.Cryptography.KeyDerivation.dll
+    |           |   Microsoft.AspNetCore.Identity.EntityFrameworkCore.dll
+    |           |   Microsoft.AspNetCore.JsonPatch.dll
+    |           |   Microsoft.AspNetCore.Mvc.NewtonsoftJson.dll
+    |           |   Microsoft.AspNetCore.OpenApi.dll
+    |           |   Microsoft.AspNetCore.Razor.Language.dll
+    |           |   Microsoft.Bcl.AsyncInterfaces.dll
+    |           |   Microsoft.Bcl.Cryptography.dll
+    |           |   Microsoft.Build.dll
+    |           |   Microsoft.Build.Framework.dll
+    |           |   Microsoft.Build.Locator.dll
+    |           |   Microsoft.CodeAnalysis.AnalyzerUtilities.dll
+    |           |   Microsoft.CodeAnalysis.CSharp.dll
+    |           |   Microsoft.CodeAnalysis.CSharp.Features.dll
+    |           |   Microsoft.CodeAnalysis.CSharp.Workspaces.dll
+    |           |   Microsoft.CodeAnalysis.dll
+    |           |   Microsoft.CodeAnalysis.Elfie.dll
+    |           |   Microsoft.CodeAnalysis.Features.dll
+    |           |   Microsoft.CodeAnalysis.Razor.dll
+    |           |   Microsoft.CodeAnalysis.Scripting.dll
+    |           |   Microsoft.CodeAnalysis.Workspaces.dll
+    |           |   Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.dll
+    |           |   Microsoft.CodeAnalysis.Workspaces.MSBuild.dll
+    |           |   Microsoft.Data.SqlClient.dll
+    |           |   Microsoft.DiaSymReader.dll
+    |           |   Microsoft.DotNet.Scaffolding.Shared.dll
+    |           |   Microsoft.EntityFrameworkCore.Abstractions.dll
+    |           |   Microsoft.EntityFrameworkCore.Design.dll
+    |           |   Microsoft.EntityFrameworkCore.dll
+    |           |   Microsoft.EntityFrameworkCore.Relational.dll
+    |           |   Microsoft.EntityFrameworkCore.SqlServer.dll
+    |           |   Microsoft.Extensions.AmbientMetadata.Application.dll
+    |           |   Microsoft.Extensions.Caching.Abstractions.dll
+    |           |   Microsoft.Extensions.Caching.Memory.dll
+    |           |   Microsoft.Extensions.Compliance.Abstractions.dll
+    |           |   Microsoft.Extensions.Configuration.Abstractions.dll
+    |           |   Microsoft.Extensions.DependencyInjection.Abstractions.dll
+    |           |   Microsoft.Extensions.DependencyInjection.AutoActivation.dll
+    |           |   Microsoft.Extensions.DependencyInjection.dll
+    |           |   Microsoft.Extensions.DependencyModel.dll
+    |           |   Microsoft.Extensions.Diagnostics.ExceptionSummarization.dll
+    |           |   Microsoft.Extensions.Http.Diagnostics.dll
+    |           |   Microsoft.Extensions.Http.Resilience.dll
+    |           |   Microsoft.Extensions.Identity.Core.dll
+    |           |   Microsoft.Extensions.Identity.Stores.dll
+    |           |   Microsoft.Extensions.Logging.Abstractions.dll
+    |           |   Microsoft.Extensions.Logging.dll
+    |           |   Microsoft.Extensions.Options.dll
+    |           |   Microsoft.Extensions.Primitives.dll
+    |           |   Microsoft.Extensions.Resilience.dll
+    |           |   Microsoft.Extensions.ServiceDiscovery.Abstractions.dll
+    |           |   Microsoft.Extensions.ServiceDiscovery.dll
+    |           |   Microsoft.Extensions.Telemetry.Abstractions.dll
+    |           |   Microsoft.Extensions.Telemetry.dll
+    |           |   Microsoft.Identity.Client.dll
+    |           |   Microsoft.Identity.Client.Extensions.Msal.dll
+    |           |   Microsoft.IdentityModel.Abstractions.dll
+    |           |   Microsoft.IdentityModel.JsonWebTokens.dll
+    |           |   Microsoft.IdentityModel.Logging.dll
+    |           |   Microsoft.IdentityModel.Protocols.dll
+    |           |   Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+    |           |   Microsoft.IdentityModel.Tokens.dll
+    |           |   Microsoft.IO.RecyclableMemoryStream.dll
+    |           |   Microsoft.NET.StringTools.dll
+    |           |   Microsoft.OpenApi.dll
+    |           |   Microsoft.SqlServer.Server.dll
+    |           |   Microsoft.VisualStudio.Web.CodeGeneration.Core.dll
+    |           |   Microsoft.VisualStudio.Web.CodeGeneration.dll
+    |           |   Microsoft.VisualStudio.Web.CodeGeneration.EntityFrameworkCore.dll
+    |           |   Microsoft.VisualStudio.Web.CodeGeneration.Templating.dll
+    |           |   Microsoft.VisualStudio.Web.CodeGeneration.Utils.dll
+    |           |   Microsoft.VisualStudio.Web.CodeGenerators.Mvc.dll
+    |           |   Microsoft.Win32.SystemEvents.dll
+    |           |   Mono.TextTemplating.dll
+    |           |   Newtonsoft.Json.Bson.dll
+    |           |   Newtonsoft.Json.dll
+    |           |   NIECheck.deps.json
+    |           |   NIECheck.dll
+    |           |   NIECheck.exe
+    |           |   NIECheck.pdb
+    |           |   NIECheck.runtimeconfig.json
+    |           |   NIECheck.staticwebassets.endpoints.json
+    |           |   NIECheck.xml
+    |           |   NIECheckCommon.dll
+    |           |   NIECheckCommon.pdb
+    |           |   NIECheckCommon.xml
+    |           |   nlog.config
+    |           |   NLog.dll
+    |           |   NLog.Extensions.Logging.dll
+    |           |   NLog.Web.AspNetCore.dll
+    |           |   NuGet.Common.dll
+    |           |   NuGet.Configuration.dll
+    |           |   NuGet.DependencyResolver.Core.dll
+    |           |   NuGet.Frameworks.dll
+    |           |   NuGet.LibraryModel.dll
+    |           |   NuGet.Packaging.dll
+    |           |   NuGet.ProjectModel.dll
+    |           |   NuGet.Protocol.dll
+    |           |   NuGet.Versioning.dll
+    |           |   OpenTelemetry.Api.dll
+    |           |   OpenTelemetry.Api.ProviderBuilderExtensions.dll
+    |           |   OpenTelemetry.dll
+    |           |   OpenTelemetry.Exporter.OpenTelemetryProtocol.dll
+    |           |   OpenTelemetry.Extensions.Hosting.dll
+    |           |   OpenTelemetry.Instrumentation.AspNetCore.dll
+    |           |   OpenTelemetry.Instrumentation.Http.dll
+    |           |   OpenTelemetry.Instrumentation.Runtime.dll
+    |           |   Pipelines.Sockets.Unofficial.dll
+    |           |   Polly.Core.dll
+    |           |   Polly.Extensions.dll
+    |           |   Polly.RateLimiting.dll
+    |           |   RoyT.TrueType.dll
+    |           |   Scrutor.dll
+    |           |   Spire.Pdf.dll
+    |           |   StackExchange.Redis.dll
+    |           |   Swashbuckle.AspNetCore.Annotations.dll
+    |           |   Swashbuckle.AspNetCore.Filters.Abstractions.dll
+    |           |   Swashbuckle.AspNetCore.Filters.dll
+    |           |   Swashbuckle.AspNetCore.Newtonsoft.dll
+    |           |   Swashbuckle.AspNetCore.Swagger.dll
+    |           |   Swashbuckle.AspNetCore.SwaggerGen.dll
+    |           |   Swashbuckle.AspNetCore.SwaggerUI.dll
+    |           |   System.ClientModel.dll
+    |           |   System.CodeDom.dll
+    |           |   System.Composition.AttributedModel.dll
+    |           |   System.Composition.Convention.dll
+    |           |   System.Composition.Hosting.dll
+    |           |   System.Composition.Runtime.dll
+    |           |   System.Composition.TypedParts.dll
+    |           |   System.Configuration.ConfigurationManager.dll
+    |           |   System.Drawing.Common.dll
+    |           |   System.Formats.Asn1.dll
+    |           |   System.IdentityModel.Tokens.Jwt.dll
+    |           |   System.Memory.Data.dll
+    |           |   System.Net.FtpClient.dll
+    |           |   System.Reflection.MetadataLoadContext.dll
+    |           |   System.Runtime.Caching.dll
+    |           |   System.Security.Cryptography.Pkcs.dll
+    |           |   System.Security.Cryptography.ProtectedData.dll
+    |           |   YTBUserInfo.dll
+    |           |
+    |           +---af
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---ar
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---az
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---bg
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---bn-BD
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---cs
+    |           |       Humanizer.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |           |       Microsoft.CodeAnalysis.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.resources.dll
+    |           |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |           |
+    |           +---da
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---de
+    |           |       Humanizer.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |           |       Microsoft.CodeAnalysis.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.resources.dll
+    |           |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |           |
+    |           +---el
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---es
+    |           |       Humanizer.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |           |       Microsoft.CodeAnalysis.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.resources.dll
+    |           |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |           |
+    |           +---fa
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---fi-FI
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---fr
+    |           |       Humanizer.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |           |       Microsoft.CodeAnalysis.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.resources.dll
+    |           |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |           |
+    |           +---fr-BE
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---he
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---hr
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---hu
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---hy
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---id
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---is
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---it
+    |           |       Humanizer.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |           |       Microsoft.CodeAnalysis.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.resources.dll
+    |           |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |           |
+    |           +---ja
+    |           |       Humanizer.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |           |       Microsoft.CodeAnalysis.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.resources.dll
+    |           |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |           |
+    |           +---ko
+    |           |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |           |       Microsoft.CodeAnalysis.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.resources.dll
+    |           |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |           |
+    |           +---ko-KR
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---ku
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---Log
+    |           |   \---2025
+    |           |       \---2025-12
+    |           |           \---2025-12-21
+    |           |               \---Debug
+    |           |                       2025-12-21[Debug][_all].log
+    |           |
+    |           +---lv
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---ms-MY
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---mt
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---nb
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---nb-NO
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---nl
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---pl
+    |           |       Humanizer.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |           |       Microsoft.CodeAnalysis.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.resources.dll
+    |           |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |           |
+    |           +---pt
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---pt-BR
+    |           |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |           |       Microsoft.CodeAnalysis.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.resources.dll
+    |           |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |           |
+    |           +---ro
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---ru
+    |           |       Humanizer.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |           |       Microsoft.CodeAnalysis.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.resources.dll
+    |           |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |           |
+    |           +---runtimes
+    |           |   +---osx
+    |           |   |   \---native
+    |           |   +---unix
+    |           |   |   \---lib
+    |           |   |       \---net6.0
+    |           |   |               Microsoft.Data.SqlClient.dll
+    |           |   |               System.Drawing.Common.dll
+    |           |   |
+    |           |   +---win
+    |           |   |   \---lib
+    |           |   |       +---net6.0
+    |           |   |       |       Microsoft.Data.SqlClient.dll
+    |           |   |       |       Microsoft.Win32.SystemEvents.dll
+    |           |   |       |       System.Drawing.Common.dll
+    |           |   |       |       System.Runtime.Caching.dll
+    |           |   |       |
+    |           |   |       +---net7.0
+    |           |   |       \---net9.0
+    |           |   |               System.Security.Cryptography.Pkcs.dll
+    |           |   |
+    |           |   +---win-arm
+    |           |   |   \---native
+    |           |   |           Microsoft.Data.SqlClient.SNI.dll
+    |           |   |
+    |           |   +---win-arm64
+    |           |   |   \---native
+    |           |   |           Microsoft.Data.SqlClient.SNI.dll
+    |           |   |
+    |           |   +---win-x64
+    |           |   |   \---native
+    |           |   |           Microsoft.Data.SqlClient.SNI.dll
+    |           |   |
+    |           |   \---win-x86
+    |           |       \---native
+    |           |               Microsoft.Data.SqlClient.SNI.dll
+    |           |
+    |           +---sk
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---sl
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---sr
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---sr-Latn
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---sv
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---th-TH
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---tr
+    |           |       Humanizer.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |           |       Microsoft.CodeAnalysis.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.resources.dll
+    |           |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |           |
+    |           +---uk
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---uz-Cyrl-UZ
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---uz-Latn-UZ
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---vi
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---zh-CN
+    |           |       Humanizer.resources.dll
+    |           |
+    |           +---zh-Hans
+    |           |       Humanizer.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.resources.dll
+    |           |       Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |           |       Microsoft.CodeAnalysis.Features.resources.dll
+    |           |       Microsoft.CodeAnalysis.resources.dll
+    |           |       Microsoft.CodeAnalysis.Scripting.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |           |       Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |           |
+    |           \---zh-Hant
+    |                   Humanizer.resources.dll
+    |                   Microsoft.CodeAnalysis.CSharp.Features.resources.dll
+    |                   Microsoft.CodeAnalysis.CSharp.resources.dll
+    |                   Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll
+    |                   Microsoft.CodeAnalysis.Features.resources.dll
+    |                   Microsoft.CodeAnalysis.resources.dll
+    |                   Microsoft.CodeAnalysis.Scripting.resources.dll
+    |                   Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
+    |                   Microsoft.CodeAnalysis.Workspaces.resources.dll
+    |
+    +---Common
+    |   |   AccountService.cs
+    |   |   ActionFilter.cs
+    |   |   CaptureRawJsonAttribute.cs
+    |   |   FEELBase.cs
+    |   |   FTPRelated.cs
+    |   |   JwteToken.cs
+    |   |   LoginService.cs
+    |   |   MySetting.cs
+    |   |   NIDictionaryService.cs
+    |   |   RedisHelper.cs
+    |   |   SignedDataHelper.cs
+    |   |   UseJPEG.cs
+    |   |   ValidationIsBase64.cs
+    |   |   ValidationNoHtml.cs
+    |   |   YTBConfig.cs
+    |   |
+    |   +---Spire.pdf
+    |   |       DynamicStamp.cs
+    |   |       DynamicStampService.cs
+    |   |
+    |   \---YTBUserInfo
+    |           Extension.cs
+    |           UserInfo.cs
+    |
+    +---Controllers
+    |       AccountController.cs
+    |       AdministrationExController.cs
+    |       BankInfoDBsController.cs
+    |       BCPReportController.cs
+    |       CheckInfoDBsController.cs
+    |       DocumentationController.cs
+    |       ErdController.cs
+    |       IssueController.cs
+    |       LoginController.cs
+    |       NIDictionariesController.cs
+    |
+    +---Identity
+    |   |   Custom_IdentityUser.cs
+    |   |   Identity_DbContext.cs
+    |   |
+    |   \---Models
+    |           ControllerTrace.cs
+    |           NIDictionary.cs
+    |           RefreshTokenModels.cs
+    |           URLParam.cs
+    |
+    +---InputModels
+    |       AuditData.cs
+    |       DateTimeRange.cs
+    |       InputDocDt.cs
+    |       InputLoginDt.cs
+    |       InputMessageDt.cs
+    |       InputPageDt.cs
+    |       InputRegisterDt.cs
+    |       InputUserDt.cs
+    |       SubmitButtonDTO.cs
+    |       UserSearchData.cs
+    |
+    +---Migrations
+    |       20251121080313_Migrations.cs
+    |       20251121080313_Migrations.Designer.cs
+    |       20251212071002_rev001.cs
+    |       20251212071002_rev001.Designer.cs
+    |       20251222092625_rev0002.cs
+    |       20251222092625_rev0002.Designer.cs
+    |       20251222092807_rev0003.cs
+    |       20251222092807_rev0003.Designer.cs
+    |       Identity_DbContextModelSnapshot.cs
+    |
+    +---Models
+    +---obj
+    |   |   NIECheck.csproj.nuget.dgspec.json
+    |   |   NIECheck.csproj.nuget.g.props
+    |   |   NIECheck.csproj.nuget.g.targets
+    |   |   project.assets.json
+    |   |   project.nuget.cache
+    |   |
+    |   \---Debug
+    |       +---net8.0
+    |       |   |   .NETCoreApp,Version=v8.0.AssemblyAttributes.cs
+    |       |   |   apphost.exe
+    |       |   |   NIECheck.AssemblyInfo.cs
+    |       |   |   NIECheck.AssemblyInfoInputs.cache
+    |       |   |   NIECheck.assets.cache
+    |       |   |   NIECheck.csproj.AssemblyReference.cache
+    |       |   |   NIECheck.csproj.CoreCompileInputs.cache
+    |       |   |   NIECheck.csproj.FileListAbsolute.txt
+    |       |   |   NIECheck.csproj.Up2Date
+    |       |   |   NIECheck.dll
+    |       |   |   NIECheck.GeneratedMSBuildEditorConfig.editorconfig
+    |       |   |   NIECheck.genruntimeconfig.cache
+    |       |   |   NIECheck.GlobalUsings.g.cs
+    |       |   |   NIECheck.MvcApplicationPartsAssemblyInfo.cache
+    |       |   |   NIECheck.MvcApplicationPartsAssemblyInfo.cs
+    |       |   |   NIECheck.pdb
+    |       |   |   NIECheck.xml
+    |       |   |   rjsmcshtml.dswa.cache.json
+    |       |   |   rjsmrazor.dswa.cache.json
+    |       |   |   rpswa.dswa.cache.json
+    |       |   |   staticwebassets.build.endpoints.json
+    |       |   |   staticwebassets.build.json
+    |       |   |   staticwebassets.build.json.cache
+    |       |   |   staticwebassets.references.upToDateCheck.txt
+    |       |   |   staticwebassets.removed.txt
+    |       |   |
+    |       |   +---ref
+    |       |   |       NIECheck.dll
+    |       |   |
+    |       |   +---refint
+    |       |   |       NIECheck.dll
+    |       |   |
+    |       |   \---staticwebassets
+    |       \---net9.0
+    |           |   .NETCoreApp,Version=v9.0.AssemblyAttributes.cs
+    |           |   ApiEndpoints.json
+    |           |   apphost.exe
+    |           |   NIECheck.AssemblyInfo.cs
+    |           |   NIECheck.AssemblyInfoInputs.cache
+    |           |   NIECheck.assets.cache
+    |           |   NIECheck.csproj.AssemblyReference.cache
+    |           |   NIECheck.csproj.BuildWithSkipAnalyzers
+    |           |   NIECheck.csproj.CoreCompileInputs.cache
+    |           |   NIECheck.csproj.FileListAbsolute.txt
+    |           |   NIECheck.csproj.Up2Date
+    |           |   NIECheck.dll
+    |           |   NIECheck.GeneratedMSBuildEditorConfig.editorconfig
+    |           |   NIECheck.genruntimeconfig.cache
+    |           |   NIECheck.GlobalUsings.g.cs
+    |           |   NIECheck.MvcApplicationPartsAssemblyInfo.cache
+    |           |   NIECheck.MvcApplicationPartsAssemblyInfo.cs
+    |           |   NIECheck.pdb
+    |           |   NIECheck.xml
+    |           |   rjsmcshtml.dswa.cache.json
+    |           |   rjsmrazor.dswa.cache.json
+    |           |   rpswa.dswa.cache.json
+    |           |   staticwebassets.build.endpoints.json
+    |           |   staticwebassets.build.json
+    |           |   staticwebassets.build.json.cache
+    |           |   staticwebassets.references.upToDateCheck.txt
+    |           |   staticwebassets.removed.txt
+    |           |   swae.build.ex.cache
+    |           |
+    |           +---EndpointInfo
+    |           |       NIECheck.json
+    |           |       NIECheck.OpenApiFiles.cache
+    |           |
+    |           +---ref
+    |           |       NIECheck.dll
+    |           |
+    |           +---refint
+    |           |       NIECheck.dll
+    |           |
+    |           \---staticwebassets
+    +---OutputModels
+    |       ComboboxData.cs
+    |       EasyUi_Model.cs
+    |       InformationData.cs
+    |       LoginResult_Model.cs
+    |       Result_Model.cs
+    |       SignDTOModels.cs
+    |       SignDTOModels.cs.bak
+    |       UserDataDetail.cs
+    |       UserGridData.cs
+    |       YTLog.cs
+    |       YTLog.cs.bak
+    |
+    +---Properties
+    |   |   launchSettings.json
+    |   |   serviceDependencies.json
+    |   |   serviceDependencies.local.json
+    |   |   serviceDependencies.local.json.user
+    |   |
+    |   \---PublishProfiles
+    |           FolderProfile.pubxml
+    |           FolderProfile1.pubxml
+    |           FolderProfile2.pubxml
+    |
+    +---SealModels
+    |       InputModels.cs
+    |       Seals.cs
+    |       ShareEbagSealMdels.cs
+    |
+    +---Services
+    |       ErdGeneratorService.cs
+    |       ErdGeneratorServiceCombined.cs
+    |       ErdGeneratorServiceSingle.cs
+    |       ErdGeneratorServiceSingleEnhanced.cs
+    |       ErdGeneratorServiceT2.cs
+    |       ErdGeneratorServiceTableView.cs
+    |       SwaggerPdfGenerator.cs
+    |
+    \---SignModels
+            BCPData.cs
+            BCPReportsDTO.cs
+            dbModels.cs
+
+
+
+improve
+
+NIECheck/
+├── 📁 Common/                           ✅ Utilities & Services
+│   ├── AccountService.cs
+│   ├── ActionFilter.cs
+│   ├── CaptureRawJsonAttribute.cs
+│   ├── FEELBase.cs
+│   ├── FTPRelated.cs                   ✅ (seen)
+│   ├── JwteToken.cs
+│   ├── LoginService.cs
+│   ├── MySetting.cs
+│   ├── NIDictionaryService.cs
+│   ├── RedisHelper.cs
+│   ├── SignedDataHelper.cs
+│   ├── UseJPEG.cs                      ✅ (seen, incomplete)
+│   ├── ValidationIsBase64.cs
+│   ├── ValidationNoHtml.cs
+│   ├── YTBConfig.cs
+│   ├── Spire.pdf/
+│   │   ├── DynamicStamp.cs
+│   │   └── DynamicStampService.cs
+│   └── YTBUserInfo/
+│       ├── Extension.cs
+│       └── UserInfo.cs
+│
+├── 📁 Controllers/                      ✅ API Endpoints
+│   ├── AccountController.cs
+│   ├── AdministrationExController.cs
+│   ├── BankInfoDBsController.cs
+│   ├── BCPReportController.cs
+│   ├── CheckInfoDBsController.cs
+│   ├── DocumentationController.cs
+│   ├── ErdController.cs               ✅ (referenced)
+│   ├── IssueController.cs
+│   ├── LoginController.cs
+│   └── NIDictionariesController.cs
+│
+├── 📁 Identity/                         ✅ Authentication
+│   ├── Custom_IdentityUser.cs
+│   ├── Identity_DbContext.cs
+│   └── Models/
+│       ├── ControllerTrace.cs
+│       ├── NIDictionary.cs
+│       ├── RefreshTokenModels.cs
+│       └── URLParam.cs
+│
+├── 📁 InputModels/                      ✅ Request DTOs
+│   ├── AuditData.cs
+│   ├── DateTimeRange.cs
+│   ├── InputDocDt.cs
+│   ├── InputLoginDt.cs
+│   ├── InputMessageDt.cs
+│   ├── InputPageDt.cs
+│   ├── InputRegisterDt.cs
+│   ├── InputUserDt.cs
+│   ├── SubmitButtonDTO.cs
+│   └── UserSearchData.cs
+│
+├── 📁 Migrations/                       ✅ EF Core Migrations
+│   ├── 20251121080313_Migrations.cs
+│   ├── 20251212071002_rev001.cs
+│   ├── 20251222092625_rev0002.cs
+│   ├── 20251222092807_rev0003.cs
+│   └── Identity_DbContextModelSnapshot.cs
+│
+├── 📁 Models/                           ✅ Empty (but we created files here)
+│   ├── TransactionStatusCodes.cs       ✅ (we created)
+│   ├── RecordHeader.cs                 ✅ (we created)
+│   ├── DishonoredCheckRecord.cs        ✅ (we created)
+│   └── RecordTrailer.cs                ✅ (we created)
+│
+├── 📁 OutputModels/                     ✅ Response DTOs
+│   ├── ComboboxData.cs
+│   ├── EasyUi_Model.cs
+│   ├── InformationData.cs
+│   ├── LoginResult_Model.cs
+│   ├── Result_Model.cs
+│   ├── SignDTOModels.cs
+│   ├── UserDataDetail.cs
+│   ├── UserGridData.cs
+│   └── YTLog.cs
+│
+├── 📁 SealModels/                       ✅ Seal-related Models
+│   ├── InputModels.cs
+│   ├── Seals.cs
+│   └── ShareEbagSealMdels.cs
+│
+├── 📁 Services/                         ✅ Business Logic
+│   ├── ErdGeneratorService.cs
+│   ├── ErdGeneratorServiceCombined.cs  ✅ (we fixed)
+│   ├── ErdGeneratorServiceSingle.cs
+│   ├── ErdGeneratorServiceSingleEnhanced.cs
+│   ├── ErdGeneratorServiceT2.cs
+│   ├── ErdGeneratorServiceTableView.cs
+│   └── SwaggerPdfGenerator.cs
+│
+├── 📁 SignModels/                       ✅ Signature Models
+│   ├── BCPData.cs
+│   ├── BCPReportsDTO.cs
+│   └── dbModels.cs
+│
+├── 📄 Program.cs                        ✅ Application Entry Point
+├── 📄 appsettings.json
+├── 📄 appsettings.Development.json
+├── 📄 nlog.config                       ✅ Logging Config
+├── 📄 libman.json
+├── 📄 NIECheck.csproj                   ✅ (seen)
+├── 📄 nicert.pfx                        ✅ Certificate
+└── 📄 YTBUserInfo.dll                   ✅ External DLL
+
+
+
+using Microsoft.AspNetCore.Mvc;
+using System.Text;
+
+namespace NIECheck.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class DocumentationController : ControllerBase
+    {
+        private readonly IWebHostEnvironment _environment;
+        private readonly ILogger<DocumentationController> _logger;
+
+        public DocumentationController(
+            IWebHostEnvironment environment,
+            ILogger<DocumentationController> logger)
+        {
+            _environment = environment;
+            _logger = logger;
+        }
+
+        // ========================================
+        // 👇 YOUR EXISTING METHODS STAY HERE 👇
+        // ========================================
+        
+        // ... all your existing endpoints ...
+        
+        // ========================================
+        // 👇 ADD NEW METHODS BELOW 👇
+        // ========================================
+
+        #region Project Structure Generation
+
+        /// <summary>
+        /// Get the project structure as JSON
+        /// </summary>
+        /// <returns>Project structure in JSON format</returns>
+        [HttpGet("structure")]
+        [ProducesResponseType(typeof(ProjectStructure), StatusCodes.Status200OK)]
+        public IActionResult GetProjectStructure()
+        {
+            try
+            {
+                var contentRoot = _environment.ContentRootPath;
+                var structure = BuildProjectStructure(contentRoot);
+                
+                _logger.LogInformation("Project structure generated successfully");
+                return Ok(structure);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to generate project structure");
+                return StatusCode(500, new { error = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Get the project structure as a text tree
+        /// </summary>
+        /// <returns>Project structure as text</returns>
+        [HttpGet("structure/tree")]
+        [Produces("text/plain")]
+        public IActionResult GetProjectStructureAsTree()
+        {
+            try
+            {
+                var contentRoot = _environment.ContentRootPath;
+                var tree = BuildProjectTreeText(contentRoot);
+                
+                _logger.LogInformation("Project structure tree generated successfully");
+                return Content(tree, "text/plain", Encoding.UTF8);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to generate project structure tree");
+                return StatusCode(500, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Get the project structure as Markdown
+        /// </summary>
+        /// <returns>Project structure in Markdown format</returns>
+        [HttpGet("structure/markdown")]
+        [Produces("text/markdown")]
+        public IActionResult GetProjectStructureAsMarkdown()
+        {
+            try
+            {
+                var contentRoot = _environment.ContentRootPath;
+                var markdown = BuildProjectMarkdown(contentRoot);
+                
+                _logger.LogInformation("Project structure markdown generated successfully");
+                return Content(markdown, "text/markdown", Encoding.UTF8);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to generate project structure markdown");
+                return StatusCode(500, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Download project structure as a text file
+        /// </summary>
+        /// <returns>Text file with project structure</returns>
+        [HttpGet("structure/download")]
+        public IActionResult DownloadProjectStructure()
+        {
+            try
+            {
+                var contentRoot = _environment.ContentRootPath;
+                var tree = BuildProjectTreeText(contentRoot);
+                var bytes = Encoding.UTF8.GetBytes(tree);
+                
+                _logger.LogInformation("Project structure download initiated");
+                return File(bytes, "text/plain", $"ProjectStructure_{DateTime.Now:yyyyMMddHHmmss}.txt");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to download project structure");
+                return StatusCode(500, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Get filtered project structure
+        /// </summary>
+        /// <param name="includeFiles">Include file details</param>
+        /// <param name="includeBinObj">Include bin/obj folders</param>
+        /// <param name="filePattern">File pattern filter (e.g., "*.cs")</param>
+        /// <returns>Filtered project structure</returns>
+        [HttpGet("structure/filtered")]
+        public IActionResult GetFilteredProjectStructure(
+            [FromQuery] bool includeFiles = true,
+            [FromQuery] bool includeBinObj = false,
+            [FromQuery] string filePattern = "*.cs")
+        {
+            try
+            {
+                var contentRoot = _environment.ContentRootPath;
+                var structure = BuildFilteredStructure(contentRoot, includeFiles, includeBinObj, filePattern);
+                
+                _logger.LogInformation("Filtered project structure generated with pattern: {Pattern}", filePattern);
+                return Ok(structure);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to generate filtered project structure");
+                return StatusCode(500, new { error = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Get project statistics
+        /// </summary>
+        /// <returns>Project statistics including file counts, sizes, etc.</returns>
+        [HttpGet("structure/stats")]
+        public IActionResult GetProjectStatistics()
+        {
+            try
+            {
+                var contentRoot = _environment.ContentRootPath;
+                var stats = CalculateProjectStatistics(contentRoot);
+                
+                _logger.LogInformation("Project statistics calculated successfully");
+                return Ok(stats);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to calculate project statistics");
+                return StatusCode(500, new { error = ex.Message });
+            }
+        }
+
+        #endregion
+
+        #region Project Structure Helper Methods
+
+        private ProjectStructure BuildProjectStructure(string rootPath)
+        {
+            var structure = new ProjectStructure
+            {
+                ProjectName = "NIECheck",
+                RootPath = rootPath,
+                GeneratedAt = DateTime.Now,
+                Folders = new List<FolderInfo>()
+            };
+
+            var directories = new[] 
+            { 
+                "Common", "Controllers", "Identity", "InputModels", 
+                "Migrations", "Models", "OutputModels", "Properties",
+                "SealModels", "Services", "SignModels"
+            };
+
+            foreach (var dir in directories)
+            {
+                var dirPath = Path.Combine(rootPath, dir);
+                if (Directory.Exists(dirPath))
+                {
+                    structure.Folders.Add(BuildFolderInfo(dirPath, rootPath));
+                }
+            }
+
+            structure.RootFiles = Directory.GetFiles(rootPath, "*.cs")
+                .Select(f => Path.GetFileName(f))
+                .ToList();
+
+            structure.RootFiles.AddRange(Directory.GetFiles(rootPath, "*.json")
+                .Select(f => Path.GetFileName(f)));
+
+            structure.RootFiles.AddRange(Directory.GetFiles(rootPath, "*.config")
+                .Select(f => Path.GetFileName(f)));
+
+            structure.RootFiles.AddRange(Directory.GetFiles(rootPath, "*.csproj")
+                .Select(f => Path.GetFileName(f)));
+
+            return structure;
+        }
+
+        private FolderInfo BuildFolderInfo(string folderPath, string rootPath)
+        {
+            var folderName = Path.GetFileName(folderPath);
+            var folder = new FolderInfo
+            {
+                Name = folderName,
+                RelativePath = Path.GetRelativePath(rootPath, folderPath),
+                Files = Directory.GetFiles(folderPath, "*.cs")
+                    .Select(f => new ProjectFileInfo
+                    {
+                        Name = Path.GetFileName(f),
+                        Extension = Path.GetExtension(f),
+                        Size = new System.IO.FileInfo(f).Length,
+                        LastModified = new System.IO.FileInfo(f).LastWriteTime
+                    })
+                    .ToList(),
+                SubFolders = new List<FolderInfo>()
+            };
+
+            foreach (var subDir in Directory.GetDirectories(folderPath))
+            {
+                folder.SubFolders.Add(BuildFolderInfo(subDir, rootPath));
+            }
+
+            return folder;
+        }
+
+        private string BuildProjectTreeText(string rootPath)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"NIECheck Project Structure");
+            sb.AppendLine($"Generated: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            sb.AppendLine($"Root: {rootPath}");
+            sb.AppendLine();
+            sb.AppendLine("NIECheck/");
+
+            var directories = new[] 
+            { 
+                "Common", "Controllers", "Identity", "InputModels", 
+                "Migrations", "Models", "OutputModels", "Properties",
+                "SealModels", "Services", "SignModels"
+            };
+
+            for (int i = 0; i < directories.Length; i++)
+            {
+                var dir = directories[i];
+                var dirPath = Path.Combine(rootPath, dir);
+                if (Directory.Exists(dirPath))
+                {
+                    var isLast = (i == directories.Length - 1);
+                    BuildTreeRecursive(sb, dirPath, isLast ? "└── " : "├── ", isLast ? "    " : "│   ");
+                }
+            }
+
+            var rootFiles = Directory.GetFiles(rootPath, "*.cs")
+                .Concat(Directory.GetFiles(rootPath, "*.json"))
+                .Concat(Directory.GetFiles(rootPath, "*.config"))
+                .Concat(Directory.GetFiles(rootPath, "*.csproj"))
+                .ToList();
+
+            for (int i = 0; i < rootFiles.Count; i++)
+            {
+                var file = rootFiles[i];
+                var isLast = (i == rootFiles.Count - 1);
+                sb.AppendLine($"{(isLast ? "└── " : "├── ")}{Path.GetFileName(file)}");
+            }
+
+            return sb.ToString();
+        }
+
+        private void BuildTreeRecursive(StringBuilder sb, string path, string prefix, string indent)
+        {
+            var dirName = Path.GetFileName(path);
+            sb.AppendLine($"{prefix}{dirName}/");
+
+            var files = Directory.GetFiles(path, "*.cs");
+            var subDirs = Directory.GetDirectories(path);
+
+            for (int i = 0; i < files.Length; i++)
+            {
+                var file = files[i];
+                var isLastFile = (i == files.Length - 1) && subDirs.Length == 0;
+                sb.AppendLine($"{indent}{(isLastFile ? "└── " : "├── ")}{Path.GetFileName(file)}");
+            }
+
+            for (int i = 0; i < subDirs.Length; i++)
+            {
+                var subDir = subDirs[i];
+                var isLast = (i == subDirs.Length - 1);
+                BuildTreeRecursive(sb, subDir, $"{indent}{(isLast ? "└── " : "├── ")}", $"{indent}{(isLast ? "    " : "│   ")}");
+            }
+        }
+
+        private string BuildProjectMarkdown(string rootPath)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("# NIECheck Project Structure");
+            sb.AppendLine();
+            sb.AppendLine($"**Generated:** {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            sb.AppendLine($"**Root Path:** `{rootPath}`");
+            sb.AppendLine();
+
+            var directories = new[] 
+            { 
+                "Common", "Controllers", "Identity", "InputModels", 
+                "Migrations", "Models", "OutputModels", "Properties",
+                "SealModels", "Services", "SignModels"
+            };
+
+            foreach (var dir in directories)
+            {
+                var dirPath = Path.Combine(rootPath, dir);
+                if (Directory.Exists(dirPath))
+                {
+                    BuildMarkdownRecursive(sb, dirPath, 2);
+                }
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("## Root Files");
+            sb.AppendLine();
+
+            var rootFiles = Directory.GetFiles(rootPath, "*.cs")
+                .Concat(Directory.GetFiles(rootPath, "*.json"))
+                .Concat(Directory.GetFiles(rootPath, "*.config"))
+                .Concat(Directory.GetFiles(rootPath, "*.csproj"));
+
+            foreach (var file in rootFiles)
+            {
+                var fileInfo = new System.IO.FileInfo(file);
+                sb.AppendLine($"- `{Path.GetFileName(file)}` ({fileInfo.Length / 1024.0:F2} KB)");
+            }
+
+            return sb.ToString();
+        }
+
+        private void BuildMarkdownRecursive(StringBuilder sb, string path, int level)
+        {
+            var dirName = Path.GetFileName(path);
+            var heading = new string('#', level);
+            
+            sb.AppendLine();
+            sb.AppendLine($"{heading} 📁 {dirName}");
+            sb.AppendLine();
+
+            var files = Directory.GetFiles(path, "*.cs");
+            if (files.Length > 0)
+            {
+                foreach (var file in files)
+                {
+                    var fileName = Path.GetFileName(file);
+                    var fileInfo = new System.IO.FileInfo(file);
+                    sb.AppendLine($"- `{fileName}` ({fileInfo.Length / 1024.0:F2} KB)");
+                }
+                sb.AppendLine();
+            }
+
+            var subDirs = Directory.GetDirectories(path);
+            foreach (var subDir in subDirs)
+            {
+                BuildMarkdownRecursive(sb, subDir, level + 1);
+            }
+        }
+
+        private ProjectStructure BuildFilteredStructure(
+            string rootPath, 
+            bool includeFiles, 
+            bool includeBinObj, 
+            string filePattern)
+        {
+            var structure = new ProjectStructure
+            {
+                ProjectName = "NIECheck",
+                RootPath = rootPath,
+                GeneratedAt = DateTime.Now,
+                Folders = new List<FolderInfo>()
+            };
+
+            var excludeFolders = new List<string> { ".vs", "obj" };
+            if (!includeBinObj)
+            {
+                excludeFolders.Add("bin");
+            }
+
+            foreach (var dir in Directory.GetDirectories(rootPath))
+            {
+                var dirName = Path.GetFileName(dir);
+                if (!excludeFolders.Contains(dirName))
+                {
+                    structure.Folders.Add(BuildFilteredFolderInfo(dir, rootPath, includeFiles, filePattern, excludeFolders.ToArray()));
+                }
+            }
+
+            if (includeFiles)
+            {
+                structure.RootFiles = Directory.GetFiles(rootPath, filePattern)
+                    .Select(f => Path.GetFileName(f))
+                    .ToList();
+            }
+
+            return structure;
+        }
+
+        private FolderInfo BuildFilteredFolderInfo(
+            string folderPath, 
+            string rootPath, 
+            bool includeFiles, 
+            string filePattern,
+            string[] excludeFolders)
+        {
+            var folder = new FolderInfo
+            {
+                Name = Path.GetFileName(folderPath),
+                RelativePath = Path.GetRelativePath(rootPath, folderPath),
+                Files = new List<ProjectFileInfo>(),
+                SubFolders = new List<FolderInfo>()
+            };
+
+            if (includeFiles)
+            {
+                folder.Files = Directory.GetFiles(folderPath, filePattern)
+                    .Select(f => new ProjectFileInfo
+                    {
+                        Name = Path.GetFileName(f),
+                        Extension = Path.GetExtension(f),
+                        Size = new System.IO.FileInfo(f).Length,
+                        LastModified = new System.IO.FileInfo(f).LastWriteTime
+                    })
+                    .ToList();
+            }
+
+            foreach (var subDir in Directory.GetDirectories(folderPath))
+            {
+                var dirName = Path.GetFileName(subDir);
+                if (!excludeFolders.Contains(dirName))
+                {
+                    folder.SubFolders.Add(BuildFilteredFolderInfo(subDir, rootPath, includeFiles, filePattern, excludeFolders));
+                }
+            }
+
+            return folder;
+        }
+
+        private object CalculateProjectStatistics(string rootPath)
+        {
+            var csFiles = Directory.GetFiles(rootPath, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Contains("\\bin\\") && !f.Contains("\\obj\\") && !f.Contains("\\.vs\\"))
+                .ToList();
+
+            var totalSize = csFiles.Sum(f => new System.IO.FileInfo(f).Length);
+            var totalLines = 0;
+            
+            try
+            {
+                totalLines = csFiles.Sum(f => File.ReadAllLines(f).Length);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not read some files for line count");
+            }
+
+            var folderStats = new Dictionary<string, int>();
+            foreach (var file in csFiles)
+            {
+                var folder = Path.GetFileName(Path.GetDirectoryName(file)) ?? "Root";
+                folderStats[folder] = folderStats.GetValueOrDefault(folder, 0) + 1;
+            }
+
+            var controllersPath = Path.Combine(rootPath, "Controllers");
+            var servicesPath = Path.Combine(rootPath, "Services");
+            var modelsPath = Path.Combine(rootPath, "Models");
+
+            return new
+            {
+                TotalFiles = csFiles.Count,
+                TotalSizeKB = totalSize / 1024.0,
+                TotalSizeMB = totalSize / (1024.0 * 1024.0),
+                TotalLines = totalLines,
+                AverageLinesPerFile = csFiles.Count > 0 ? totalLines / csFiles.Count : 0,
+                FolderBreakdown = folderStats.OrderByDescending(x => x.Value),
+                Controllers = Directory.Exists(controllersPath) ? Directory.GetFiles(controllersPath, "*.cs").Length : 0,
+                Services = Directory.Exists(servicesPath) ? Directory.GetFiles(servicesPath, "*.cs").Length : 0,
+                Models = Directory.Exists(modelsPath) ? Directory.GetFiles(modelsPath, "*.cs").Length : 0,
+                GeneratedAt = DateTime.Now
+            };
+        }
+
+        #endregion
+    }
+}

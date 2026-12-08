@@ -1,0 +1,150 @@
+﻿@using Telerik.Blazor.Components
+@using AutoMapper
+@using BlazorAdminV3.Common
+@using BlazorAdminV3.Components.Shared
+@using BlazorAdminV3.Services
+@using BlazorAdminV3.Models
+@using Microsoft.AspNetCore.Mvc
+@using NIECheckCommon.Models
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject CheckQueryInGoingService QueryService
+@inject DictionaryService DicService
+@inject ILogger<SelectBankIssueAccount> Logger
+@inject IMapper Mapper
+
+<PageTitle>選擇綑綁發票人帳號</PageTitle>
+<!-- ⭐ 修改這裡：加上高度與 overflow-y 讓頁面可垂直滾動 -->
+@* <div class="container-fluid py-4" style="height: calc(100vh - 100px); overflow-y: auto;"> *@
+<!-- 原本：style="height: calc(100vh - 100px); overflow-y: auto;" -->
+<div class="container-fluid py-1">
+    <div class="card shadow-sm mb-2">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">
+                <TelerikSvgIcon Icon="@SvgIcon.FilterClear" Class="me-2" />
+                綑綁發票人帳號，請選擇其中一個選項
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <TelerikGrid Data="@AccountList"
+                         TItem="BankIssueAccountDN"
+                         Pageable="true"
+                         PageSize="20"
+                         Sortable="true"
+                         FilterMode="@GridFilterMode.FilterMenu"
+                         Resizable="true"
+                         Reorderable="true"
+                         Groupable="true"
+                         Navigable="true"
+                         Height="220px"
+                         AutoGenerateColumns="true"
+                         OnRowClick="@OnGridRowClick"
+                         SelectedItemsChanged="@( (IEnumerable<BankIssueAccountDN> selectedList) => OnGridSelectionChanged(selectedList) )"
+                         SelectionMode="@GridSelectionMode.Single">
+            </TelerikGrid>
+        </div>
+    </div>
+</div>
+
+
+@code {
+
+    [Parameter]
+    public BankIssueAccountDN? SelectedAccount { get; set; }
+
+    [Parameter]
+    public EventCallback<BankIssueAccountDN?> SelectedAccountChanged { get; set; }
+
+
+    private IEnumerable<BankIssueAccountDN> SelectedBankIssueAccountDNs { get; set; }
+       = Enumerable.Empty<BankIssueAccountDN >();
+
+    private async Task OnGridSelectionChanged(IEnumerable<BankIssueAccountDN> selectedList)
+    {
+        SelectedBankIssueAccountDNs = selectedList;
+
+        SelectedAccount = selectedList.FirstOrDefault();
+
+        await ProtectedSessionStore.SetAsync("BankIssueAccountDN", JsonConvert.SerializeObject(SelectedAccount));
+
+        if (SelectedAccountChanged.HasDelegate)
+        {
+            await SelectedAccountChanged.InvokeAsync(SelectedAccount);
+        }
+    }
+
+    //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    private List<BankIssueAccountDN> AccountList { get; set; } = new();
+
+    private bool IsLoading { get; set; } = false;
+    private BlazorAppContext blazorAppContext = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+
+            var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+            if (result.Success == false)
+            {
+                blazorAppContext = new BlazorAppContext();
+                await ProtectedSessionStore.SetAsync("BlazorAppContext", JsonConvert.SerializeObject(blazorAppContext));
+            }
+            else
+            {
+                blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+
+
+            }
+
+            await LoadDataFromServer();
+            // 如需基於取得的 session 更新 UI，呼叫 StateHasChanged
+            StateHasChanged();
+        }
+        catch (InvalidOperationException)
+        {
+            // 如果仍發生 JS interop 在不允許時被呼叫，可忽略或記錄
+            // 例如：prerendered 模式沒有開啟互動或錯誤環境
+        }
+        catch (Exception ex)
+        {
+            // 非必要時簡短處理或記 log
+            // Console.Error.WriteLine(ex);
+        }
+    }
+    private async Task LoadDataFromServer()
+    {
+        IsLoading = true;
+        try
+        {
+            // Simulate API latency
+            await Task.Delay(500);
+            var res = await DicService.GetBankPresentAccountDN<BankIssueAccountDN>(blazorAppContext.UserName);
+            AccountList = res;
+
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+    private async Task OnGridRowClick(GridRowClickEventArgs args)
+    {
+        var dataItem = (BankIssueAccountDN)args.Item;
+        SelectedAccount = dataItem;
+        // await SetSelectedAccountAsync(dataItem);
+        if (SelectedAccountChanged.HasDelegate)
+        {
+            await SelectedAccountChanged.InvokeAsync(SelectedAccount);
+        }
+        // InData.payeeIdNo = dataItem.payeeIdNo;
+        // InData.payeeAcctInfo = dataItem.payeeAcctInfo;
+        // InData.payeeBkCod = dataItem.payeeBkCod;
+        // InData.payeeNo = dataItem.payeeNo;
+
+        StateHasChanged();
+    }
+    
+    //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+}

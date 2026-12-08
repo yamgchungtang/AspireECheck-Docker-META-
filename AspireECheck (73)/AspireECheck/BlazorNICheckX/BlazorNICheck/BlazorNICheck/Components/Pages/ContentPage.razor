@@ -1,0 +1,52 @@
+﻿@* @page "/content/{PageName}" *@
+@page "/contentDefault"
+@rendermode InteractiveServer
+@inject NavigationManager NavManager
+
+<div class="content-page-container">
+    <div class="content-header">
+        @* The Home button to return to the navigator *@
+        <TelerikButton OnClick="@GoHome"
+                       Icon="@SvgIcon.Export"
+                       Class="home-button">
+            Home
+        </TelerikButton>
+        <h3 class="page-title">@PageName Content</h3>
+    </div>
+
+    <hr />
+
+    <p>This is the detailed view for **@PageName**.</p>
+    <p>This page occupies the full screen on your iPhone after selection.</p>
+</div>
+
+@code {
+    [Parameter]
+    public string PageName { get; set; } = "Default";
+
+    private void GoHome()
+    {
+        // Navigate back to the Navigator page
+        NavManager.NavigateTo("/navigator");
+    }
+}
+
+<style>
+    .content-page-container {
+        padding: 15px;
+    }
+
+    .content-header {
+        display: flex;
+        align-items: center;
+    }
+
+    .home-button {
+        /* Add some margin to separate it from the title */
+        margin-right: 15px;
+    }
+
+    .page-title {
+        margin: 0;
+    }
+</style>

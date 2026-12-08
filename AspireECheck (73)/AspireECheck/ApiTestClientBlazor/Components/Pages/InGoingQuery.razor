@@ -1,0 +1,461 @@
+@page "/checkquery/ingoing"
+
+@using ApiTestClientBlazor.Models
+@using ApiTestClientBlazor.Services
+@using NIECheckCommon.Models.ECheckModelsG.MapEx
+@inject NIBankECheckQueryService QueryService
+@inject CustodialSigningService SigningService
+
+@* Converted from ApiTestClient (WPF) NIAdminV1Pane's "提示銀行查詢" (Ingoing Query) panel -
+   SearchInGoingAsync / InGoingQueryPanel in NIAdminV1Pane.xaml[.cs] - calling
+   POST api/InCheckDBExs/QueryCheckLocal on the NIBankECheck microservice (see
+   Services/NIBankECheckQueryService.cs for the token-sourcing/auto-refresh plumbing: the access/
+   refresh token pair comes from NIAdminV1's own NIDictionary, not a login screen on this page).
+
+   First version: the filter form and results grid match the WPF original field-for-field, and the
+   row-detail view shows every non-empty property anywhere in the row's full nested graph (same
+   NIECheckCommon.Models.ECheckModelsG.MapEx.CheckDBExExtensions.ToFlatDictionaryWithDisplayNames()
+   the WPF app uses - see Models/CheckDBExRow.cs), but as a plain name/value list rather than the WPF
+   original's inline image/PDF/Excel/Word attachment viewers - see CheckDBExDetailField's doc comment
+   for why, and how a later version could add that back. *@
+
+<h2>提示銀行查詢（來票查詢 Ingoing Query）</h2>
+<p style="color:#666;">
+    對應 ApiTestClient (WPF) NIAdminV1Pane 的「提示銀行查詢」窗格，透過 NIBankECheck 的
+    <code>api/InCheckDBExs/QueryCheckLocal</code> 查詢來票資料。
+</p>
+
+<div style="border:1px solid #D0D0D0; padding:12px; margin-bottom:12px;">
+    <div style="margin-bottom:10px;">
+        <label>從已綁定支票帳戶選擇（填入下方「提示行代號」／「執票人帳號」；此二欄位為必填且唯讀，請由此選擇器填入）：</label>
+        <TelerikDropDownList Data="@BindingOptions" TextField="Label" ValueField="Key"
+                              Value="@SelectedBindingKey" ValueChanged="@((string? v) => OnBindingPicked(v))"
+                              Width="360px" DefaultText="（請選擇）" />
+    </div>
+    <div class="filter-grid">
+        <label>查詢日期起：
+            <span class="filter-badge filter-badge-ge" title="大於等於（&gt;=）：c.checkD != null &amp;&amp; c.checkD &gt;= 輸入值（QueryCheckLocal 的 inquBegD 條件）">&ge;</span>
+        </label>
+        <TelerikDatePicker @bind-Value="@InquBegD" Width="100%" />
+        <label>查詢日期迄：
+            <span class="filter-badge filter-badge-le" title="小於等於（&lt;=）：c.checkD != null &amp;&amp; c.checkD &lt;= 輸入值（QueryCheckLocal 的 inquEndD 條件）">&le;</span>
+        </label>
+        <TelerikDatePicker @bind-Value="@InquEndD" Width="100%" />
+        <label>支票號碼：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.checkNo == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@CheckNo" Width="100%" />
+
+        <label>付款行代號：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.payingBkCod == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@PayingBkCod" Width="100%" />
+        <label>發票人帳號：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.drwrAcctNo == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@DrwrAcctNo" Width="100%" />
+        <label>支票種類：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.checkType == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@CheckType" Width="100%" />
+
+        <label>提示行代號： <span class="badge bg-secondary">唯讀</span>
+            <span class="filter-badge filter-badge-eq" title="完全比對（==），三選一符合即可：depositCheckInfo.holderInfo.holderBkCod 或 endorseSignedInfo.signedPayload.endorseeInfo.endorseeBkCod 或 userSignedInfo.signedPayload.payeeInfo.payeeBkCod 任一等於輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@PayeeBkCod" Width="100%" ReadOnly="true" />
+        <label>執票人帳號： <span class="badge bg-secondary">唯讀</span>
+            <span class="filter-badge filter-badge-eq" title="完全比對（==），三選一符合即可－注意：實際比對的仍是與「提示行代號」相同的三個 *BkCod 欄位，並非帳號欄位，可能是既有邏輯的疏漏">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@PayeeAcctInfo" Width="100%" ReadOnly="true" />
+        <label>提示交換日：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.prsnClrgD == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@PrsnClrgD" Width="100%" Placeholder="yyyyMMdd，未提示為 99999999" />
+
+        <label>支票狀態：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.checkStatus == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@CheckStatus" Width="100%" />
+        <label>兌付狀態：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.paidstatus == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@PaidStatus" Width="100%" />
+        <span></span>
+        <span></span>
+    </div>
+
+    <div style="margin-top:10px;">
+        <TelerikButton Icon="@SvgIcon.Search" ThemeColor="primary" OnClick="@SearchAsync" Enabled="@(!IsSearching)">查詢</TelerikButton>
+        <TelerikButton Icon="@SvgIcon.FilterClear" OnClick="@ClearFilters" Enabled="@(!IsSearching)">清除條件</TelerikButton>
+    </div>
+</div>
+
+<p style="color:@(IsError ? "#c00" : "#333");">@StatusMessage</p>
+
+<TelerikGrid Data="@Rows"
+             TItem="@CheckDBExRow"
+             Class="ingoing-main-grid"
+             Sortable="true" Pageable="true" PageSize="15"
+             Groupable="true"
+             Resizable="true"
+             FilterMode="@GridFilterMode.FilterMenu"
+             Height="500px">
+    <GridColumns>
+        <GridColumn Field="@nameof(CheckDBExRow.Id)" Title="Id" Width="70px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("Id", context, (CheckDBExRow r) => r.Id)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.checkNo)" Title="支票號碼" Width="110px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("支票號碼", context, (CheckDBExRow r) => r.checkNo)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.checkType)" Title="支票種類" Width="70px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("支票種類", context, (CheckDBExRow r) => r.checkType)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.checkD)" Title="發票日" Width="90px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("發票日", context, (CheckDBExRow r) => r.checkD)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.amt)" Title="金額" Width="90px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("金額", context, (CheckDBExRow r) => r.amt)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.currCod)" Title="幣別" Width="60px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("幣別", context, (CheckDBExRow r) => r.currCod)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.payingBkCod)" Title="付款行代號" Width="110px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("付款行代號", context, (CheckDBExRow r) => r.payingBkCod)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.drwrAcctNo)" Title="發票人帳號" Width="120px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("發票人帳號", context, (CheckDBExRow r) => r.drwrAcctNo)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.checkStatus)" Title="支票狀態" Width="100px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("支票狀態", context, (CheckDBExRow r) => r.checkStatus)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.paidstatus)" Title="兌付狀態" Width="80px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("兌付狀態", context, (CheckDBExRow r) => r.paidstatus)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.bizDate)" Title="對帳日期" Width="90px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("對帳日期", context, (CheckDBExRow r) => r.bizDate)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.prsnClrgD)" Title="提示交換日" Width="90px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("提示交換日", context, (CheckDBExRow r) => r.prsnClrgD)
+            </GroupHeaderTemplate>
+        </GridColumn>
+    </GridColumns>
+    <DetailTemplate Context="rowCtx">
+        @{
+            var row = rowCtx as CheckDBExRow;
+        }
+        @if (row is not null)
+        {
+            <div style="padding:10px; background:#FAFAFA;">
+                @* Summary line above the full field list below - shows the check's payee bank
+                   code/account via CheckDBEx's own getPayeeBankCod()/getPayeeAccount() (row.payeeBankCod/
+                   payeeAccount), same as the WPF original's RowDetailsTemplate summary line, rather than
+                   requiring scrolling/searching through the grid below for the same information. *@
+                <div style="border-bottom:1px solid #D0D0D0; padding-bottom:6px; margin-bottom:6px;">
+                    <b>受款人行庫代碼：</b>
+                    <span style="font-family:Consolas,monospace; margin-right:16px;">@row.payeeBankCod</span>
+                    <b>受款人帳號：</b>
+                    <span style="font-family:Consolas,monospace;">@row.payeeAccount</span>
+                </div>
+                @if (row.DetailFields.Count == 0)
+                {
+                    <span style="color:#888;">（無其他非空欄位）</span>
+                }
+                else
+                {
+                    <TelerikGrid Data="@row.DetailFields"
+                                 TItem="@CheckDBExDetailField"
+                                 Class="ingoing-detail-grid"
+                                 Sortable="true"
+                                 Resizable="true"
+                                 Height="320px">
+                        <GridColumns>
+                            <GridColumn Field="@nameof(CheckDBExDetailField.Name)" Title="欄位" Width="30%" />
+                            <GridColumn Title="值" Width="40%">
+                                <Template>
+                                    @{
+                                        var field = context as CheckDBExDetailField;
+                                    }
+                                    @if (field is not null)
+                                    {
+                                        <span style="font-family:Consolas,monospace; word-break:break-all;">@field.DisplayValue</span>
+                                        @if (field.IsTruncated)
+                                        {
+                                            <div style="margin-top:4px;">
+                                                <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@(() => ShowFullValue(field))">查看完整</TelerikButton>
+                                            </div>
+                                        }
+                                    }
+                                </Template>
+                            </GridColumn>
+                            <GridColumn Title="預覽" Width="30%">
+                                <Template>
+                                    @{
+                                        var field = context as CheckDBExDetailField;
+                                    }
+                                    @if (field?.IsImage == true)
+                                    {
+                                        <div>
+                                            <img src="@field.ImageDataUri"
+                                                 style="max-width:120px; max-height:120px; object-fit:contain; border:1px solid #DDD;" />
+                                            @* Opens the image in a new browser tab at full size, so the OS/browser's own
+                                               image viewer handles it (zoom, save-as, etc.) - the web equivalent of the
+                                               WPF original opening the attachment with whatever app Windows has
+                                               associated with it. Points at the real "/attachment-image/{guid}" GET
+                                               endpoint (field.ImageViewUrl) rather than the data: URI the inline <img>
+                                               thumbnail above uses - navigating a new tab straight to a data: URI showed
+                                               as blank until manually refreshed in testing, which a real URL doesn't do. *@
+                                            <div style="margin-top:4px;">
+                                                <a href="@field.ImageViewUrl" target="_blank" rel="noopener noreferrer"
+                                                   style="display:inline-block; padding:2px 8px; font-size:12px; background:#5B9BD5; color:#fff; border-radius:4px; text-decoration:none;">
+                                                    以檢視器開啟
+                                                </a>
+                                            </div>
+                                        </div>
+                                    }
+                                </Template>
+                            </GridColumn>
+                        </GridColumns>
+                    </TelerikGrid>
+                }
+            </div>
+        }
+    </DetailTemplate>
+</TelerikGrid>
+
+@* "查看完整" (IsTruncated field values) opens via the shared FullValueViewer component below (see
+   Components/FullValueViewer.razor) - same role as the WPF original's FullValueWindow, now also with
+   its "Base64 → 文字" / "解析 PKCS#7" buttons. Shared by every detail grid instance on this page (one
+   row's worth of fields at a time; ShowFullValue below calls fullValueViewer.Show(...)). *@
+<FullValueViewer @ref="fullValueViewer" />
+
+@* Zebra striping: main grid uses a cool blue-grey tone, the nested detail grid uses a distinctly
+   warmer beige tone, so the two are visually told apart even when a detail row is expanded directly
+   under a main-grid row. Targets both "k-table-row" (current Telerik Blazor row class) and a plain
+   "tbody tr" fallback, since the exact class name has changed across Telerik Blazor versions. *@
+<style>
+    /* Comparison-type badges next to each filter label - the symbol is the "icon" (=, ≥, ≤),
+       the title attribute (native browser tooltip on hover) spells out the exact server-side condition,
+       ported from ApiTestClient (WPF)'s own FilterBadgeEq/FilterBadgeGe/FilterBadgeLe styles in
+       NIAdminV1Pane.xaml - same wording, same QueryCheckLocal source. */
+    .filter-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        font-size: 11px;
+        font-weight: bold;
+        color: #fff;
+        margin-left: 4px;
+        cursor: help;
+        vertical-align: middle;
+    }
+
+    .filter-badge-eq {
+        background-color: #5B9BD5;
+    }
+
+    .filter-badge-ge {
+        background-color: #70AD47;
+    }
+
+    .filter-badge-le {
+        background-color: #ED7D31;
+    }
+
+    .ingoing-main-grid .k-table-row:nth-of-type(even),
+    .ingoing-main-grid tbody tr:nth-of-type(even) {
+        background-color: #E8EEF7;
+    }
+
+    .ingoing-detail-grid .k-table-row:nth-of-type(even),
+    .ingoing-detail-grid tbody tr:nth-of-type(even) {
+        background-color: #FBF1DD;
+    }
+</style>
+
+@code {
+    private class BindingOption
+    {
+        public string Key { get; set; } = "";
+        public string Label { get; set; } = "";
+        public CheckAccountBinding Binding { get; set; } = null!;
+    }
+
+    private List<BindingOption> BindingOptions { get; set; } = new();
+    private string? SelectedBindingKey { get; set; }
+
+    private bool _initialLoadDone;
+
+    // Moved from OnInitializedAsync: ProtectedSessionStorage's JS interop (used by SigningService.* calls
+    // to attach the auth token) can race the circuit's own readiness when called from OnInitializedAsync,
+    // throwing a TaskCanceledException that leaves the auth header unset and surfaces as a spurious 401
+    // TOKEN_INVALID. OnAfterRenderAsync(firstRender) only runs after the first render over an established
+    // circuit, so JS interop is safe there.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _initialLoadDone) return;
+        _initialLoadDone = true;
+
+        var (bindings, _) = await SigningService.GetCheckAccountBindingsAsync();
+        if (bindings != null)
+        {
+            // 「提示行代號」可同時接受 9 碼（payingBkCod）或 7 碼（payeeBkCod）：後端
+            // InCheckDBExsController.QueryCheckLocal 已改為對兩種長度都做 7 碼銀行+分行比對（見該檔案
+            // 針對 payeeBkCod 的 Substring(2, 7) 正規化）。因此這裡納入全部綁定，包含「僅供提示(執票人)」
+            // 用途（payingBkCod 為 null、只有 7 碼 payeeBkCod）的綁定；一般（付款方）綁定沒有另外存
+            // payeeBkCod，就直接用其 9 碼 payingBkCod。
+            BindingOptions = bindings.Select(b => new BindingOption
+            {
+                Key = $"{b.payeeBkCod}|{b.payingBkCod}|{b.drwrAcctNo}",
+                Label = (b.isDefault ? "★ " : "") + (b.payeeBkCod ?? b.payingBkCod) + " / " + b.drwrAcctNo +
+                        (string.IsNullOrEmpty(b.drwr) ? "" : $"（{b.drwr}）") +
+                        (string.IsNullOrEmpty(b.payingBkCod) ? "（僅供提示用途）" : ""),
+                Binding = b,
+            }).ToList();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void OnBindingPicked(string? key)
+    {
+        SelectedBindingKey = key;
+        var option = BindingOptions.FirstOrDefault(o => o.Key == key);
+        if (option != null)
+        {
+            // 「僅供提示(執票人)」用途的綁定只存 7 碼 payeeBkCod；一般（付款方）綁定沒有另外存
+            // payeeBkCod，就用其 9 碼 payingBkCod（後端查詢對兩種長度都支援，見上方 OnAfterRenderAsync
+            // 的說明）。BindingOptions 已確保每筆綁定至少會有其中一個欄位非空。
+            PayeeBkCod = option.Binding.payeeBkCod ?? option.Binding.payingBkCod!;
+            PayeeAcctInfo = option.Binding.drwrAcctNo.PadLeft(16, '0');
+        }
+        StateHasChanged();
+    }
+
+    private DateTime? InquBegD;
+    private DateTime? InquEndD;
+    private string CheckNo = "";
+    private string PayingBkCod = "";
+    private string DrwrAcctNo = "";
+    private string CheckType = "61";
+    private string PayeeBkCod = "";
+    private string PayeeAcctInfo = "";
+    private string PrsnClrgD = "";
+    private string CheckStatus = "";
+    private string PaidStatus = "";
+
+    private List<CheckDBExRow> Rows { get; set; } = new();
+
+    /// <summary>GroupHeaderTemplate 的共用內容：不論實際用哪一欄分組，都直接對 Rows（與 Grid 綁定的同一份
+    /// 清單）依 selector 篩出同一組的資料，自己算筆數與 amt（金額）加總 - 不依賴 Telerik 的
+    /// GridAggregates／context.Count。ControllerTraceFeelQuery.razor 那邊已經踩過 context.Count 只有在
+    /// 「分組欄位本身」剛好也宣告了對應的 Count aggregate 時才有值的坑（對別的欄位宣告 aggregate 沒用），
+    /// 這裡改成自己篩選計算，不管分組哪一欄都一樣可靠，也省了要幫每個欄位各宣告一個 GridAggregate 的麻煩；
+    /// 寫法比照 BlazorAdminV3/AutoPresentPreview.razor 已驗證可行、一樣是自己篩選 Rows 算總額的做法。
+    /// context 是 Telerik 的分組彙總物件，用 dynamic 只取用一定會有的 Value 成員，避免多一個 using 和
+    /// 型別名稱寫錯的風險。</summary>
+    private string GroupHeaderText<TField>(string title, dynamic context, Func<CheckDBExRow, TField> selector)
+    {
+        object? value = context.Value;
+        var matched = Rows.Where(r => Equals(selector(r), value)).ToList();
+        string displayValue = value?.ToString() ?? "(空白)";
+        long sumAmt = matched.Sum(r => r.amt);
+        return $"{title}: {displayValue} （共 {matched.Count} 筆，金額合計 {sumAmt:N0}）";
+    }
+    private string StatusMessage { get; set; } = "輸入查詢條件並點選查詢（全部留空以查詢所有票據，請留意資料量）。";
+    private bool IsError { get; set; }
+    private bool IsSearching { get; set; }
+
+    /// <summary>"查看完整" opens through this - see Components/FullValueViewer.razor and
+    /// ShowFullValue below.</summary>
+    private FullValueViewer? fullValueViewer;
+
+    private void ShowFullValue(CheckDBExDetailField field) => fullValueViewer?.Show(field.Name, field.Value);
+
+    private void ClearFilters()
+    {
+        InquBegD = null;
+        InquEndD = null;
+        CheckNo = "";
+        PayingBkCod = "";
+        DrwrAcctNo = "";
+        CheckType = "61";
+        PayeeBkCod = "";
+        PayeeAcctInfo = "";
+        PrsnClrgD = "";
+        CheckStatus = "";
+        PaidStatus = "";
+    }
+
+    private async Task SearchAsync()
+    {
+        if (string.IsNullOrWhiteSpace(PayeeBkCod) || string.IsNullOrWhiteSpace(PayeeAcctInfo))
+        {
+            IsError = true;
+            StatusMessage = "請先從上方「從已綁定支票帳戶選擇」選擇一筆支票帳戶，以填入「提示行代號」與「執票人帳號」－此二欄位為必填。";
+            StateHasChanged();
+            return;
+        }
+
+        IsSearching = true;
+        IsError = false;
+        StatusMessage = "查詢中...";
+        Rows = new();
+        StateHasChanged();
+
+        var query = new CheckDBExQuery
+        {
+            inquBegD = InquBegD?.ToString("yyyyMMdd") ?? "",
+            inquEndD = InquEndD?.ToString("yyyyMMdd") ?? "",
+            checkNo = CheckNo.Trim(),
+            payingBkCod = PayingBkCod.Trim(),
+            drwrAcctNo = DrwrAcctNo.Trim(),
+            checkType = CheckType.Trim(),
+            payeeBkCod = PayeeBkCod.Trim(),
+            payeeAcctInfo = PayeeAcctInfo.Trim(),
+            prsnClrgD = PrsnClrgD.Trim(),
+            checkStatus = CheckStatus.Trim(),
+            paidstatus = PaidStatus.Trim(),
+        };
+
+        var (rows, error) = await QueryService.QueryInGoingAsync(query);
+
+        if (error is not null)
+        {
+            IsError = true;
+            StatusMessage = error;
+        }
+        else
+        {
+            Rows = rows ?? new();
+            IsError = false;
+            StatusMessage = $"共 {Rows.Count} 筆票據（點選一列可展開所有非空欄位）。";
+        }
+
+        IsSearching = false;
+    }
+}

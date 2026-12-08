@@ -1,0 +1,108 @@
+﻿using System;
+using System.IO;
+using iTextSharp.text;
+using iTextSharp.text.pdf;
+using System.Collections.Generic;
+using log4net;
+
+namespace ni.check
+{
+    public class WordCheckFile
+    {
+        int intGo = 0;
+        Rectangle pageSize = PageSize.A4;
+        int x0 = 50, x1 = 50, y0 = 10, y1 = 10;
+        string strPath = "";
+        private static readonly ILog TxtLogUtility = LogManager.GetLogger("WordCheckFile");
+
+        public WordCheckFile() { }
+
+        public void SetPath(string strSet) => strPath = strSet;
+
+        public void SetSize(Rectangle SS) => pageSize = SS;
+
+        public void SetDimension(int s1, int s2, int s3, int s4)
+        {
+            x0 = s1;
+            x1 = s2;
+            y0 = s3;
+            y1 = s4;
+        }
+
+        public void SetDump(int intGo2) => intGo = intGo2;
+
+        public string GoPDF(string strFile, string strDate, bool bSkip)
+        {
+            if (File.Exists(strFile))
+            {
+                File.Delete(strFile);
+            }
+
+            try
+            {
+                using (FileStream fs = new FileStream(strFile, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    Document document = new Document(pageSize, x0, x1, y0, y1);
+                    PdfWriter writer = PdfWriter.GetInstance(document, fs);
+                    document.Open();
+
+                    string[] retAy = FindDBData(); // Assuming this returns some mock data for now
+                    if (retAy == null || retAy.Length == 0) return "F005";
+
+                    string result = DumpPDF(document, retAy);
+                    document.Close();
+
+                    return result;
+                }
+            }
+            catch (Exception e)
+            {
+                TxtLogUtility.Error("Error generating PDF: " + e.Message);
+                return "F001";
+            }
+        }
+
+        private string[] FindDBData()
+        {
+            // Replace with mock data for testing
+            return new string[] { "2024", "12", "19", "Sample", "Data", "For", "Testing" };
+        }
+
+        private string DumpPDF(Document document, string[] strArray)
+        {
+            try
+            {
+                string strFont = Path.Combine(strPath, "fonts/kaiu.ttf");
+                BaseFont bf = BaseFont.CreateFont(strFont, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+                Font font14 = new Font(bf, 14, Font.NORMAL);
+
+                Paragraph p = new Paragraph("Header Title", font14);
+                p.Alignment = Element.ALIGN_CENTER;
+                document.Add(p);
+
+                PdfPTable table = new PdfPTable(4);
+                table.WidthPercentage = 95;
+                table.SetWidths(new int[] { 25, 25, 25, 25 });
+
+                for (int i = 0; i < strArray.Length; i += 4)
+                {
+                    for (int j = 0; j < 4 && i + j < strArray.Length; j++)
+                    {
+                        PdfPCell cell = new PdfPCell(new Phrase(strArray[i + j], font14));
+                        cell.HorizontalAlignment = Element.ALIGN_CENTER;
+                        cell.VerticalAlignment = Element.ALIGN_MIDDLE;
+                        table.AddCell(cell);
+                    }
+                }
+
+                document.Add(table);
+                return "T001";
+            }
+            catch (Exception e)
+            {
+                TxtLogUtility.Error("Error in DumpPDF: " + e.Message);
+                return "F001";
+            }
+        }
+    }
+}

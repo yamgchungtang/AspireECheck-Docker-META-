@@ -1,0 +1,191 @@
+@page "/signing/new"
+
+@using ApiTestClientBlazor.Services
+@inject SequentialSigningClient Signing
+@inject NIBankECheckQueryService BankECheckService
+@inject NavigationManager Nav
+
+@* 發起組織多人簽署：選擇組織與其支票帳戶，填入支票與收款人資料，確認簽署順序（預設為組織名冊順序，
+   可調整），送出後由伺服器建立簽署申請並通知第一位簽署人。流程與 Pay You 相同：自動查詢發票人登記資訊
+   與執票人遮罩戶名（API 8.0）後組成 UserUnsignedData；此頁不簽章，簽章由各簽署人在「待我簽署」頁完成。
+   簽署人額度低於支票金額者以紅字標示（伺服器端建立時及各人簽署時都會再次檢核）。 *@
+
+<h2>發起組織多人簽署</h2>
+
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div style="padding:8px 12px;margin-bottom:8px;border-radius:4px;color:@(IsError ? "#842029" : "#0f5132");background:@(IsError ? "#f8d7da" : "#d1e7dd");">@Message</div>
+}
+
+@if (Orgs == null)
+{
+    <p>載入中…</p>
+}
+else if (Orgs.Count == 0)
+{
+    <p style="color:#666;">您目前不是任何組織的可發起簽署成員。</p>
+}
+else
+{
+    <table style="border-spacing:6px;">
+        <tr><td>組織</td><td>
+            <select @onchange="OnOrgChanged">
+                <option value="">請選擇</option>
+                @foreach (var o in Orgs.Where(x => x.CanInitiate)) { <option value="@o.OrganizationId" selected="@(o.OrganizationId == OrgId)">@o.Name（@o.OrgCode）</option> }
+            </select></td></tr>
+        @if (Org != null)
+        {
+            <tr><td>付款帳戶</td><td>
+                <select @onchange="OnAccountChanged">
+                    <option value="">請選擇</option>
+                    @foreach (var a in Org.Accounts) { <option value="@(a.PayingBkCod + "|" + a.DrwrAcctNo)">@a.PayingBkCod / @a.DrwrAcctNo</option> }
+                </select></td></tr>
+        }
+        <tr><td>支票號碼</td><td><input @bind="CheckNo" maxlength="20" /></td></tr>
+        <tr><td>發票日</td><td><input type="date" @bind="CheckD" /></td></tr>
+        <tr><td>金額 (TWD)</td><td><input type="number" @bind="Amt" @bind:after="StateHasChanged" /></td></tr>
+        <tr><td>票據種類</td><td><select @bind="CheckType"><option value="61">61</option><option value="62">62</option></select></td></tr>
+        <tr><td>提示行代號 (9碼)</td><td><input @bind="PayeeBkCod" maxlength="9" /></td></tr>
+        <tr><td>執票人帳號</td><td><input @bind="PayeeAcctInfo" maxlength="16" /></td></tr>
+        <tr><td>執票人編號 (01-04)</td><td><input @bind="PayeeNo" maxlength="2" style="width:50px;" /></td></tr>
+        <tr><td>執票人身分資訊</td><td><input @bind="PayeeIdNo" /></td></tr>
+        <tr><td>附言</td><td><input @bind="Comment" /></td></tr>
+    </table>
+
+    @if (Org != null)
+    {
+        <h4>簽署順序（由上而下依序簽署）</h4>
+        @if (Chain.Count == 0) { <p style="color:#b02a37;">尚未選擇任何簽署人。</p> }
+        @for (int i = 0; i < Chain.Count; i++)
+        {
+            var idx = i; var m = Chain[i];
+            bool overLimit = m.AmountLimit.HasValue && Amt.HasValue && m.AmountLimit.Value < Amt.Value;
+            <div style="margin:2px 0;color:@(overLimit ? "#b02a37" : "inherit");">
+                @(i + 1). @m.UserName（@m.RoleLabel）額度 @(m.AmountLimit?.ToString("N0") ?? "不限") @(overLimit ? " ← 低於金額" : "")
+                <button @onclick="() => Move(idx, -1)" disabled="@(idx == 0)">↑</button>
+                <button @onclick="() => Move(idx, 1)" disabled="@(idx == Chain.Count - 1)">↓</button>
+                <button @onclick="() => RemoveAt(idx)">移除</button>
+            </div>
+        }
+        @if (Available.Count > 0)
+        {
+            <div style="margin-top:6px;">加入：
+                @foreach (var m in Available) { <button @onclick="() => Add(m)" style="margin-right:4px;">@m.UserName（@m.RoleLabel）</button> }
+            </div>
+        }
+    }
+
+    <div style="margin-top:14px;">
+        <button @onclick="SubmitAsync" disabled="@(IsBusy || Org == null)" style="font-weight:bold;">建立並通知第一位簽署人</button>
+    </div>
+}
+
+@code {
+    private List<MyOrganizationInfo>? Orgs;
+    private MyOrganizationInfo? Org;
+    private long? OrgId;
+    private string? PayingBkCod, DrwrAcctNo, CheckNo, PayeeBkCod, PayeeAcctInfo, PayeeIdNo, Comment = "n/a";
+    private DateTime? CheckD = DateTime.Today;
+    private long? Amt;
+    private string CheckType = "61", PayeeNo = "01";
+    private List<RosterMemberInfo> Roster = new(), Chain = new();
+    private List<RosterMemberInfo> Available => Roster.Where(r => Chain.All(c => c.UserId != r.UserId)).ToList();
+    private bool IsBusy, IsError;
+    private string? Message;
+    private bool _initialLoadDone;
+
+    // JS-interop (ProtectedSessionStorage, used by Signing.* calls to attach the auth token) is not
+    // reliably callable from OnInitializedAsync - it can race the circuit's own readiness and throw a
+    // TaskCanceledException out of JSRuntime.InvokeAsync, which leaves the auth header unset and turns
+    // into a spurious 401 TOKEN_INVALID from the server. OnAfterRenderAsync(firstRender) only runs once
+    // the component has actually completed its first render over an established circuit, so JS interop
+    // is safe to use there.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _initialLoadDone) return;
+        _initialLoadDone = true;
+
+        var (list, err) = await Signing.MyOrganizationsAsync();
+        if (err != null) Say(err, true);
+        Orgs = list ?? new();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void Say(string m, bool e) { Message = m; IsError = e; StateHasChanged(); }
+
+    private async Task OnOrgChanged(ChangeEventArgs e)
+    {
+        OrgId = long.TryParse(e.Value?.ToString(), out var id) ? id : null;
+        Org = Orgs?.FirstOrDefault(o => o.OrganizationId == OrgId);
+        PayingBkCod = DrwrAcctNo = null; Roster = new(); Chain = new();
+        if (OrgId == null) return;
+        var (r, err) = await Signing.RosterAsync(OrgId.Value);
+        if (err != null) { Say(err, true); return; }
+        Roster = r ?? new();
+        Chain = Roster.Where(m => m.DefaultOrder != null).OrderBy(m => m.DefaultOrder).ToList();
+    }
+
+    private void OnAccountChanged(ChangeEventArgs e)
+    {
+        var parts = (e.Value?.ToString() ?? "").Split('|');
+        if (parts.Length == 2) { PayingBkCod = parts[0]; DrwrAcctNo = parts[1]; } else { PayingBkCod = DrwrAcctNo = null; }
+    }
+
+    private void Move(int i, int d) { var j = i + d; if (j < 0 || j >= Chain.Count) return; (Chain[i], Chain[j]) = (Chain[j], Chain[i]); }
+    private void RemoveAt(int i) => Chain.RemoveAt(i);
+    private void Add(RosterMemberInfo m) => Chain.Add(m);
+
+    private static string ToBankInfoCode(string raw) { raw = (raw ?? "").Trim(); return raw.Length == 9 ? raw.Substring(2) : raw; }
+
+    private async Task SubmitAsync()
+    {
+        Message = null;
+        if (Org == null || string.IsNullOrEmpty(PayingBkCod) || string.IsNullOrEmpty(DrwrAcctNo)) { Say("請選擇組織與付款帳戶。", true); return; }
+        if (string.IsNullOrWhiteSpace(CheckNo) || CheckD == null || Amt is null or <= 0) { Say("請填寫支票號碼、發票日與金額。", true); return; }
+        if (string.IsNullOrWhiteSpace(PayeeBkCod) || PayeeBkCod.Trim().Length != 9 || string.IsNullOrWhiteSpace(PayeeAcctInfo) || string.IsNullOrWhiteSpace(PayeeIdNo))
+        { Say("請完整填寫收款人資料（提示行 9 碼、帳號、身分資訊）。", true); return; }
+        if (Chain.Count == 0) { Say("請至少選擇一位簽署人。", true); return; }
+
+        IsBusy = true; StateHasChanged();
+        try
+        {
+            // Drawer registration (same lookup Pay You does) and the payee's masked name (API 8.0).
+            var (drawerInfos, _, drawerErr) = await BankECheckService.QueryCheckAccountInfoAsync(DrwrAcctNo!);
+            var drawer = drawerInfos?.FirstOrDefault(d => !string.IsNullOrEmpty(d.payingBkCod));
+            if (drawerErr != null || drawer is null) { Say("查無此付款帳號的登記資訊：" + (drawerErr ?? "請先完成支票帳戶登記。"), true); return; }
+
+            var payeeAcct = PayeeAcctInfo!.Trim().PadLeft(16, '0');
+            var (mask, _, maskErr) = await BankECheckService.SendEnqueryAsync(new ECheck.Models.API08.UserUnsignedData
+            {
+                payeeBkCod = ToBankInfoCode(PayeeBkCod!), payeeAcctInfo = payeeAcct, payeeNo = PayeeNo, payeeIdNo = PayeeIdNo!.Trim(),
+            });
+            if (maskErr != null || mask is null || mask.rCode != "0000" || string.IsNullOrEmpty(mask.maskName))
+            { Say("執票人遮罩戶名查詢失敗：" + (maskErr ?? $"rCode={mask?.rCode} {mask?.rCodeDesc}"), true); return; }
+
+            var payload = new ECheck.Models.API01.UserSignedSignaturePayload
+            {
+                checkBaseInfo = new ECheck.Models.API01.CheckBaseInfo
+                {
+                    checkNo = CheckNo!.Trim().ToUpperInvariant(), checkD = CheckD.Value.ToString("yyyyMMdd"), currCod = "TWD",
+                    amt = Amt.Value, checkType = CheckType, payingBkCod = PayingBkCod!, drwrAcctNo = DrwrAcctNo!,
+                },
+                payeeInfo = new ECheck.Models.API01.PayeeInfo
+                { payeeBkCod = PayeeBkCod!.Trim(), payeeAcctInfo = payeeAcct, payeeNo = PayeeNo, payeeIdNo = PayeeIdNo!.Trim() },
+            };
+            var unsigned = new ECheck.Models.API01.UserUnsignedData
+            {
+                checkInfo = new ECheck.Models.API01.CheckInfo
+                {
+                    payeeOnly = false, payingPlace = drawer.payingPlace, payingBkName = drawer.payingBkName, payingBkTel = drawer.payingBkTel,
+                    drwr = drawer.drwr, drwrPlace = drawer.drwrPlace, maskName = mask.maskName, client_ip = "127.0.0.1",
+                },
+                proofs = null, comment = string.IsNullOrWhiteSpace(Comment) ? "n/a" : Comment.Trim(), client_ip = "127.0.0.1",
+            };
+
+            var (req, err) = await Signing.CreateAsync(Org.OrganizationId, payload, unsigned, Chain.Select(c => c.UserId).ToList());
+            if (err != null) { Say(err, true); return; }
+            Nav.NavigateTo($"signing/{req!.Id}");
+        }
+        finally { IsBusy = false; StateHasChanged(); }
+    }
+}

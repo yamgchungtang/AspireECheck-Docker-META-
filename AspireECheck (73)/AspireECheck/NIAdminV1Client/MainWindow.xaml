@@ -1,0 +1,64 @@
+<Window x:Class="NIAdminV1Client.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NIAdminV1 API 測試工具" Height="800" Width="820"
+        WindowStartupLocation="CenterScreen">
+    <Grid>
+    <Grid x:Name="LoginPanel" Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Base URL (editable, in case NIAdminV1 is running on a different port) -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Text="服務位址：" Width="90" VerticalAlignment="Center"/>
+            <TextBox x:Name="BaseUrlTextBox" Width="340" Text="https://localhost:7130"/>
+        </StackPanel>
+
+        <!-- NIBankECheck IP:port - NIAdminV1Pane proxies calls to NIBankECheck (see NIAdminV1Pane's
+             "NIBankECheck 登入" panel / NIBankECheckClient), so this is always relevant for this
+             single-target app (unlike the original multi-service ApiTestClient, where it was hidden
+             for the other two targets). Pre-seeds NIAdminV1Pane's NIBankECheckBaseUrlBox so the user
+             doesn't have to retype it after landing on the pane - see ShowPane() and NIAdminV1Pane's
+             constructor overload. -->
+        <StackPanel x:Name="NIBankECheckAddressPanel" Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Text="NIBankECheck 位址：" Width="90" VerticalAlignment="Center"/>
+            <TextBox x:Name="NIBankECheckAddressTextBox" Width="340" Text="https://localhost:7320"/>
+        </StackPanel>
+
+        <!-- Username -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Text="帳號：" Width="90" VerticalAlignment="Center"/>
+            <TextBox x:Name="UserNameTextBox" Width="340"/>
+        </StackPanel>
+
+        <!-- Password -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Text="密碼：" Width="90" VerticalAlignment="Center"/>
+            <PasswordBox x:Name="PasswordInput" Width="340"/>
+        </StackPanel>
+
+        <!-- Login button + status -->
+        <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,4,0,8">
+            <Button x:Name="LoginButton" Content="登入" Width="90" Click="LoginButton_Click"/>
+            <TextBlock x:Name="StatusTextBlock" Margin="12,0,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="5" Text="結果：" Margin="0,0,0,4"/>
+
+        <!-- Result -->
+        <TextBox Grid.Row="6" x:Name="ResultTextBox" IsReadOnly="True" TextWrapping="Wrap"
+                  VerticalScrollBarVisibility="Auto" AcceptsReturn="True" FontFamily="Consolas"/>
+    </Grid>
+
+    <!-- Swapped in after a successful login; shows NIAdminV1Pane and hides LoginPanel. See
+         MainWindow.xaml.cs ShowPane(). -->
+    <ContentControl x:Name="PaneHost" Visibility="Collapsed"/>
+    </Grid>
+</Window>

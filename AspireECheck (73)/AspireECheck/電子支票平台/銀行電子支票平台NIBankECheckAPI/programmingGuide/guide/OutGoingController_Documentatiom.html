@@ -1,0 +1,692 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OutGoingController - 對外交易 API 程式參考手冊</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 15px;
+        }
+
+        .container {
+            max-width: 1260px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,.2);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 30px;
+            text-align: center;
+        }
+
+            header h1 {
+                font-size: 2em;
+                margin-bottom: 6px;
+            }
+
+        .subtitle {
+            opacity: .92;
+            font-size: 1.08em;
+        }
+
+        .meta {
+            background: #f8f9fa;
+            border-bottom: 3px solid #667eea;
+            padding: 14px 28px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px 22px;
+        }
+
+        .meta-item {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .meta-label {
+            font-weight: 700;
+            color: #5b6ee1;
+        }
+
+        .content {
+            padding: 28px;
+        }
+
+        h2 {
+            color: #5b6ee1;
+            border-bottom: 2px solid #c9d5ff;
+            padding-bottom: 8px;
+            margin: 30px 0 14px;
+        }
+
+        h3 {
+            color: #6f42c1;
+            margin: 18px 0 10px;
+            font-size: 1.15em;
+        }
+
+        .toc {
+            background: #f5f7ff;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 22px;
+            border: 2px solid #aab9ff;
+        }
+
+            .toc ul {
+                list-style: none;
+                margin-top: 8px;
+            }
+
+            .toc li {
+                padding: 4px 0;
+            }
+
+            .toc a {
+                color: #5b6ee1;
+                text-decoration: none;
+            }
+
+                .toc a:hover {
+                    text-decoration: underline;
+                }
+
+        .method {
+            background: #f7f9ff;
+            border-left: 4px solid #667eea;
+            padding: 14px;
+            margin: 14px 0;
+            border-radius: 5px;
+        }
+
+            .method:hover {
+                box-shadow: 0 2px 8px rgba(102,126,234,.2);
+            }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: .8em;
+            margin-right: 6px;
+            font-weight: 700;
+        }
+
+        .badge-get {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .badge-post {
+            background: #bee3f8;
+            color: #2c5282;
+        }
+
+        .badge-core {
+            background: #ddd6fe;
+            color: #4c1d95;
+        }
+
+        .badge-helper {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-api {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        code {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: Consolas, monospace;
+        }
+
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 10px 0;
+            font-size: .85em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,.1);
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+
+        th, td {
+            padding: 9px 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        td {
+            border-bottom: 1px solid #e6e6e6;
+        }
+
+        tbody tr:hover {
+            background: #f7f9ff;
+        }
+
+        .alert {
+            padding: 11px 13px;
+            border-radius: 6px;
+            margin: 12px 0;
+            border-left: 4px solid;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            border-color: #17a2b8;
+            color: #0c5460;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            border-color: #ffc107;
+            color: #856404;
+        }
+
+        footer {
+            background: #2d2d2d;
+            color: #fff;
+            text-align: center;
+            padding: 20px;
+            margin-top: 26px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📤 OutGoingController</h1>
+            <p class="subtitle">對外交易 API - 詳細程式參考手冊（含 Swagger 對照）</p>
+            <p style="margin-top:8px; font-size:.92em;">NIBankECheck | .NET 10</p>
+        </header>
+
+        <div class="meta">
+            <div class="meta-item"><span class="meta-label">命名空間:</span><code>NIBankECheck.Controllers</code></div>
+            <div class="meta-item"><span class="meta-label">基底路由:</span><code>/api/OutGoing/[action]</code></div>
+            <div class="meta-item"><span class="meta-label">控制器角色:</span><span>付款行對外傳送 / 中心訊息接收</span></div>
+            <div class="meta-item"><span class="meta-label">主要依賴:</span><code>EF Core, AutoMapper, SignedDataHelper, Spire</code></div>
+        </div>
+
+        <div class="content">
+            <div class="toc">
+                <h3 style="margin-top:0; color:#5b6ee1;">📑 目錄</h3>
+                <ul>
+                    <li><a href="#overview">1. Controller 概述</a></li>
+                    <li><a href="#swagger-map">2. Swagger 對照表（全端點）</a></li>
+                    <li><a href="#core">3. 核心共用流程</a></li>
+                    <li><a href="#settings">4. 設定端點</a></li>
+                    <li><a href="#checkfill">5. 支票填表 / 圖片輸出端點</a></li>
+                    <li><a href="#api1">6. API 1.0（SendCheck + 簽章 Helper）</a></li>
+                    <li><a href="#api3">7. API 3.0（SendAlter）</a></li>
+                    <li><a href="#api4">8. API 4.0（ConfirmAlter）</a></li>
+                    <li><a href="#api6">9. API 6.0（QueryCheck / QueryCheckLocal）</a></li>
+                    <li><a href="#api7">10. API 7.0（SendEnquery）</a></li>
+                    <li><a href="#api10">11. API 10.0（PaidCheck）</a></li>
+                    <li><a href="#api113">12. API 11.3（BankClose）</a></li>
+                    <li><a href="#api12">13. API 12.0（GetPccUnitInfo）</a></li>
+                    <li><a href="#errors">14. 錯誤碼</a></li>
+                </ul>
+            </div>
+
+            <h2 id="overview">1) Controller 概述</h2>
+            <div class="alert alert-success">
+                <strong>主要工作：</strong>
+                <ul style="margin:8px 0 0 20px;">
+                    <li>接收前端交易資料並封裝成 <code>Request&lt;T&gt;</code></li>
+                    <li>透過 <code>HandleMessageAsync</code> 統一處理 request/response 落地</li>
+                    <li>呼叫中心端 API（depECheck / holdersCheck / txnECheck 等）</li>
+                    <li>處理本地資料同步與 SFTP 檔案下載入庫</li>
+                </ul>
+            </div>
+
+            <h2 id="swagger-map">2) Swagger 對照表（全端點）</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>方法</th>
+                        <th>Action</th>
+                        <th>Route</th>
+                        <th>主要參數</th>
+                        <th>Request Model</th>
+                        <th>Response Model</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>SetBankCredential</td><td>/api/OutGoing/SetBankCredential</td><td>body</td><td>BankCredential</td><td>Result_Model</td></tr>
+                    <tr><td><span class="badge badge-get">GET</span></td><td>GetBankCredential</td><td>/api/OutGoing/GetBankCredential</td><td>-</td><td>-</td><td>BankCredential</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>SetBankProtectedHeader</td><td>/api/OutGoing/SetBankProtectedHeader</td><td>body</td><td>ProtectedHeader</td><td>Result_Model</td></tr>
+                    <tr><td><span class="badge badge-get">GET</span></td><td>GetBankProtectedHeader</td><td>/api/OutGoing/GetBankProtectedHeader</td><td>-</td><td>-</td><td>ProtectedHeader</td></tr>
+
+                    <tr><td><span class="badge badge-post">POST</span></td><td>FillCheckForm</td><td>/api/OutGoing/FillCheckForm</td><td>body</td><td>FormFillingDTO</td><td>byte[]</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>FillCheckFormInline</td><td>/api/OutGoing/FillCheckFormInline</td><td>body</td><td>FormFillingDTO</td><td>PDF inline</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>FillCheckFormAsFile</td><td>/api/OutGoing/FillCheckFormAsFile</td><td>body</td><td>FormFillingDTO</td><td>PDF file</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>FillCheckFormAsPdf</td><td>/api/OutGoing/FillCheckFormAsPdf?download=</td><td>body, query</td><td>FormFillingDTO</td><td>PDF</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>FillCheckFormPdfGeneric</td><td>/api/OutGoing/FillCheckFormPdfGeneric?download=</td><td>body, query</td><td>FormFillingDTO&lt;CheckFillingDataDTO&gt;</td><td>PDF</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>FillCheckFormAsImage</td><td>/api/OutGoing/FillCheckFormAsImage?pageIndex=&format=</td><td>body, query</td><td>FormFillingDTO</td><td>Image file</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>FillCheckFormAsImagesBase64</td><td>/api/OutGoing/FillCheckFormAsImagesBase64?format=</td><td>body, query</td><td>FormFillingDTO</td><td>Base64 images</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>FillCheckFormAsImagesDataUrl</td><td>/api/OutGoing/FillCheckFormAsImagesDataUrl?format=</td><td>body, query</td><td>FormFillingDTO</td><td>DataURL images</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>FillCheckFormAsImageDataUrl</td><td>/api/OutGoing/FillCheckFormAsImageDataUrl?pageIndex=&format=</td><td>body, query</td><td>FormFillingDTO</td><td>DataURL image</td></tr>
+
+                    <tr><td><span class="badge badge-post">POST</span></td><td>GetBase64ToSign</td><td>/api/OutGoing/GetBase64ToSign</td><td>body</td><td>UserSignedPayload</td><td>string</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>GetInitSignedData</td><td>/api/OutGoing/GetInitSignedData</td><td>body</td><td>UserSignedPayload</td><td>SignedDataMultiSignatureDto</td></tr>
+                    <tr><td><span class="badge badge-get">GET</span></td><td>GenerateSignature</td><td>/api/OutGoing/GenerateSignature</td><td>query</td><td>pkcs7Base64,strkid,alg</td><td>SignatureDto</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>GenerateSignaturePost</td><td>/api/OutGoing/GenerateSignaturePost</td><td>body, query</td><td>string + strkid/alg</td><td>SignatureDto</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>AddSignatureTo</td><td>/api/OutGoing/AddSignatureTo</td><td>body</td><td>AddSignature</td><td>SignedDataMultiSignatureDto</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>GetBase64ForTransData</td><td>/api/OutGoing/GetBase64ForTransData</td><td>body</td><td>SignedDataMultiSignatureDto</td><td>string</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>GetBase64ForTransDataEx</td><td>/api/OutGoing/GetBase64ForTransDataEx</td><td>body</td><td>AddSignature</td><td>string</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>AddSignatureFromStore</td><td>/api/OutGoing/AddSignatureFromStore</td><td>body</td><td>AddSignatureRequestOut</td><td>SignedDataMultiSignatureDto</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>SendCheck</td><td>/api/OutGoing/SendCheck?flagType=</td><td>body, query</td><td>TransData&lt;UnsignedDataPayload1_1&gt;</td><td>SignedDataResponseMsg</td></tr>
+
+                    <tr><td><span class="badge badge-post">POST</span></td><td>SendAlter</td><td>/api/OutGoing/SendAlter?txType=&flagType=</td><td>body, query</td><td>UnsignedDataPayload3_1</td><td>SignedData3_1ResponseMsg</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>ConfirmAlter</td><td>/ECHECK_API/V1/msg/msgECheck</td><td>body</td><td>SignedDataMultiSignatureDto</td><td>SignedData4_1ResponseMsg</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>QueryCheck</td><td>/api/OutGoing/QueryCheck</td><td>body</td><td>UnsignedDataPayload6_1</td><td>SignedData6_1ResponseMsg</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>QueryCheckLocal</td><td>/api/OutGoing/QueryCheckLocal</td><td>body</td><td>CheckInfo6_1_In</td><td>List&lt;CheckInfoDB&gt;</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>SendEnquery</td><td>/api/OutGoing/SendEnquery</td><td>body</td><td>UnsignedDataPayload7_1</td><td>SignedDataResponseMsg7_1</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>PaidCheck</td><td>/ECHECK_API/V1/msg/paidInfoReq</td><td>body</td><td>SignedDataMultiSignatureDto</td><td>SignedData10_1ResponseMsg</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>BankClose</td><td>/api/OutGoing/BankClose</td><td>body</td><td>UnsignedDataPayload11_3</td><td>SignedData11_3ResponseMsg</td></tr>
+                    <tr><td><span class="badge badge-post">POST</span></td><td>GetPccUnitInfo</td><td>/api/OutGoing/GetPccUnitInfo</td><td>body</td><td>UnsignedDataPayload12_1</td><td>SignedData12_1ResponseMsg</td></tr>
+                </tbody>
+            </table>
+
+            <h2 id="core">3) 核心共用流程</h2>
+            <div class="method">
+                <h3><span class="badge badge-core">CORE</span>HandleMessageAsync</h3>
+                <p>統一處理：寫入 request JSON → 執行 processFunc → 解析 ActionResult → 產生標準回應。</p>
+            </div>
+            <div class="method">
+                <h3><span class="badge badge-core">CORE</span>UpdateSignedDataResponseAsync</h3>
+                <p>以 <code>txNo</code> 更新交易回應 JSON，保存 ReplyDateTime。</p>
+            </div>
+
+            <h2 id="settings">4) 設定端點範例</h2>
+            <div class="method">
+                <h3><span class="badge badge-post">POST</span>SetBankCredential</h3>
+                <pre>curl -X POST "https://localhost:7320/api/OutGoing/SetBankCredential" ^
+  -H "Content-Type: application/json" ^
+  -d "{\"bankCredentialA\":{\"pfxBytes\":\"...\",\"pfxPassword\":\"***\",\"detached\":true,\"digestOid\":\"2.16.840.1.101.3.4.2.1\"}}"</pre>
+            </div>
+            <div class="method">
+                <h3><span class="badge badge-get">GET</span>GetBankCredential</h3>
+                <pre>curl -X GET "https://localhost:7320/api/OutGoing/GetBankCredential"</pre>
+            </div>
+
+            <h2 id="checkfill">5) 支票填表 / 圖片輸出範例</h2>
+            <div class="method">
+                <h3><span class="badge badge-post">POST</span>FillCheckFormAsImageDataUrl</h3>
+                <table>
+                    <thead><tr><th>參數</th><th>來源</th><th>型別</th><th>必要</th></tr></thead>
+                    <tbody>
+                        <tr><td>formFillingDTO</td><td>Body</td><td>FormFillingDTO</td><td>是</td></tr>
+                        <tr><td>pageIndex</td><td>Query</td><td>int</td><td>否</td></tr>
+                        <tr><td>format</td><td>Query</td><td>string</td><td>否（png/jpg）</td></tr>
+                    </tbody>
+                </table>
+                <pre>curl -X POST "https://localhost:7320/api/OutGoing/FillCheckFormAsImageDataUrl?pageIndex=0&format=png" ^
+  -H "Content-Type: application/json" ^
+  -d "{ \"checkFillingData\": { \"checkNo\":\"AB1234567\", \"drwrAcctNo\":\"123456789\" }, \"bytePDF\": null }"</pre>
+            </div>
+
+            <h2 id="api1">6) API 1.0（SendCheck + 簽章 Helper）</h2>
+            <div class="method">
+                <h3><span class="badge badge-post">POST</span>GetBase64ToSign → GenerateSignature → AddSignatureTo → GetBase64ForTransData → SendCheck</h3>
+                <p><strong>推薦流程：</strong>先用 helper 建簽章，再呼叫 <code>SendCheck</code>。</p>
+                <pre>// SendCheck 範例
+POST /api/OutGoing/SendCheck?flagType=false
+{
+  "userSignedSignature": "BASE64_SIGNED_DATA",
+  "endrserSignature": null,
+  "userUnsignedData": {
+    "checkInfo": {
+      "checkNo": "AB1234567",
+      "checkD": "20260324",
+      "checkType": "61",
+      "drwrAcctNo": "123456789",
+      "payingBkCod": "010040057"
+    },
+    "comment": "N/A"
+  }
+}</pre>
+            </div>
+
+            <h2 id="api3">7) API 3.0（SendAlter）</h2>
+            <div class="method">
+                <h3><span class="badge badge-post">POST</span>SendAlter</h3>
+                <table>
+                    <thead><tr><th>參數</th><th>來源</th><th>型別</th><th>必要</th><th>說明</th></tr></thead>
+                    <tbody>
+                        <tr><td>unsignedDataPayload3_1</td><td>Body</td><td>UnsignedDataPayload3_1</td><td>是</td><td>交易資料</td></tr>
+                        <tr><td>txType</td><td>Query</td><td>string</td><td>是</td><td>01/02/05/06</td></tr>
+                        <tr><td>flagType</td><td>Query</td><td>bool</td><td>否</td><td>是否重送</td></tr>
+                    </tbody>
+                </table>
+                <pre>POST /api/OutGoing/SendAlter?txType=01&flagType=false</pre>
+            </div>
+
+            <h2 id="api4">8) API 4.0（ConfirmAlter）</h2>
+            <div class="method">
+                <h3><span class="badge badge-post">POST</span>ConfirmAlter</h3>
+                <pre>POST /ECHECK_API/V1/msg/msgECheck
+Body: SignedDataMultiSignatureDto</pre>
+                <p>處理中心通知，並同步更新本地 <code>CheckInfoDB</code> 狀態。</p>
+            </div>
+
+            <h2 id="api6">9) API 6.0（QueryCheck / QueryCheckLocal）</h2>
+            <div class="method">
+                <h3><span class="badge badge-post">POST</span>QueryCheck</h3>
+                <pre>POST /api/OutGoing/QueryCheck
+Body: UnsignedDataPayload6_1</pre>
+            </div>
+            <div class="method">
+                <h3><span class="badge badge-post">POST</span>QueryCheckLocal</h3>
+                <pre>POST /api/OutGoing/QueryCheckLocal
+Body: CheckInfo6_1_In</pre>
+                <div class="alert alert-info">支援本地多條件過濾（日期區間、checkNo、payingBkCod、狀態等）。</div>
+            </div>
+
+            <h2 id="api7">10) API 7.0（SendEnquery）</h2>
+            <div class="method">
+                <h3><span class="badge badge-post">POST</span>SendEnquery</h3>
+                <pre>POST /api/OutGoing/SendEnquery
+Body: UnsignedDataPayload7_1</pre>
+            </div>
+
+            <h2 id="api10">11) API 10.0（PaidCheck）</h2>
+            <div class="method">
+                <h3><span class="badge badge-post">POST</span>PaidCheck</h3>
+                <pre>POST /ECHECK_API/V1/msg/paidInfoReq
+Body: SignedDataMultiSignatureDto</pre>
+                <p>流程內會從 SFTP 下載資料並寫入 <code>UnsignedData10DB</code>。</p>
+            </div>
+
+            <h2 id="api113">12) API 11.3（BankClose）</h2>
+            <div class="method">
+                <h3><span class="badge badge-post">POST</span>BankClose</h3>
+                <pre>POST /api/OutGoing/BankClose
+Body: UnsignedDataPayload11_3</pre>
+            </div>
+
+            <h2 id="api12">13) API 12.0（GetPccUnitInfo）</h2>
+            <div class="method">
+                <h3><span class="badge badge-post">POST</span>GetPccUnitInfo</h3>
+                <pre>POST /api/OutGoing/GetPccUnitInfo
+Body: UnsignedDataPayload12_1</pre>
+            </div>
+
+            <h2 id="errors">14) 錯誤碼</h2>
+            <table>
+                <thead><tr><th>rCode</th><th>說明</th><th>典型原因</th></tr></thead>
+                <tbody>
+                    <tr><td><code>0000</code></td><td>成功</td><td>流程正常完成</td></tr>
+                    <tr><td><code>0131</code></td><td>系統錯誤</td><td>例外、URL 不存在、回應更新失敗</td></tr>
+                    <tr><td><code>0132</code></td><td>本地 DB 寫入失敗</td><td>交易前置資料入庫失敗</td></tr>
+                    <tr><td><code>0136</code></td><td>銀行代號/路徑格式不符</td><td>目的端資訊缺失</td></tr>
+                    <tr><td><code>0176</code></td><td>交易傳送資料有誤</td><td>遠端回 BadRequest</td></tr>
+                    <tr><td><code>0362</code></td><td>資料無法正確判讀</td><td>ActionResult 解析失敗</td></tr>
+                    <tr><td><code>0363</code></td><td>不明錯誤</td><td>一般業務/例外 fallback</td></tr>
+                </tbody>
+            </table>
+
+            <div class="alert alert-warning">
+                <strong>維護提醒：</strong>
+                <ul style="margin:8px 0 0 20px;">
+                    <li>避免重複 action（特別是 <code>FillCheckFormAsImageDataUrl</code> / <code>FillCheckFormAsImagesDataUrl</code>）。</li>
+                    <li>確認 <code>#region</code>/<code>#endregion</code> 成對。</li>
+                    <li>新增端點時先更新本手冊與 Swagger 對照表。</li>
+                </ul>
+            </div>
+
+            <h2 id="dto-reference">2.1 Request DTO / Reply DTO 詳解（逐端點）</h2>
+
+<div class="alert alert-info">
+    <strong>閱讀方式：</strong>
+    <ul style="margin:8px 0 0 20px;">
+        <li><strong>Request DTO</strong>：此端點接收的主要資料結構。</li>
+        <li><strong>Reply DTO</strong>：成功時回傳模型（錯誤時通常是 <code>BadRequest(object)</code>）。</li>
+        <li><strong>欄位重點</strong>：列出實際對接最常用欄位。</li>
+    </ul>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>Endpoint</th>
+            <th>Request DTO（欄位重點）</th>
+            <th>Reply DTO（欄位重點）</th>
+            <th>補充說明</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>SetBankCredential</code></td>
+            <td><code>BankCredential</code><br/>例：<code>BankCredentialA.PfxBytes</code>, <code>PfxPassword</code></td>
+            <td><code>Result_Model</code><br/>例：<code>Result</code>, <code>Message</code></td>
+            <td>寫入字典：付款行憑證設定</td>
+        </tr>
+        <tr>
+            <td><code>GetBankCredential</code></td>
+            <td>-</td>
+            <td><code>BankCredential</code></td>
+            <td>讀取字典：付款行憑證設定</td>
+        </tr>
+        <tr>
+            <td><code>SetBankProtectedHeader</code></td>
+            <td><code>ProtectedHeader</code><br/>例：<code>typ</code>, <code>cty</code>, <code>alg</code>, <code>kid</code>, <code>timeStamp</code></td>
+            <td><code>Result_Model</code></td>
+            <td>寫入字典：簽章標頭</td>
+        </tr>
+        <tr>
+            <td><code>GetBankProtectedHeader</code></td>
+            <td>-</td>
+            <td><code>ProtectedHeader</code></td>
+            <td>讀取字典：簽章標頭</td>
+        </tr>
+
+        <tr>
+            <td><code>FillCheckForm</code></td>
+            <td><code>FormFillingDTO</code><br/>例：<code>CheckFillingData</code>, <code>bytePDF</code></td>
+            <td><code>byte[]</code>（PDF bytes）</td>
+            <td>回傳填寫後 PDF 二進位</td>
+        </tr>
+        <tr>
+            <td><code>FillCheckFormInline</code></td>
+            <td><code>FormFillingDTO</code></td>
+            <td><code>FileContentResult</code>（inline PDF）</td>
+            <td>瀏覽器內嵌顯示</td>
+        </tr>
+        <tr>
+            <td><code>FillCheckFormAsFile</code></td>
+            <td><code>FormFillingDTO</code></td>
+            <td><code>FileContentResult</code>（download PDF）</td>
+            <td>附件下載模式</td>
+        </tr>
+        <tr>
+            <td><code>FillCheckFormAsPdf</code></td>
+            <td><code>FormFillingDTO</code> + query <code>download</code></td>
+            <td><code>FileContentResult</code></td>
+            <td>可切換 inline / download</td>
+        </tr>
+        <tr>
+            <td><code>FillCheckFormPdfGeneric</code></td>
+            <td><code>FormFillingDTO&lt;CheckFillingDataDTO&gt;</code> + query <code>download</code></td>
+            <td><code>FileContentResult</code></td>
+            <td>泛型填表版本</td>
+        </tr>
+        <tr>
+            <td><code>FillCheckFormAsImage</code></td>
+            <td><code>FormFillingDTO</code> + query <code>pageIndex</code>/<code>format</code></td>
+            <td><code>FileContentResult</code>（image/png 或 image/jpeg）</td>
+            <td>單頁圖片檔</td>
+        </tr>
+        <tr>
+            <td><code>FillCheckFormAsImagesBase64</code></td>
+            <td><code>FormFillingDTO</code> + query <code>format</code></td>
+            <td>匿名 JSON：<code>totalPages</code>, <code>contentType</code>, <code>images[]</code></td>
+            <td>多頁 Base64</td>
+        </tr>
+        <tr>
+            <td><code>FillCheckFormAsImagesDataUrl</code></td>
+            <td><code>FormFillingDTO</code> + query <code>format</code></td>
+            <td>匿名 JSON：<code>images[]</code>（Data URL）</td>
+            <td>多頁 DataURL</td>
+        </tr>
+        <tr>
+            <td><code>FillCheckFormAsImageDataUrl</code></td>
+            <td><code>FormFillingDTO</code> + query <code>pageIndex</code>/<code>format</code></td>
+            <td>匿名 JSON：<code>dataUrl</code>, <code>contentType</code>, <code>imageSize</code></td>
+            <td>單頁 DataURL</td>
+        </tr>
+
+        <tr>
+            <td><code>GetBase64ToSign</code></td>
+            <td><code>UserSignedPayload</code></td>
+            <td><code>string</code>（Base64）</td>
+            <td>簽章前置步驟(1)</td>
+        </tr>
+        <tr>
+            <td><code>GetInitSignedData</code></td>
+            <td><code>UserSignedPayload</code></td>
+            <td><code>SignedDataMultiSignatureDto</code><br/>例：<code>payload</code>, <code>signatures</code></td>
+            <td>簽章前置步驟(2)</td>
+        </tr>
+        <tr>
+            <td><code>GenerateSignature</code></td>
+            <td>query：<code>pkcs7Base64</code>, <code>strkid</code>, <code>alg</code></td>
+            <td><code>SignatureDto</code><br/>例：<code>protectedHeader</code>, <code>header.kid</code>, <code>signature</code></td>
+            <td>簽章前置步驟(3)</td>
+        </tr>
+        <tr>
+            <td><code>GenerateSignaturePost</code></td>
+            <td>body：<code>string pkcs7Base64</code> + query <code>strkid</code>/<code>alg</code></td>
+            <td><code>SignatureDto</code></td>
+            <td>POST 版本</td>
+        </tr>
+        <tr>
+            <td><code>AddSignatureTo</code></td>
+            <td><code>AddSignature</code><br/>例：<code>signedDataMultiSignature</code>, <code>signature</code></td>
+            <td><code>SignedDataMultiSignatureDto</code></td>
+            <td>簽章前置步驟(4)</td>
+        </tr>
+        <tr>
+            <td><code>GetBase64ForTransData</code></td>
+            <td><code>SignedDataMultiSignatureDto</code></td>
+            <td><code>string</code>（Base64）</td>
+            <td>簽章前置步驟(5)</td>
+        </tr>
+        <tr>
+            <td><code>GetBase64ForTransDataEx</code></td>
+            <td><code>AddSignature</code></td>
+            <td><code>string</code></td>
+            <td>合併(4)+(5)</td>
+        </tr>
+        <tr>
+            <td><code>AddSignatureFromStore</code></td>
+            <td><code>AddSignatureRequestOut</code><br/>例：<code>CertThumbprint</code>, <code>StoreName</code>, <code>StoreLocation</code>, <code>SignedDataMultiSignature</code></td>
+            <td><code>SignedDataMultiSignatureDto</code></td>
+            <td>憑證庫簽章</td>
+        </tr>
+
+        <tr>
+            <td><code>SendCheck</code></td>
+            <td><code>TransData&lt;UnsignedDataPayload1_1&gt;</code> + query <code>flagType</code><br/>例：<code>userUnsignedData</code>, <code>userSignedSignature</code></td>
+            <td><code>SignedDataResponseMsg</code><br/>例：<code>txNo</code>, <code>rCode</code>, <code>rCodeDesc</code></td>
+            <td>API 1.0 主交易</td>
+        </tr>
+        <tr>
+            <td><code>SendAlter</code></td>
+            <td><code>UnsignedDataPayload3_1</code> + query <code>txType</code>/<code>flagType</code></td>
+            <td><code>SignedData3_1ResponseMsg</code></td>
+            <td>API 3.0 退回/作廢/撤銷</td>
+        </tr>
+        <tr>
+            <td><code>ConfirmAlter</code></td>
+            <td><code>SignedDataMultiSignatureDto</code></td>
+            <td><code>SignedData4_1ResponseMsg</code></td>
+            <td>API 4.0 中心通知</td>
+        </tr>
+        <tr>
+            <td><code>QueryCheck</code></td>
+            <td><code>UnsignedDataPayload6_1</code></td>
+            <td><code>SignedData6_1ResponseMsg</code><br/>例：<code>recordNum</code>, <code>checkList</code></td>
+            <td>API 6.0 外送查詢</td>
+        </tr>
+        <tr>
+            <td><code>QueryCheckLocal</code></td>
+            <td><code>CheckInfo6_1_In</code><br/>例：<code>inquBegD</code>, <code>inquEndD</code>, <code>checkNo</code>, <code>payingBkCod</code></td>
+            <td><code>List&lt;CheckInfoDB&gt;</code></td>
+            <td>API 6.0 本地查詢</td>
+        </tr>
+        <tr>
+            <td><code>SendEnquery</code></td>
+            <td><code>UnsignedDataPayload7_1</code><br/>例：<code>payeeBkCod</code>, <code>payeeAcctInfo</code>, <code>payeeNo</code>, <code>payeeIdNo</code></td>
+            <td><code>SignedDataResponseMsg7_1</code><br/>例：<code>holderName</code>, <code>rCode</code></td>
+            <td>API 7.0 戶名查詢</td>
+        </tr>
+        <tr>
+            <td><code>PaidCheck</code></td>
+            <td><code>SignedDataMultiSignatureDto</code></td>
+            <td><code>SignedData10_1ResponseMsg</code></td>
+            <td>API 10.0 提回通知</td>
+        </tr>
+        <tr>
+            <td><code>BankClose</code></td>
+            <td><code>UnsignedDataPayload11_3</code></td>
+            <td><code>SignedData11_3ResponseMsg</code></td>
+            <td>API 11.3 開關機通知</td>
+        </tr>
+        <tr>
+            <td><code>GetPccUnitInfo</code></td>
+            <td><code>UnsignedDataPayload12_1</code></td>
+            <td><code>SignedData12_1ResponseMsg</code></td>
+            <td>API 12.0 查招標機關帳號</td>
+        </tr>
+    </tbody>
+</table>
+        </div>
+
+        <footer>
+            <p><strong>📤 NIBankECheck.Controllers.OutGoingController</strong></p>
+            <p>Detailed Programming Reference Manual | .NET 10</p>
+            <p style="margin-top:8px; opacity:.85;">版本 1.1 | 更新日期 2026-03-24</p>
+        </footer>
+    </div>
+</body>
+</html>

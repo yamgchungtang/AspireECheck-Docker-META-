@@ -1,0 +1,61 @@
+﻿@page "/Template/CRUD0"
+@* CRUD0: THE BASIC CRUD SAMPLE *@
+@using Telerik.Blazor.Components
+
+@code {
+    public class User
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Email { get; set; }
+    }
+
+    private List<User> Users = new List<User>
+    {
+        new User { Id = 1, Name = "Alice", Email = "alice@example.com" },
+        new User { Id = 2, Name = "Bob", Email = "bob@example.com" }
+    };
+
+    private int nextId = 3;
+
+    private void AddUser(GridCommandEventArgs e)
+    {
+        var newUser = e.Item as User;
+        newUser.Id = nextId++;
+        Users.Add(newUser);
+    }
+
+    private void UpdateUser(GridCommandEventArgs e)
+    {
+        var updatedUser = e.Item as User;
+        var user = Users.FirstOrDefault(u => u.Id == updatedUser.Id);
+        if (user != null)
+        {
+            user.Name = updatedUser.Name;
+            user.Email = updatedUser.Email;
+        }
+    }
+
+    private void DeleteUser(GridCommandEventArgs e)
+    {
+        var userToDelete = e.Item as User;
+        Users.RemoveAll(u => u.Id == userToDelete.Id);
+    }
+}
+
+<TelerikGrid Data="@Users" Pageable="true" Height="400px" Editable="GridEditableMode.Popup"
+             OnCreate="@AddUser" OnUpdate="@UpdateUser" OnDelete="@DeleteUser" EditMode="@GridEditMode.Popup">
+    <GridToolBar>
+        <GridCommandButton Command="Add" Icon="@SvgIcon.Plus" ThemeColor="primary">新增(使用者)資料</GridCommandButton>
+    </GridToolBar>
+
+    <GridColumns>
+        <GridColumn Field="@nameof(User.Id)" Title="ID" Width="60px" Editable="false" />
+        <GridColumn Field="@nameof(User.Name)" Title="姓名" />
+        <GridColumn Field="@nameof(User.Email)" Title="Email" />
+        <GridCommandColumn>
+            <GridCommandButton Command="Edit" Icon="@SvgIcon.Pencil">Edit</GridCommandButton>
+            <GridCommandButton Command="Delete" Icon="@SvgIcon.Trash">Delete</GridCommandButton>
+        </GridCommandColumn>
+    </GridColumns>
+</TelerikGrid>

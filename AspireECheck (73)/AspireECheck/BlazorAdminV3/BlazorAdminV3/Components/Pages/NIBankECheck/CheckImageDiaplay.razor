@@ -1,0 +1,171 @@
+﻿@page "/check-form-display"
+@using NIECheckCommon.Models
+@using static BlazorAdminV3.Components.Shared.ECheck.CheckImageViewer
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<PageTitle>支票表單顯示</PageTitle>
+
+<h3>支票表單顯示</h3>
+
+<div class="row">
+    <div class="col-md-6">
+        <EditForm Model="FormData" OnValidSubmit="HandleSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label class="form-label">支票號碼</label>
+                <InputText @bind-Value="FormData.CheckFillingData.checkNo" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">發票日</label>
+                <InputText @bind-Value="FormData.CheckFillingData.checkD" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">金額</label>
+                <InputText @bind-Value="FormData.CheckFillingData.amt" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">付款行</label>
+                <InputText @bind-Value="FormData.CheckFillingData.drwrBank" class="form-control" />
+            </div>
+
+            <button type="submit" class="btn btn-primary" disabled="@IsLoading">
+                @if (IsLoading)
+                {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                }
+                產生支票圖片
+            </button>
+        </EditForm>
+    </div>
+
+    <div class="col-md-6">
+        @if (CheckImageBase64 != null)
+        {
+            <div class="card">
+                <div class="card-header">
+                    <h5>支票預覽</h5>
+                </div>
+                <div class="card-body">
+                    <img src="data:@ImageContentType;base64,@CheckImageBase64"
+                         alt="支票表單預覽"
+                         class="img-fluid border rounded shadow"
+                         style="max-width: 100%; height: auto;" />
+                </div>
+                <div class="card-footer">
+                    <button class="btn btn-success" @onclick="DownloadImage">
+                        <i class="bi bi-download"></i> 下載圖片
+                    </button>
+                    <button class="btn btn-info" @onclick="DownloadPdf">
+                        <i class="bi bi-file-pdf"></i> 下載 PDF
+                    </button>
+                </div>
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(ErrorMessage))
+        {
+            <div class="alert alert-danger">@ErrorMessage</div>
+        }
+    </div>
+</div>
+
+@code {
+    private FormFillingDTO FormData { get; set; } = new()
+    {
+        CheckFillingData = new CheckFillingDataDTO
+        {
+            checkNo = "AB1234567",
+            checkD = "20260117",
+            amt = "10000",
+            drwrBank = "台灣銀行埔里分行",
+            payeeOnly = false,
+            drwrAcctNo = "01-017-1234",
+            payeeAcctInfo = "0000001234567890",
+            amtString = "壹萬元整",
+            MICRString = "MICR123"
+        }
+    };
+
+    private string? CheckImageBase64 { get; set; }
+    private string ImageContentType { get; set; } = "image/png";
+    private bool IsLoading { get; set; }
+    private string? ErrorMessage { get; set; }
+
+    private async Task HandleSubmit()
+    {
+        IsLoading = true;
+        ErrorMessage = null;
+        CheckImageBase64 = null;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync(
+                "api/outgoing/fill-check-form-images-base64?format=png",
+                FormData);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<CheckImageResponse>();
+
+                if (result != null && result.Images.Any())
+                {
+                    CheckImageBase64 = result.Images[0]; // 顯示第一頁
+                    ImageContentType = result.ContentType;
+                }
+            }
+            else
+            {
+                ErrorMessage = $"載入失敗: {response.StatusCode}";
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"發生錯誤: {ex.Message}";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task DownloadImage()
+    {
+        if (string.IsNullOrEmpty(CheckImageBase64))
+            return;
+
+        string fileName = $"Check_{FormData.CheckFillingData?.checkNo}_{DateTime.Now:yyyyMMddHHmmss}.png";
+        await JS.InvokeVoidAsync("downloadFile", fileName, CheckImageBase64, "image/png");
+    }
+
+    private async Task DownloadPdf()
+    {
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/outgoing/FillCheckFormAsPdf?download=true", FormData);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var pdfBytes = await response.Content.ReadAsByteArrayAsync();
+                string fileName = $"Check_{FormData.CheckFillingData?.checkNo}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+                await JS.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(pdfBytes), "application/pdf");
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"下載 PDF 失敗: {ex.Message}";
+        }
+    }
+
+    private class CheckImageResponse
+    {
+        public int TotalPages { get; set; }
+        public string Format { get; set; } = string.Empty;
+        public string ContentType { get; set; } = string.Empty;
+        public List<string> Images { get; set; } = new();
+    }
+}

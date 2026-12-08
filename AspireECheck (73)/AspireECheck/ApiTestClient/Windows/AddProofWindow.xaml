@@ -1,0 +1,46 @@
+<Window x:Class="ApiTestClient.Windows.AddProofWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="新增單據（Proof）" Height="330" Width="520"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="單據序號（proofNumber）：" FontWeight="Bold" Margin="0,0,0,6"/>
+            <TextBlock x:Name="ProofNumberText" Margin="0,0,0,12" Foreground="Gray"/>
+
+            <TextBlock Text="單據附件檔案（attachFile）：" FontWeight="Bold" Margin="0,0,0,6"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <Button x:Name="BrowseFileButton" Content="選擇檔案..." Width="110" Click="BrowseFileButton_Click"/>
+                <TextBlock x:Name="SelectedFileText" Text="尚未選擇檔案。" Margin="8,0,0,0" VerticalAlignment="Center"
+                           TextWrapping="Wrap"/>
+            </StackPanel>
+            <TextBlock Text="（讀取後轉為 data URL 字串，例如 data:application/pdf;base64,...）"
+                       Foreground="Gray" Margin="0,0,0,12" TextWrapping="Wrap"/>
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <TextBlock Text="單據名稱（proofName）：" Width="150" VerticalAlignment="Center"/>
+                <TextBox x:Name="ProofNameBox" Width="280" MaxLength="80"/>
+            </StackPanel>
+            <TextBlock Text="（預設為所選檔案名稱，亦可自行修改）" Foreground="Gray" Margin="0,0,0,12"/>
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <TextBlock Text="單據日期（proofDate）：" Width="150" VerticalAlignment="Center"/>
+                <DatePicker x:Name="ProofDatePicker" Width="150"/>
+                <TextBlock Text="（預設為今天，送出時自動轉換為 yyyyMMdd）" Margin="8,0,0,0" Foreground="Gray"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <TextBlock x:Name="ValidationText" Margin="0,8,0,0" Foreground="#B00020" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="取消" Width="90" Click="CancelButton_Click"/>
+            <Button Content="新增" Width="90" Margin="8,0,0,0" Click="OkButton_Click" IsDefault="True"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,246 @@
+@page "/org-admin"
+
+@using ApiTestClientBlazor.Services
+@inject SequentialSigningClient Signing
+
+@* 組織管理：建立組織（需平台管理角色）、並以組織管理帳號（Organizations.OrgUserId）身分管理自己名下的
+   組織 - 新增付款帳戶、新增／更新簽署人名冊（角色、簽署額度、是否可發起、預設簽署順序）。對應 NIAdminV1
+   的 OrganizationController：Create／AddAccount／UpsertSigner／MyAdminOrganizations。這裡不處理簽署
+   本身，發起與簽署在「組織多人簽署」選單下的「待我簽署」／「發起多人簽署」頁面。 *@
+
+<h2>組織管理</h2>
+
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div style="padding:8px 12px;margin-bottom:8px;border-radius:4px;color:@(IsError ? "#842029" : "#0f5132");background:@(IsError ? "#f8d7da" : "#d1e7dd");">@Message</div>
+}
+
+<h4>建立組織</h4>
+<p style="color:#666;font-size:12px;">
+    需要目前登入帳號具備平台管理角色（預設為 Admin，可於 appsettings.json 的
+    SequentialSigning:PlatformAdminRole 設定）；組織管理帳號（下方「組織管理帳號」欄位）須已用一般新增
+    使用者流程建立，且不須是任何組織的簽署人。
+</p>
+<table style="border-spacing:6px;">
+    <tr><td>組織代碼</td><td><input @bind="NewOrgCode" maxlength="20" /></td></tr>
+    <tr><td>組織名稱</td><td><input @bind="NewOrgName" maxlength="100" /></td></tr>
+    <tr><td>組織管理帳號</td><td><input @bind="NewOrgUserName" placeholder="例如 OrgAdmin001" /></td></tr>
+</table>
+<button @onclick="CreateOrganizationAsync" disabled="@IsBusy">建立組織</button>
+
+<hr />
+
+<h4>我管理的組織</h4>
+<button @onclick="ReloadAsync" disabled="@IsBusy">重新整理</button>
+
+@if (Orgs == null)
+{
+    <p>載入中…</p>
+}
+else if (Orgs.Count == 0)
+{
+    <p style="color:#666;">目前登入帳號不是任何組織的管理帳號（Organizations.OrgUserId）。</p>
+}
+else
+{
+    <div style="display:flex;gap:16px;align-items:flex-start;margin-top:8px;">
+        <div style="flex:0 0 220px;">
+            @foreach (var o in Orgs)
+            {
+                <div @onclick="() => Select(o)"
+                     style="cursor:pointer;padding:6px 10px;margin-bottom:4px;border:1px solid #ccc;border-radius:4px;background:@(Selected?.Id == o.Id ? "#e7f1ff" : "white");">
+                    @o.Name<br /><small style="color:#666;">@o.OrgCode</small>
+                </div>
+            }
+        </div>
+
+        @if (Selected != null)
+        {
+            <div style="flex:1;">
+                <h5>@Selected.Name（@Selected.OrgCode）- 付款帳戶</h5>
+                @if (Selected.Accounts.Count == 0)
+                {
+                    <p style="color:#666;">尚無付款帳戶。</p>
+                }
+                else
+                {
+                    <table style="border-collapse:collapse;margin-bottom:8px;">
+                        <thead><tr style="background:#f1f1f1;"><th style="text-align:left;padding:4px;">付款行代號</th><th style="text-align:left;padding:4px;">帳號</th><th style="padding:4px;"></th></tr></thead>
+                        <tbody>
+                        @foreach (var a in Selected.Accounts)
+                        {
+                            <tr><td style="padding:4px;">@a.PayingBkCod</td><td style="padding:4px;">@a.DrwrAcctNo</td><td style="padding:4px;"><button @onclick="() => RemoveAccountAsync(a.Id)" disabled="@IsBusy">移除</button></td></tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+                <table style="border-spacing:6px;">
+                    <tr><td>付款行代號 (9碼)</td><td><input @bind="NewPayingBkCod" maxlength="9" /></td></tr>
+                    <tr><td>帳號</td><td><input @bind="NewDrwrAcctNo" maxlength="16" /></td></tr>
+                </table>
+                <button @onclick="AddAccountAsync" disabled="@IsBusy">新增付款帳戶</button>
+
+                <h5 style="margin-top:16px;">簽署人名冊</h5>
+                @if (Selected.Signers.Count == 0)
+                {
+                    <p style="color:#666;">尚無簽署人。</p>
+                }
+                else
+                {
+                    <table style="border-collapse:collapse;margin-bottom:8px;width:100%;">
+                        <thead>
+                            <tr style="background:#f1f1f1;">
+                                <th style="text-align:left;padding:4px;">順序</th>
+                                <th style="text-align:left;">帳號</th>
+                                <th style="text-align:left;">角色</th>
+                                <th style="text-align:left;">額度</th>
+                                <th style="text-align:left;">可發起</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var s in Selected.Signers)
+                        {
+                            <tr>
+                                <td style="padding:4px;">@(s.DefaultOrder?.ToString() ?? "-")</td>
+                                <td>@s.UserName</td>
+                                <td>@s.RoleLabel</td>
+                                <td>@(s.AmountLimit?.ToString("N0") ?? "不限")</td>
+                                <td>@(s.CanInitiate ? "是" : "否")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+                <table style="border-spacing:6px;">
+                    <tr><td>簽署人帳號</td><td><input @bind="SignerUserName" /></td></tr>
+                    <tr><td>角色名稱</td><td><input @bind="SignerRoleLabel" placeholder="例如 經辦/主管/總經理" /></td></tr>
+                    <tr><td>簽署額度</td><td><input type="number" @bind="SignerAmountLimit" placeholder="留空＝不限" /></td></tr>
+                    <tr><td>預設順序</td><td><input type="number" @bind="SignerDefaultOrder" placeholder="留空＝不列入預設簽署鏈" /></td></tr>
+                    <tr><td>可發起簽署</td><td><input type="checkbox" @bind="SignerCanInitiate" /></td></tr>
+                    <tr><td>啟用</td><td><input type="checkbox" @bind="SignerIsActive" /> （取消勾選並送出＝停用此成員，不會從名冊刪除）</td></tr>
+                </table>
+                <button @onclick="UpsertSignerAsync" disabled="@IsBusy">新增／更新簽署人</button>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<AdminOrganizationInfo>? Orgs;
+    private AdminOrganizationInfo? Selected;
+    private bool IsBusy, IsError;
+    private string? Message;
+
+    private string? NewOrgCode, NewOrgName, NewOrgUserName;
+    private string? NewPayingBkCod, NewDrwrAcctNo;
+    private string? SignerUserName, SignerRoleLabel;
+    private decimal? SignerAmountLimit;
+    private int? SignerDefaultOrder;
+    private bool SignerCanInitiate = true, SignerIsActive = true;
+
+    private bool _initialLoadDone;
+
+    // Moved from OnInitializedAsync: ProtectedSessionStorage's JS interop (used by Signing.* calls to
+    // attach the auth token) can race the circuit's own readiness when called from OnInitializedAsync,
+    // throwing a TaskCanceledException that leaves the auth header unset and surfaces as a spurious 401
+    // TOKEN_INVALID. OnAfterRenderAsync(firstRender) only runs after the first render over an established
+    // circuit, so JS interop is safe there.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _initialLoadDone) return;
+        _initialLoadDone = true;
+        await ReloadAsync();
+    }
+
+    private void Say(string m, bool e) { Message = m; IsError = e; StateHasChanged(); }
+
+    private async Task ReloadAsync()
+    {
+        IsBusy = true; StateHasChanged();
+        try
+        {
+            var (list, err) = await Signing.MyAdminOrganizationsAsync();
+            if (err != null) { Say(err, true); return; }
+            Orgs = list ?? new();
+            // Keep the current selection pointed at the freshly-reloaded copy (not the stale one) so
+            // the accounts/signers tables below reflect what was just added/updated.
+            if (Selected != null) Selected = Orgs.FirstOrDefault(o => o.Id == Selected.Id);
+        }
+        finally { IsBusy = false; StateHasChanged(); }
+    }
+
+    private void Select(AdminOrganizationInfo o) => Selected = o;
+
+    private async Task CreateOrganizationAsync()
+    {
+        Message = null;
+        if (string.IsNullOrWhiteSpace(NewOrgCode) || string.IsNullOrWhiteSpace(NewOrgName) || string.IsNullOrWhiteSpace(NewOrgUserName))
+        { Say("請填寫組織代碼、名稱與組織管理帳號。", true); return; }
+
+        IsBusy = true; StateHasChanged();
+        try
+        {
+            var (res, err) = await Signing.CreateOrganizationAsync(NewOrgCode.Trim(), NewOrgName.Trim(), NewOrgUserName.Trim());
+            if (err != null) { Say(err, true); return; }
+            Say($"已建立組織：{res!.Name}（{res.OrgCode}）。", false);
+            NewOrgCode = NewOrgName = NewOrgUserName = null;
+            await ReloadAsync();
+        }
+        finally { IsBusy = false; StateHasChanged(); }
+    }
+
+    private async Task AddAccountAsync()
+    {
+        Message = null;
+        if (Selected == null) return;
+        if (string.IsNullOrWhiteSpace(NewPayingBkCod) || NewPayingBkCod.Trim().Length != 9 || string.IsNullOrWhiteSpace(NewDrwrAcctNo))
+        { Say("請填寫 9 碼付款行代號與帳號。", true); return; }
+
+        IsBusy = true; StateHasChanged();
+        try
+        {
+            var (_, err) = await Signing.AddOrgAccountAsync(Selected.Id, NewPayingBkCod.Trim(), NewDrwrAcctNo.Trim());
+            if (err != null) { Say(err, true); return; }
+            Say("已新增付款帳戶。", false);
+            NewPayingBkCod = NewDrwrAcctNo = null;
+            await ReloadAsync();
+        }
+        finally { IsBusy = false; StateHasChanged(); }
+    }
+
+    private async Task RemoveAccountAsync(long accountId)
+    {
+        Message = null;
+        if (Selected == null) return;
+
+        IsBusy = true; StateHasChanged();
+        try
+        {
+            var (_, err) = await Signing.RemoveOrgAccountAsync(Selected.Id, accountId);
+            if (err != null) { Say(err, true); return; }
+            Say("已移除付款帳戶。", false);
+            await ReloadAsync();
+        }
+        finally { IsBusy = false; StateHasChanged(); }
+    }
+
+    private async Task UpsertSignerAsync()
+    {
+        Message = null;
+        if (Selected == null) return;
+        if (string.IsNullOrWhiteSpace(SignerUserName)) { Say("請填寫簽署人帳號。", true); return; }
+
+        IsBusy = true; StateHasChanged();
+        try
+        {
+            var (_, err) = await Signing.UpsertSignerAsync(Selected.Id, SignerUserName.Trim(), SignerRoleLabel,
+                SignerAmountLimit, SignerCanInitiate, SignerDefaultOrder, SignerIsActive);
+            if (err != null) { Say(err, true); return; }
+            Say("已新增／更新簽署人。", false);
+            SignerUserName = SignerRoleLabel = null; SignerAmountLimit = null; SignerDefaultOrder = null;
+            SignerCanInitiate = true; SignerIsActive = true;
+            await ReloadAsync();
+        }
+        finally { IsBusy = false; StateHasChanged(); }
+    }
+}

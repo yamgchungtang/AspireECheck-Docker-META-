@@ -1,0 +1,85 @@
+<Window x:Class="NIAdminV1Client.Windows.IssueCheckWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="簽發支票（SendCheck）- UserUnsignedData" Height="680" Width="640"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Only the SCALAR fields of ECheck.Models.API01.UserUnsignedData (+ its required checkInfo's
+             scalar fields) are collected here - bonds/bankCheck are non-scalar, optional sub-objects
+             (押標金/本行支票跨機構資訊) left null/empty, per what was asked for. proofs (銷帳單據) IS collected,
+             via the "新增單據（Add Proof）" button below. -->
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="checkInfo（支票明細資訊）" FontWeight="Bold" Margin="0,0,0,6"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <CheckBox x:Name="PayeeOnlyCheckBox" Content="禁止背書轉讓（payeeOnly）" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="付款地：" Width="120" VerticalAlignment="Center"/>
+                    <TextBox x:Name="PayingPlaceBox" Width="140" MaxLength="5"/>
+                    <TextBlock Text="（5 碼戶役政地區代碼）" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="付款行名稱：" Width="120" VerticalAlignment="Center"/>
+                    <TextBox x:Name="PayingBkNameBox" Width="300" MaxLength="80"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="付款行電話：" Width="120" VerticalAlignment="Center"/>
+                    <TextBox x:Name="PayingBkTelBox" Width="160" MaxLength="20"/>
+                    <TextBlock Text="（格式如 02-12345678）" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="發票人戶名：" Width="120" VerticalAlignment="Top"/>
+                    <TextBox x:Name="DrwrBox" Width="360" Height="50" TextWrapping="Wrap" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto" MaxLength="1068"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="發票地：" Width="120" VerticalAlignment="Center"/>
+                    <TextBox x:Name="DrwrPlaceBox" Width="140" MaxLength="5"/>
+                    <TextBlock Text="（5 碼戶役政地區代碼）" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="執票人遮罩戶名：" Width="120" VerticalAlignment="Top"/>
+                    <TextBox x:Name="MaskNameBox" Width="360" Height="50" TextWrapping="Wrap" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto" MaxLength="1068"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <TextBlock Text="checkInfo 操作者 IP：" Width="120" VerticalAlignment="Center"/>
+                    <TextBox x:Name="CheckInfoClientIpBox" Width="160" MaxLength="15" Text="127.0.0.1"/>
+                    <TextBlock Text="（IPv4）" Margin="8,0,0,0" Foreground="Gray" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <TextBlock Text="UserUnsignedData（其餘常規欄位）" FontWeight="Bold" Margin="0,0,0,6"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="附言欄：" Width="120" VerticalAlignment="Center"/>
+                    <TextBox x:Name="CommentBox" Width="360" MaxLength="80" Text="n/a"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <TextBlock Text="操作者 IP：" Width="120" VerticalAlignment="Center"/>
+                    <TextBox x:Name="ClientIpBox" Width="160" MaxLength="15" Text="127.0.0.1"/>
+                </StackPanel>
+
+                <TextBlock Text="proofs（執票人銷帳/對帳單據，選填）" FontWeight="Bold" Margin="0,0,0,6"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <Button x:Name="AddProofButton" Content="新增單據（Add Proof）" Width="160"
+                            Click="AddProofButton_Click"/>
+                    <Button x:Name="RemoveProofButton" Content="移除選取單據" Width="110" Margin="8,0,0,0"
+                            Click="RemoveProofButton_Click"/>
+                </StackPanel>
+                <ListBox x:Name="ProofsListBox" Height="100" Margin="0,0,0,10"/>
+
+                <TextBlock x:Name="ValidationText" Margin="0,8,0,0" Foreground="#B00020" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="取消" Width="90" Click="CancelButton_Click"/>
+            <Button Content="確定並簽發" Width="110" Margin="8,0,0,0" Click="OkButton_Click" IsDefault="True"/>
+        </StackPanel>
+    </Grid>
+</Window>

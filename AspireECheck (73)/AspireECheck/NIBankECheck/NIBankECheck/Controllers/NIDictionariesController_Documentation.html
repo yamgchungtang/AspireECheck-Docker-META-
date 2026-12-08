@@ -1,0 +1,468 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIDictionariesController - 字典與 Redis 管理 API</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; 
+            line-height: 1.5; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 10px;
+            font-size: 14px;
+        }
+        .container { 
+            max-width: 1400px; 
+            margin: 0 auto; 
+            background: white; 
+            border-radius: 8px; 
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        header { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            padding: 25px; 
+            text-align: center; 
+        }
+        header h1 { font-size: 1.8em; margin-bottom: 5px; }
+        .subtitle { opacity: 0.9; font-size: 1em; }
+        .meta { 
+            background: #f8f9fa; 
+            padding: 12px 25px; 
+            border-bottom: 3px solid #667eea;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            font-size: 0.85em;
+        }
+        .meta-item { display: flex; gap: 6px; }
+        .meta-label { font-weight: bold; color: #5a67d8; }
+        .content { padding: 25px; }
+        h2 { 
+            color: #5a67d8; 
+            border-bottom: 2px solid #667eea; 
+            padding-bottom: 6px; 
+            margin: 25px 0 12px 0; 
+            font-size: 1.3em;
+        }
+        h3 { color: #764ba2; margin: 15px 0 8px 0; font-size: 1.1em; }
+        .method { 
+            background: #f7fafc; 
+            border-left: 4px solid #5a67d8; 
+            padding: 12px; 
+            margin: 12px 0; 
+            border-radius: 4px; 
+        }
+        .method:hover { box-shadow: 0 2px 6px rgba(90,103,216,0.15); }
+        .badge { 
+            display: inline-block; 
+            padding: 2px 6px; 
+            border-radius: 3px; 
+            font-size: 0.75em; 
+            margin-right: 4px; 
+            font-weight: 600;
+        }
+        .badge-get { background: #c6f6d5; color: #22543d; }
+        .badge-hash { background: #feebc8; color: #7c2d12; }
+        .badge-set { background: #bee3f8; color: #2c5282; }
+        .badge-config { background: #fed7d7; color: #742a2a; }
+        .badge-trace { background: #e9d8fd; color: #44337a; }
+        code { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 2px 5px; 
+            border-radius: 3px; 
+            font-family: 'Consolas', monospace; 
+            font-size: 0.85em;
+        }
+        pre { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 10px; 
+            border-radius: 4px; 
+            overflow-x: auto; 
+            margin: 8px 0; 
+            font-size: 0.8em;
+            line-height: 1.4;
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin: 12px 0; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            font-size: 0.85em;
+        }
+        thead { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        th, td { padding: 8px; text-align: left; }
+        td { border-bottom: 1px solid #e0e0e0; }
+        tbody tr:hover { background: #f7fafc; }
+        .alert { 
+            padding: 10px 12px; 
+            border-radius: 4px; 
+            margin: 12px 0; 
+            border-left: 3px solid;
+            font-size: 0.9em;
+        }
+        .alert-info { background: #d1ecf1; border-color: #17a2b8; color: #0c5460; }
+        .alert-success { background: #d4edda; border-color: #28a745; color: #155724; }
+        .alert-warning { background: #fff3cd; border-color: #ffc107; color: #856404; }
+        footer { 
+            background: #2d2d2d; 
+            color: white; 
+            text-align: center; 
+            padding: 15px; 
+            margin-top: 25px; 
+            font-size: 0.85em;
+        }
+        .toc { 
+            background: #f7fafc; 
+            border-radius: 5px; 
+            padding: 12px; 
+            margin-bottom: 18px; 
+            border: 2px solid #667eea;
+        }
+        .toc ul { list-style: none; }
+        .toc li { padding: 4px 0; font-size: 0.9em; }
+        .toc a { color: #5a67d8; text-decoration: none; }
+        .toc a:hover { color: #764ba2; text-decoration: underline; }
+        .category { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            padding: 12px; 
+            border-radius: 6px; 
+            margin: 15px 0; 
+        }
+        .category h3 { color: white; margin-top: 0; font-size: 1.1em; }
+        .method h3 { font-size: 1em; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 NIDictionariesController</h1>
+            <p class="subtitle">字典管理與 Redis 快取 API（雙層儲存架構）</p>
+            <p style="margin-top: 6px; font-size: 0.85em;">NIGateV3.1 | .NET 9.0</p>
+        </header>
+
+        <div class="meta">
+            <div class="meta-item">
+                <span class="meta-label">命名空間:</span>
+                <code>NIGateV3._1.Controllers</code>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">基底路由:</span>
+                <code>/api/NIDictionaries/[action]</code>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">公開端點:</span>
+                <span>21 個 API 方法</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">依賴:</span>
+                <code>EF Core, Redis, INIDictionaryService, IRedisHelper</code>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- TOC -->
+            <div class="toc">
+                <h3 style="color: #5a67d8; margin-top: 0; font-size: 1em;">📑 快速導航</h3>
+                <ul>
+                    <li><a href="#overview">📋 架構概述</a></li>
+                    <li><a href="#hash">🔷 Hash 操作（10個）</a></li>
+                    <li><a href="#set">🔶 Set 操作（7個）</a></li>
+                    <li><a href="#config">⚙️ Configuration（4個）</a></li>
+                    <li><a href="#quick-ref">📚 快速參考</a></li>
+                </ul>
+            </div>
+
+            <!-- Overview -->
+            <h2 id="overview">📋 架構概述</h2>
+            <div class="alert alert-success">
+                <strong>✅ 核心特點：</strong>
+                <ul style="margin: 6px 0 0 18px;">
+                    <li>✅ 雙層儲存：<strong>DB (NIDictionary) + Redis 快取</strong></li>
+                    <li>✅ 模型對應：<code>Volumn/Key/Value</code> ↔ <code>Redis Hash/Set</code></li>
+                    <li>✅ 服務封裝：<code>INIDictionaryService + IRedisHelper</code></li>
+                    <li>✅ 審計追蹤：大部分方法包含 <code>[Trace]</code></li>
+                </ul>
+            </div>
+
+            <h3>資料模型對應</h3>
+            <table>
+                <thead><tr><th>Redis 類型</th><th>Redis 結構</th><th>NIDictionary 對應</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Hash</strong></td><td><code>HSET key field value</code></td><td><code>Volumn=key, Key=field, Value=value</code></td></tr>
+                    <tr><td><strong>Set</strong></td><td><code>SADD key member</code></td><td><code>Volumn="NISet", Key=key, Value=member</code></td></tr>
+                    <tr><td><strong>Config</strong></td><td><code>$root$/$section$</code></td><td><code>Volumn=$root$, Key=setting</code></td></tr>
+                </tbody>
+            </table>
+
+            <!-- Hash Operations -->
+            <h2 id="hash">🔷 Hash 操作（10個方法）</h2>
+            
+            <div class="category">
+                <h3>📖 Hash 操作清單</h3>
+                <p style="font-size: 0.9em; margin: 5px 0 0 0;">HSET, HSETNX, HGET, HDEL, HDELKey, HDELKeyStartWith, HGETKeys, HGETAllVolumns, HLoad</p>
+            </div>
+
+            <div class="grid">
+                <div class="method">
+                    <h3>HSET</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-hash">Hash</span> <span class="badge badge-trace">Trace</span></p>
+                    <pre>GET /api/NIDictionaries/HSET?key=MyHash&field=MyField&value=MyValue</pre>
+                    <p><strong>用途:</strong> 設定欄位值（新增/更新）</p>
+                </div>
+
+                <div class="method">
+                    <h3>HSETNX</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-hash">Hash</span> <span class="badge badge-trace">Trace</span></p>
+                    <pre>GET /api/NIDictionaries/HSETNX?key=MyHash&field=MyField&value=MyValue</pre>
+                    <p><strong>用途:</strong> 僅新增（不更新）</p>
+                </div>
+
+                <div class="method">
+                    <h3>HGET</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-hash">Hash</span></p>
+                    <pre>GET /api/NIDictionaries/HGET?key=MyHash&field=MyField</pre>
+                    <p><strong>用途:</strong> 取得欄位值</p>
+                    <p><strong>回傳:</strong> <code>string?</code></p>
+                </div>
+
+                <div class="method">
+                    <h3>HGETKeys</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-hash">Hash</span></p>
+                    <pre>GET /api/NIDictionaries/HGETKeys?key=MyHash</pre>
+                    <p><strong>用途:</strong> 取得所有欄位名稱</p>
+                    <p><strong>回傳:</strong> <code>List&lt;string&gt;</code></p>
+                </div>
+
+                <div class="method">
+                    <h3>HDEL</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-hash">Hash</span> <span class="badge badge-trace">Trace</span></p>
+                    <pre>GET /api/NIDictionaries/HDEL?key=MyHash&field=MyField</pre>
+                    <p><strong>用途:</strong> 刪除指定欄位</p>
+                    <p><strong>錯誤碼:</strong> 0=成功, 1=不存在, 2=鎖定失敗, 9=錯誤</p>
+                </div>
+
+                <div class="method">
+                    <h3>HDELKey</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-hash">Hash</span> <span class="badge badge-trace">Trace</span></p>
+                    <pre>GET /api/NIDictionaries/HDELKey?vol=MyVolumn</pre>
+                    <p><strong>用途:</strong> 刪除整個 Volumn</p>
+                </div>
+
+                <div class="method">
+                    <h3>HDELKeyStartWith</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-hash">Hash</span> <span class="badge badge-trace">Trace</span></p>
+                    <pre>GET /api/NIDictionaries/HDELKeyStartWith?vol=Prefix</pre>
+                    <p><strong>用途:</strong> 刪除前綴匹配的 Volumn</p>
+                </div>
+
+                <div class="method">
+                    <h3>HGETAllVolumns</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-hash">Hash</span></p>
+                    <pre>GET /api/NIDictionaries/HGETAllVolumns</pre>
+                    <p><strong>用途:</strong> 列出所有 Volumn 名稱</p>
+                </div>
+
+                <div class="method">
+                    <h3>HLoad</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-hash">Hash</span> <span class="badge badge-trace">Trace</span></p>
+                    <pre>GET /api/NIDictionaries/HLoad</pre>
+                    <p><strong>用途:</strong> 從 DB 全部載入到 Redis</p>
+                    <div class="alert alert-warning" style="margin-top: 8px; padding: 6px 8px;">
+                        <strong>⚠️</strong> 會覆蓋現有 Redis 資料
+                    </div>
+                </div>
+            </div>
+
+            <!-- Set Operations -->
+            <h2 id="set">🔶 Set 操作（7個方法）</h2>
+
+            <div class="category">
+                <h3>🎲 Set 操作清單</h3>
+                <p style="font-size: 0.9em; margin: 5px 0 0 0;">SADD, SMEMBERS, SCARD, SISMEMBER, SREM, SPOP, SCombine, SetMove</p>
+            </div>
+
+            <div class="grid">
+                <div class="method">
+                    <h3>SADD</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-set">Set</span></p>
+                    <pre>GET /api/NIDictionaries/SADD?key=MySet&values=m1&values=m2</pre>
+                    <p><strong>用途:</strong> 向集合添加成員</p>
+                    <p><strong>回傳:</strong> 成功添加數量</p>
+                </div>
+
+                <div class="method">
+                    <h3>SMEMBERS</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-set">Set</span></p>
+                    <pre>GET /api/NIDictionaries/SMEMBERS?key=MySet</pre>
+                    <p><strong>用途:</strong> 取得所有成員</p>
+                    <p><strong>回傳:</strong> <code>List&lt;string&gt;</code></p>
+                </div>
+
+                <div class="method">
+                    <h3>SCARD</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-set">Set</span></p>
+                    <pre>GET /api/NIDictionaries/SCARD?key=MySet</pre>
+                    <p><strong>用途:</strong> 取得成員數量</p>
+                    <p><strong>回傳:</strong> <code>long</code></p>
+                </div>
+
+                <div class="method">
+                    <h3>SISMEMBER</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-set">Set</span></p>
+                    <pre>GET /api/NIDictionaries/SISMEMBER?key=MySet&value=m1</pre>
+                    <p><strong>用途:</strong> 判斷成員是否存在</p>
+                    <p><strong>回傳:</strong> <code>bool</code></p>
+                </div>
+
+                <div class="method">
+                    <h3>SREM</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-set">Set</span></p>
+                    <pre>GET /api/NIDictionaries/SREM?key=MySet&value=m1</pre>
+                    <p><strong>用途:</strong> 移除指定成員</p>
+                </div>
+
+                <div class="method">
+                    <h3>SPOP</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-set">Set</span></p>
+                    <pre>GET /api/NIDictionaries/SPOP?key=MySet&nCount=3</pre>
+                    <p><strong>用途:</strong> 隨機移除並回傳</p>
+                    <p><strong>回傳:</strong> <code>StringList_Result_Model</code></p>
+                </div>
+
+                <div class="method">
+                    <h3>SCombine</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-set">Set</span></p>
+                    <pre>GET /api/NIDictionaries/SCombine?nMode=0&key1=S1&key2=S2</pre>
+                    <p><strong>模式:</strong> 0=聯集, 1=交集, 2=差集</p>
+                </div>
+
+                <div class="method">
+                    <h3>SetMove</h3>
+                    <p><span class="badge badge-get">GET</span> <span class="badge badge-set">Set</span></p>
+                    <pre>GET /api/NIDictionaries/SetMove?key1=S1&key2=S2&value=m1</pre>
+                    <p><strong>用途:</strong> 移動成員到另一集合</p>
+                </div>
+            </div>
+
+            <!-- Config Operations -->
+            <h2 id="config">⚙️ Configuration 管理（4個方法）</h2>
+
+            <div class="category">
+                <h3>📝 Configuration 操作</h3>
+                <p style="font-size: 0.9em; margin: 5px 0 0 0;">LoadAppSettings, GetAppSettings, GetAppSettingsDif, WriteAppSettings</p>
+            </div>
+
+            <div class="method">
+                <h3>LoadAppSettings()</h3>
+                <p><span class="badge badge-get">GET</span> <span class="badge badge-config">Config</span> <span class="badge badge-trace">Trace</span></p>
+                <pre>GET /api/NIDictionaries/LoadAppSettings</pre>
+                <p><strong>用途:</strong> 將 appsettings.json 載入到 Redis</p>
+                <p><strong>邏輯:</strong></p>
+                <ul style="margin: 6px 0 0 18px; font-size: 0.9em;">
+                    <li>根節點 → <code>Volumn="$root$"</code></li>
+                    <li>區段 → <code>Volumn="$section$"+名稱</code></li>
+                </ul>
+            </div>
+
+            <div class="method">
+                <h3>GetAppSettings()</h3>
+                <p><span class="badge badge-get">GET</span> <span class="badge badge-config">Config</span> <span class="badge badge-trace">Trace</span></p>
+                <pre>GET /api/NIDictionaries/GetAppSettings</pre>
+                <p><strong>用途:</strong> 取得 DB 中的設定（JSON 格式）</p>
+                <p><strong>回傳:</strong> <code>string</code> (JSON)</p>
+            </div>
+
+            <div class="method">
+                <h3>GetAppSettingsDif()</h3>
+                <p><span class="badge badge-get">GET</span> <span class="badge badge-config">Config</span> <span class="badge badge-trace">Trace</span></p>
+                <pre>GET /api/NIDictionaries/GetAppSettingsDif</pre>
+                <p><strong>用途:</strong> 取得 DB 與 appsettings.json 的差異</p>
+            </div>
+
+            <div class="method">
+                <h3>WriteAppSettings()</h3>
+                <p><span class="badge badge-get">GET</span> <span class="badge badge-config">Config</span> <span class="badge badge-trace">Trace</span></p>
+                <pre>GET /api/NIDictionaries/WriteAppSettings</pre>
+                <p><strong>用途:</strong> 將 DB 設定寫入 appsettings.json</p>
+                <div class="alert alert-warning" style="margin-top: 8px; padding: 6px 8px;">
+                    <strong>⚠️</strong> 會備份舊檔並覆蓋
+                </div>
+            </div>
+
+            <!-- Quick Reference -->
+            <h2 id="quick-ref">📚 快速參考表</h2>
+            <table>
+                <thead>
+                    <tr><th>方法</th><th>類型</th><th>路由</th><th>用途</th><th>Trace</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>HSET</td><td>Hash</td><td>/HSET?key=&field=&value=</td><td>設定（新增/更新）</td><td>✅</td></tr>
+                    <tr><td>HSETNX</td><td>Hash</td><td>/HSETNX?key=&field=&value=</td><td>僅新增</td><td>✅</td></tr>
+                    <tr><td>HGET</td><td>Hash</td><td>/HGET?key=&field=</td><td>取得值</td><td>❌</td></tr>
+                    <tr><td>HGETKeys</td><td>Hash</td><td>/HGETKeys?key=</td><td>取得所有欄位</td><td>❌</td></tr>
+                    <tr><td>HDEL</td><td>Hash</td><td>/HDEL?key=&field=</td><td>刪除欄位</td><td>✅</td></tr>
+                    <tr><td>HDELKey</td><td>Hash</td><td>/HDELKey?vol=</td><td>刪除 Volumn</td><td>✅</td></tr>
+                    <tr><td>HDELKeyStartWith</td><td>Hash</td><td>/HDELKeyStartWith?vol=</td><td>刪除前綴</td><td>✅</td></tr>
+                    <tr><td>HGETAllVolumns</td><td>Hash</td><td>/HGETAllVolumns</td><td>列出 Volumn</td><td>❌</td></tr>
+                    <tr><td>HLoad</td><td>Hash</td><td>/HLoad</td><td>全部載入</td><td>✅</td></tr>
+                    <tr><td>SADD</td><td>Set</td><td>/SADD?key=&values=</td><td>添加成員</td><td>❌</td></tr>
+                    <tr><td>SMEMBERS</td><td>Set</td><td>/SMEMBERS?key=</td><td>取得成員</td><td>❌</td></tr>
+                    <tr><td>SCARD</td><td>Set</td><td>/SCARD?key=</td><td>成員數量</td><td>❌</td></tr>
+                    <tr><td>SISMEMBER</td><td>Set</td><td>/SISMEMBER?key=&value=</td><td>判斷存在</td><td>❌</td></tr>
+                    <tr><td>SREM</td><td>Set</td><td>/SREM?key=&value=</td><td>移除成員</td><td>❌</td></tr>
+                    <tr><td>SPOP</td><td>Set</td><td>/SPOP?key=&nCount=</td><td>隨機移除</td><td>❌</td></tr>
+                    <tr><td>SCombine</td><td>Set</td><td>/SCombine?nMode=&key1=&key2=</td><td>集合運算</td><td>❌</td></tr>
+                    <tr><td>SetMove</td><td>Set</td><td>/SetMove?key1=&key2=&value=</td><td>移動成員</td><td>❌</td></tr>
+                    <tr><td>LoadAppSettings</td><td>Config</td><td>/LoadAppSettings</td><td>載入設定</td><td>✅</td></tr>
+                    <tr><td>GetAppSettings</td><td>Config</td><td>/GetAppSettings</td><td>取得設定</td><td>✅</td></tr>
+                    <tr><td>GetAppSettingsDif</td><td>Config</td><td>/GetAppSettingsDif</td><td>設定差異</td><td>✅</td></tr>
+                    <tr><td>WriteAppSettings</td><td>Config</td><td>/WriteAppSettings</td><td>寫入設定</td><td>✅</td></tr>
+                </tbody>
+            </table>
+
+            <h3>完整使用範例</h3>
+            <div class="method">
+                <pre>// Hash 操作流程
+GET /api/NIDictionaries/HSET?key=UserConfig&field=Theme&value=Dark
+GET /api/NIDictionaries/HGET?key=UserConfig&field=Theme
+→ "Dark"
+GET /api/NIDictionaries/HGETKeys?key=UserConfig
+→ ["Theme", "Language", "FontSize"]
+GET /api/NIDictionaries/HDEL?key=UserConfig&field=Theme
+
+// Set 操作流程
+GET /api/NIDictionaries/SADD?key=Roles&values=Admin&values=User
+GET /api/NIDictionaries/SMEMBERS?key=Roles
+→ ["Admin", "User"]
+GET /api/NIDictionaries/SCARD?key=Roles
+→ 2
+GET /api/NIDictionaries/SISMEMBER?key=Roles&value=Admin
+→ true
+
+// Configuration 流程
+GET /api/NIDictionaries/LoadAppSettings
+GET /api/NIDictionaries/GetAppSettings
+→ { JSON 格式設定 }
+GET /api/NIDictionaries/GetAppSettingsDif
+→ { 差異部分 }
+GET /api/NIDictionaries/WriteAppSettings
+→ 寫入並備份</pre>
+            </div>
+        </div>
+
+        <footer>
+            <p><strong>📚 NIGateV3._1.Controllers.NIDictionariesController</strong></p>
+            <p>字典管理與 Redis 快取 API | .NET 9.0</p>
+            <p style="margin-top: 8px; opacity: 0.8;">文件產生時間: 2026-01-10 | 版本 1.0</p>
+            <p style="font-size: 0.8em; margin-top: 4px;">© NIGateV3.1 - GitHub Copilot 自動生成</p>
+        </footer>
+    </div>
+</body>
+</html>

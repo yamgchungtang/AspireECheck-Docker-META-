@@ -1,0 +1,776 @@
+@page "/checkquery/drawer-action"
+
+@using ApiTestClientBlazor.Models
+@using ApiTestClientBlazor.Services
+@using NIECheckCommon.Models.ECheckModelsG.MapEx
+@inject NIBankECheckQueryService QueryService
+@inject CustodialSigningService SigningService
+@inject IJSRuntime JS
+
+@* Converted from ApiTestClient (WPF) NIAdminV1Pane's "發票人作業" (Drawer Action) panel - DrawerActionPanel /
+   DrawerActionRowButton_Click in NIAdminV1Pane.xaml[.cs], plus the 4 pop-up windows it opens
+   (RevokePaymentOrderWindow/CancelRevokePaymentOrderWindow/ProvisionalSeizureReturnWindow/
+   CancelProvisionalSeizureWindow) and its direct "刪除" DELETE call. The query form/results grid/detail
+   view below are identical to OutGoingQuery.razor (same CheckDBExQuery/CheckDBEx shape, same
+   POST api/OutCheckDBExs/QueryCheckLocal endpoint) - see that page's own doc comment for the parts that
+   apply unchanged.
+
+   Unlike 受款人作業's own PayeeAction.razor, every Drawer Action here is a WPF-ported "bare"-family
+   action (no Redeposit/ChangePresentationDate equivalent exists on the drawer side) - they all share
+   ONE TelerikWindow below, same reasoning as PayeeAction.razor's own doc comment:
+     - Comment and the proofs list (add/remove, with a file upload per entry) are shown for every action.
+     - 假處份退票/撤銷假處份 additionally require 補充記載資訊 (memoList) - validated non-empty client-side,
+       same as ProvisionalSeizureReturnWindow/CancelProvisionalSeizureWindow's own SendAsync.
+   "刪除" skips the dialog entirely - a browser confirm() prompt, then DELETE
+   api/OutCheckDBExs/DeleteCheckDBEx/{id}, then a re-search. *@
+
+<h2>發票人作業（Drawer Action）</h2>
+<p style="color:#666;">
+    對應 ApiTestClient (WPF) NIAdminV1Pane 的「發票人作業」窗格，透過 NIBankECheck 的
+    <code>api/OutCheckDBExs/QueryCheckLocal</code> 查詢去票資料，並對選取的支票執行發票人動作。
+</p>
+
+<div style="border:1px solid #D0D0D0; padding:12px; margin-bottom:12px;">
+    <div style="margin-bottom:10px;">
+        <label>從已綁定支票帳戶選擇（填入下方「付款行代號」／「發票人帳號」；此二欄位為必填且唯讀，請由此選擇器填入）：</label>
+        <TelerikDropDownList Data="@BindingOptions" TextField="Label" ValueField="Key"
+                              Value="@SelectedBindingKey" ValueChanged="@((string? v) => OnBindingPicked(v))"
+                              Width="360px" DefaultText="（請選擇）" />
+    </div>
+    <div class="filter-grid">
+        <label>查詢日期起：
+            <span class="filter-badge filter-badge-ge" title="大於等於（&gt;=）：c.checkD != null &amp;&amp; c.checkD &gt;= 輸入值（QueryCheckLocal 的 inquBegD 條件）">&ge;</span>
+        </label>
+        <TelerikDatePicker @bind-Value="@InquBegD" Width="100%" />
+        <label>查詢日期迄：
+            <span class="filter-badge filter-badge-le" title="小於等於（&lt;=）：c.checkD != null &amp;&amp; c.checkD &lt;= 輸入值（QueryCheckLocal 的 inquEndD 條件）">&le;</span>
+        </label>
+        <TelerikDatePicker @bind-Value="@InquEndD" Width="100%" />
+        <label>支票號碼：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.checkNo == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@CheckNo" Width="100%" />
+
+        <label>付款行代號： <span class="badge bg-secondary">唯讀</span>
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.payingBkCod == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@PayingBkCod" Width="100%" ReadOnly="true" />
+        <label>發票人帳號： <span class="badge bg-secondary">唯讀</span>
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.drwrAcctNo == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@DrwrAcctNo" Width="100%" ReadOnly="true" />
+        <label>支票種類：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.checkType == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@CheckType" Width="100%" />
+
+        <label>提示行代號：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==），三選一符合即可：depositCheckInfo.holderInfo.holderBkCod 或 endorseSignedInfo.signedPayload.endorseeInfo.endorseeBkCod 或 userSignedInfo.signedPayload.payeeInfo.payeeBkCod 任一等於輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@PayeeBkCod" Width="100%" />
+        <label>執票人帳號：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==），三選一符合即可－注意：實際比對的仍是與「提示行代號」相同的三個 *BkCod 欄位，並非帳號欄位，可能是既有邏輯的疏漏">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@PayeeAcctInfo" Width="100%" />
+        <label>提示交換日：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.prsnClrgD == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@PrsnClrgD" Width="100%" Placeholder="yyyyMMdd，未提示為 99999999" />
+
+        <label>支票狀態：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.checkStatus == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@CheckStatus" Width="100%" />
+        <label>兌付狀態：
+            <span class="filter-badge filter-badge-eq" title="完全比對（==）：c.paidstatus == 輸入值">=</span>
+        </label>
+        <TelerikTextBox @bind-Value="@PaidStatus" Width="100%" />
+        <span></span>
+        <span></span>
+    </div>
+
+    <div style="margin-top:10px;">
+        <TelerikButton Icon="@SvgIcon.Search" ThemeColor="primary" OnClick="@SearchAsync" Enabled="@(!IsSearching)">查詢</TelerikButton>
+        <TelerikButton Icon="@SvgIcon.FilterClear" OnClick="@ClearFilters" Enabled="@(!IsSearching)">清除條件</TelerikButton>
+    </div>
+</div>
+
+<div style="border:1px solid #D0D0D0; padding:10px; margin-bottom:12px;">
+    <b>選擇動作 Select Action：</b>
+    <TelerikRadioGroup Data="@ActionOptions" @bind-Value="@SelectedAction" Layout="@RadioGroupLayout.Horizontal" />
+</div>
+
+<p style="color:@(IsError ? "#c00" : "#333");">@StatusMessage</p>
+
+<TelerikGrid Data="@Rows"
+             TItem="@CheckDBExRow"
+             Class="drawer-action-main-grid"
+             Sortable="true" Pageable="true" PageSize="15"
+             Groupable="true"
+             Resizable="true"
+             FilterMode="@GridFilterMode.FilterMenu"
+             Height="500px">
+    <GridColumns>
+        <GridColumn Title="動作" Width="90px">
+            <Template>
+                @{ var row = context as CheckDBExRow; }
+                @if (row is not null)
+                {
+                    <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@(() => OnActionButtonClick(row))">@SelectedAction</TelerikButton>
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.Id)" Title="Id" Width="70px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("Id", context, (CheckDBExRow r) => r.Id)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.checkNo)" Title="支票號碼" Width="110px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("支票號碼", context, (CheckDBExRow r) => r.checkNo)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.checkType)" Title="支票種類" Width="70px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("支票種類", context, (CheckDBExRow r) => r.checkType)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.checkD)" Title="發票日" Width="90px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("發票日", context, (CheckDBExRow r) => r.checkD)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.amt)" Title="金額" Width="90px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("金額", context, (CheckDBExRow r) => r.amt)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.currCod)" Title="幣別" Width="60px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("幣別", context, (CheckDBExRow r) => r.currCod)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.payingBkCod)" Title="付款行代號" Width="110px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("付款行代號", context, (CheckDBExRow r) => r.payingBkCod)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.drwrAcctNo)" Title="發票人帳號" Width="120px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("發票人帳號", context, (CheckDBExRow r) => r.drwrAcctNo)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.checkStatus)" Title="支票狀態" Width="100px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("支票狀態", context, (CheckDBExRow r) => r.checkStatus)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.paidstatus)" Title="兌付狀態" Width="80px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("兌付狀態", context, (CheckDBExRow r) => r.paidstatus)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.bizDate)" Title="對帳日期" Width="90px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("對帳日期", context, (CheckDBExRow r) => r.bizDate)
+            </GroupHeaderTemplate>
+        </GridColumn>
+        <GridColumn Field="@nameof(CheckDBExRow.prsnClrgD)" Title="提示交換日" Width="90px" Groupable="true">
+            <GroupHeaderTemplate>
+                @GroupHeaderText("提示交換日", context, (CheckDBExRow r) => r.prsnClrgD)
+            </GroupHeaderTemplate>
+        </GridColumn>
+    </GridColumns>
+    <DetailTemplate Context="rowCtx">
+        @{
+            var detailRow = rowCtx as CheckDBExRow;
+        }
+        @if (detailRow is not null)
+        {
+            <div style="padding:10px; background:#FAFAFA;">
+                <div style="border-bottom:1px solid #D0D0D0; padding-bottom:6px; margin-bottom:6px;">
+                    <b>受款人行庫代碼：</b>
+                    <span style="font-family:Consolas,monospace; margin-right:16px;">@detailRow.payeeBankCod</span>
+                    <b>受款人帳號：</b>
+                    <span style="font-family:Consolas,monospace;">@detailRow.payeeAccount</span>
+                </div>
+                @if (detailRow.DetailFields.Count == 0)
+                {
+                    <span style="color:#888;">（無其他非空欄位）</span>
+                }
+                else
+                {
+                    <TelerikGrid Data="@detailRow.DetailFields"
+                                 TItem="@CheckDBExDetailField"
+                                 Class="drawer-action-detail-grid"
+                                 Sortable="true"
+                                 Resizable="true"
+                                 Height="320px">
+                        <GridColumns>
+                            <GridColumn Field="@nameof(CheckDBExDetailField.Name)" Title="欄位" Width="30%" />
+                            <GridColumn Title="值" Width="40%">
+                                <Template>
+                                    @{
+                                        var field = context as CheckDBExDetailField;
+                                    }
+                                    @if (field is not null)
+                                    {
+                                        <span style="font-family:Consolas,monospace; word-break:break-all;">@field.DisplayValue</span>
+                                        @if (field.IsTruncated)
+                                        {
+                                            <div style="margin-top:4px;">
+                                                <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@(() => ShowFullValue(field))">查看完整</TelerikButton>
+                                            </div>
+                                        }
+                                    }
+                                </Template>
+                            </GridColumn>
+                            <GridColumn Title="預覽" Width="30%">
+                                <Template>
+                                    @{
+                                        var field = context as CheckDBExDetailField;
+                                    }
+                                    @if (field?.IsImage == true)
+                                    {
+                                        <div>
+                                            <img src="@field.ImageDataUri"
+                                                 style="max-width:120px; max-height:120px; object-fit:contain; border:1px solid #DDD;" />
+                                            <div style="margin-top:4px;">
+                                                <a href="@field.ImageViewUrl" target="_blank" rel="noopener noreferrer"
+                                                   style="display:inline-block; padding:2px 8px; font-size:12px; background:#5B9BD5; color:#fff; border-radius:4px; text-decoration:none;">
+                                                    以檢視器開啟
+                                                </a>
+                                            </div>
+                                        </div>
+                                    }
+                                </Template>
+                            </GridColumn>
+                        </GridColumns>
+                    </TelerikGrid>
+                }
+            </div>
+        }
+    </DetailTemplate>
+</TelerikGrid>
+
+<FullValueViewer @ref="fullValueViewer" />
+
+@* The one shared action dialog described in the page's own doc comment above. *@
+<TelerikWindow @bind-Visible="@IsActionWindowVisible" Modal="false" Width="560px">
+    <WindowTitle>@SelectedAction：@ActionRow?.checkNo</WindowTitle>
+    <WindowContent>
+        <div style="font-family:Consolas,monospace; margin-bottom:8px;">
+            <div>支票號碼：@ActionRow?.checkNo</div>
+            <div>發票日：@ActionRow?.checkD</div>
+            <div>金額：@ActionRow?.amt @ActionRow?.currCod</div>
+            <div>付款行代號：@ActionRow?.payingBkCod</div>
+            <div>發票人帳號：@ActionRow?.drwrAcctNo</div>
+            <div>支票種類：@ActionRow?.checkType</div>
+            <div>支票狀態：@ActionRow?.checkStatus</div>
+        </div>
+
+        @if (SelectedAction is "假處份退票" or "撤銷假處份")
+        {
+            <div style="margin-bottom:8px;">
+                <label>補充記載資訊：<br />
+                    <TelerikTextArea @bind-Value="@MemoList" Rows="3" Width="100%" />
+                </label>
+            </div>
+        }
+
+        <div style="margin-bottom:8px;">
+            <label>附言：<TelerikTextBox @bind-Value="@Comment" Width="400px" Placeholder="n/a" /></label>
+        </div>
+
+        <div style="border:1px solid #D0D0D0; padding:8px; margin-bottom:8px;">
+            <b>單據附件（可選）</b>
+            <div style="margin:6px 0;">
+                <InputFile OnChange="@OnProofFileSelected" />
+                <span style="margin-left:8px; color:#666;">@PendingProofFileLabel</span>
+            </div>
+            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:6px;">
+                <label>單據名稱：<TelerikTextBox @bind-Value="@PendingProofName" Width="200px" /></label>
+                <label>單據日期：<TelerikDatePicker @bind-Value="@PendingProofDate" Width="150px" /></label>
+                <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@AddPendingProof">新增單據</TelerikButton>
+            </div>
+            @if (Proofs.Count > 0)
+            {
+                <ul style="margin:4px 0; padding-left:20px;">
+                    @foreach (var p in Proofs)
+                    {
+                        <li>
+                            @p.proofNumber. @p.proofName（@p.proofDate）
+                            <TelerikButton Size="@ThemeConstants.Button.Size.Small" OnClick="@(() => RemoveProof(p))">移除</TelerikButton>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div style="max-height:260px; overflow-y:auto; font-family:Consolas,monospace; white-space:pre-wrap; word-break:break-all; border-top:1px solid #D0D0D0; padding-top:8px;">@ActionResponseText</div>
+
+        <div style="margin-top:10px;">
+            <TelerikButton ThemeColor="primary" Enabled="@(!IsSendingAction)" OnClick="@SendActionAsync">送出</TelerikButton>
+        </div>
+    </WindowContent>
+    <WindowActions>
+        <WindowAction Name="Close" />
+    </WindowActions>
+</TelerikWindow>
+
+<style>
+    .filter-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        font-size: 11px;
+        font-weight: bold;
+        color: #fff;
+        margin-left: 4px;
+        cursor: help;
+        vertical-align: middle;
+    }
+
+    .filter-badge-eq {
+        background-color: #5B9BD5;
+    }
+
+    .filter-badge-ge {
+        background-color: #70AD47;
+    }
+
+    .filter-badge-le {
+        background-color: #ED7D31;
+    }
+
+    .drawer-action-main-grid .k-table-row:nth-of-type(even),
+    .drawer-action-main-grid tbody tr:nth-of-type(even) {
+        background-color: #E8EEF7;
+    }
+
+    .drawer-action-detail-grid .k-table-row:nth-of-type(even),
+    .drawer-action-detail-grid tbody tr:nth-of-type(even) {
+        background-color: #FBF1DD;
+    }
+</style>
+
+@code {
+    private class BindingOption
+    {
+        public string Key { get; set; } = "";
+        public string Label { get; set; } = "";
+        public CheckAccountBinding Binding { get; set; } = null!;
+    }
+
+    private List<BindingOption> BindingOptions { get; set; } = new();
+    private string? SelectedBindingKey { get; set; }
+
+    private bool _initialLoadDone;
+
+    // Moved from OnInitializedAsync: ProtectedSessionStorage's JS interop (used by SigningService.* calls
+    // to attach the auth token) can race the circuit's own readiness when called from OnInitializedAsync,
+    // throwing a TaskCanceledException that leaves the auth header unset and surfaces as a spurious 401
+    // TOKEN_INVALID. OnAfterRenderAsync(firstRender) only runs after the first render over an established
+    // circuit, so JS interop is safe there.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _initialLoadDone) return;
+        _initialLoadDone = true;
+
+        var (bindings, _) = await SigningService.GetCheckAccountBindingsAsync();
+        if (bindings != null)
+        {
+            // 本頁的「付款行代號」／「發票人帳號」對應 CheckDBEx 的 payingBkCod（9 碼）／drwrAcctNo，
+            // 依 CheckAccountInfoDB 的資料不變式，只有 payingBkCod 非空的綁定才能作為付款方帳戶使用
+            // （「僅供提示(執票人)」用途的綁定 payingBkCod 為 null，故排除於此選擇器之外）－與
+            // OutGoingQuery.razor 的付款行選擇器邏輯一致。
+            BindingOptions = bindings.Where(b => !string.IsNullOrEmpty(b.payingBkCod)).Select(b => new BindingOption
+            {
+                Key = $"{b.payingBkCod}|{b.drwrAcctNo}",
+                Label = (b.isDefault ? "★ " : "") + b.payingBkCod + " / " + b.drwrAcctNo +
+                        (string.IsNullOrEmpty(b.drwr) ? "" : $"（{b.drwr}）"),
+                Binding = b,
+            }).ToList();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void OnBindingPicked(string? key)
+    {
+        SelectedBindingKey = key;
+        var option = BindingOptions.FirstOrDefault(o => o.Key == key);
+        if (option != null)
+        {
+            PayingBkCod = option.Binding.payingBkCod!; // 篩選條件已確保 BindingOptions 內只會有 payingBkCod 非空的項目
+            DrwrAcctNo = option.Binding.drwrAcctNo;
+        }
+        StateHasChanged();
+    }
+
+    private DateTime? InquBegD;
+    private DateTime? InquEndD;
+    private string CheckNo = "";
+    private string PayingBkCod = "";
+    private string DrwrAcctNo = "";
+    private string CheckType = "61";
+    private string PayeeBkCod = "";
+    private string PayeeAcctInfo = "";
+    private string PrsnClrgD = "";
+    private string CheckStatus = "";
+    private string PaidStatus = "";
+
+    private List<CheckDBExRow> Rows { get; set; } = new();
+
+    /// <summary>GroupHeaderTemplate 的共用內容：不論實際用哪一欄分組，都直接對 Rows（與 Grid 綁定的同一份
+    /// 清單）依 selector 篩出同一組的資料，自己算筆數與 amt（金額）加總 - 不依賴 Telerik 的
+    /// GridAggregates／context.Count。ControllerTraceFeelQuery.razor 那邊已經踩過 context.Count 只有在
+    /// 「分組欄位本身」剛好也宣告了對應的 Count aggregate 時才有值的坑（對別的欄位宣告 aggregate 沒用），
+    /// 這裡改成自己篩選計算，不管分組哪一欄都一樣可靠，也省了要幫每個欄位各宣告一個 GridAggregate 的麻煩；
+    /// 寫法比照 BlazorAdminV3/AutoPresentPreview.razor 已驗證可行、一樣是自己篩選 Rows 算總額的做法，並和
+    /// InGoingQuery.razor 的同一套實作保持一致。context 是 Telerik 的分組彙總物件，用 dynamic 只取用一定
+    /// 會有的 Value 成員，避免多一個 using 和型別名稱寫錯的風險。</summary>
+    private string GroupHeaderText<TField>(string title, dynamic context, Func<CheckDBExRow, TField> selector)
+    {
+        object? value = context.Value;
+        var matched = Rows.Where(r => Equals(selector(r), value)).ToList();
+        string displayValue = value?.ToString() ?? "(空白)";
+        long sumAmt = matched.Sum(r => r.amt);
+        return $"{title}: {displayValue} （共 {matched.Count} 筆，金額合計 {sumAmt:N0}）";
+    }
+    private string StatusMessage { get; set; } = "輸入查詢條件並點選查詢（全部留空以查詢所有票據，請留意資料量）。";
+    private bool IsError { get; set; }
+    private bool IsSearching { get; set; }
+
+    /// <summary>"查看完整" opens through this - see Components/FullValueViewer.razor and
+    /// ShowFullValue below.</summary>
+    private FullValueViewer? fullValueViewer;
+
+    private static readonly List<string> ActionOptions = new()
+    {
+        "撤銷付款委託", "取消撤銷付款委託", "假處份退票", "撤銷假處份", "刪除",
+    };
+    private string SelectedAction { get; set; } = "撤銷付款委託";
+
+    private bool IsActionWindowVisible;
+    private bool IsSendingAction;
+    private CheckDBExRow? ActionRow;
+    private string ActionResponseText = "";
+    private string Comment = "";
+    private string MemoList = "";
+    private List<ECheck.Models.API04.Proof> Proofs = new();
+
+    // 單據(proof) pending-add mini form
+    private byte[]? PendingProofBytes;
+    private string? PendingProofMimeType;
+    private string PendingProofName = "";
+    private DateTime? PendingProofDate = DateTime.Today;
+    private string PendingProofFileLabel = "尚未選擇檔案。";
+
+    private void ShowFullValue(CheckDBExDetailField field) => fullValueViewer?.Show(field.Name, field.Value);
+
+    private void ClearFilters()
+    {
+        SelectedBindingKey = null;
+        InquBegD = null;
+        InquEndD = null;
+        CheckNo = "";
+        PayingBkCod = "";
+        DrwrAcctNo = "";
+        CheckType = "61";
+        PayeeBkCod = "";
+        PayeeAcctInfo = "";
+        PrsnClrgD = "";
+        CheckStatus = "";
+        PaidStatus = "";
+    }
+
+    private async Task SearchAsync()
+    {
+        if (string.IsNullOrWhiteSpace(PayingBkCod) || string.IsNullOrWhiteSpace(DrwrAcctNo))
+        {
+            IsError = true;
+            StatusMessage = "請先從上方「從已綁定支票帳戶選擇」選擇一筆支票帳戶，以填入「付款行代號」與「發票人帳號」－此二欄位為必填。";
+            StateHasChanged();
+            return;
+        }
+
+        IsSearching = true;
+        IsError = false;
+        StatusMessage = "查詢中...";
+        Rows = new();
+        StateHasChanged();
+
+        var query = new CheckDBExQuery
+        {
+            inquBegD = InquBegD?.ToString("yyyyMMdd") ?? "",
+            inquEndD = InquEndD?.ToString("yyyyMMdd") ?? "",
+            checkNo = CheckNo.Trim(),
+            payingBkCod = PayingBkCod.Trim(),
+            drwrAcctNo = DrwrAcctNo.Trim(),
+            checkType = CheckType.Trim(),
+            payeeBkCod = PayeeBkCod.Trim(),
+            payeeAcctInfo = PayeeAcctInfo.Trim(),
+            prsnClrgD = PrsnClrgD.Trim(),
+            checkStatus = CheckStatus.Trim(),
+            paidstatus = PaidStatus.Trim(),
+        };
+
+        var (rows, error) = await QueryService.QueryOutGoingAsync(query);
+
+        if (error is not null)
+        {
+            IsError = true;
+            StatusMessage = error;
+        }
+        else
+        {
+            Rows = rows ?? new();
+            IsError = false;
+            StatusMessage = $"共 {Rows.Count} 筆票據（點選一列可展開所有非空欄位）。";
+        }
+
+        IsSearching = false;
+    }
+
+    /// <summary>Dispatches the currently-selected action for a grid row's "動作" button - converted from
+    /// WPF DrawerActionRowButton_Click. "刪除" skips the shared dialog and goes straight to a confirm +
+    /// DELETE + re-search; every other action resets the dialog's fields and opens it.</summary>
+    private async Task OnActionButtonClick(CheckDBExRow row)
+    {
+        if (SelectedAction == "刪除")
+        {
+            await DeleteRowAsync(row);
+            return;
+        }
+
+        ActionRow = row;
+        ActionResponseText = "";
+        Comment = "";
+        MemoList = "";
+        Proofs = new();
+        ResetPendingProof();
+
+        IsActionWindowVisible = true;
+    }
+
+    /// <summary>Converted from WPF DeleteDrawerActionRowAsync - browser confirm() in place of
+    /// MessageBox.Show(YesNo), then DELETE api/OutCheckDBExs/DeleteCheckDBEx/{id}, then re-search on
+    /// success.</summary>
+    private async Task DeleteRowAsync(CheckDBExRow row)
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm", $"確定要刪除支票「{row.checkNo}」（Id={row.Id}）嗎？此動作無法復原。");
+        if (!confirmed) return;
+
+        var (success, error) = await QueryService.DeleteOutCheckDBExAsync(row.Id);
+        if (!success)
+        {
+            IsError = true;
+            StatusMessage = $"刪除失敗：{error}";
+            return;
+        }
+
+        IsError = false;
+        StatusMessage = $"已刪除支票「{row.checkNo}」。";
+        await SearchAsync();
+    }
+
+    private async Task OnProofFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        try
+        {
+            using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            PendingProofBytes = ms.ToArray();
+            PendingProofMimeType = GetMimeType(System.IO.Path.GetExtension(file.Name));
+            PendingProofFileLabel = $"已選擇檔案：{file.Name}（{PendingProofBytes.Length:N0} bytes）";
+            if (string.IsNullOrWhiteSpace(PendingProofName))
+            {
+                PendingProofName = file.Name.Length > 80 ? file.Name[..80] : file.Name;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            PendingProofBytes = null;
+            PendingProofFileLabel = $"讀取檔案失敗：{ex.Message}";
+        }
+    }
+
+    private void AddPendingProof()
+    {
+        if (PendingProofBytes is null)
+        {
+            ActionResponseText = "請先選擇單據附件檔案。";
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(PendingProofName))
+        {
+            ActionResponseText = "「單據名稱」為必要欄位。";
+            return;
+        }
+        if (PendingProofDate is not DateTime proofD)
+        {
+            ActionResponseText = "請選擇單據日期。";
+            return;
+        }
+
+        var attachFile = $"data:{PendingProofMimeType};base64,{Convert.ToBase64String(PendingProofBytes)}";
+        Proofs.Add(new ECheck.Models.API04.Proof
+        {
+            proofName = PendingProofName.Trim(),
+            proofNumber = (Proofs.Count + 1).ToString(),
+            proofDate = proofD.ToString("yyyyMMdd"),
+            attachFile = attachFile,
+        });
+        ResetPendingProof();
+        ActionResponseText = "";
+    }
+
+    private void RemoveProof(ECheck.Models.API04.Proof proof)
+    {
+        Proofs.Remove(proof);
+        for (var i = 0; i < Proofs.Count; i++)
+        {
+            Proofs[i].proofNumber = (i + 1).ToString();
+        }
+    }
+
+    private void ResetPendingProof()
+    {
+        PendingProofBytes = null;
+        PendingProofMimeType = null;
+        PendingProofName = "";
+        PendingProofDate = DateTime.Today;
+        PendingProofFileLabel = "尚未選擇檔案。";
+    }
+
+    private static string GetMimeType(string extension) => extension.ToLowerInvariant() switch
+    {
+        ".pdf" => "application/pdf",
+        ".jpg" or ".jpeg" => "image/jpeg",
+        ".png" => "image/png",
+        ".gif" => "image/gif",
+        ".bmp" => "image/bmp",
+        ".tif" or ".tiff" => "image/tiff",
+        ".txt" => "text/plain",
+        ".doc" => "application/msword",
+        ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".xls" => "application/vnd.ms-excel",
+        ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        _ => "application/octet-stream",
+    };
+
+    /// <summary>Converted from WPF SendAsync() in each of the 4 Drawer Action windows - dispatches to
+    /// NIBankECheckQueryService.SendOutGoingAlterAsync with the right txType.</summary>
+    private async Task SendActionAsync()
+    {
+        if (ActionRow is null) return;
+
+        IsSendingAction = true;
+        ActionResponseText = "傳送中...";
+        StateHasChanged();
+
+        try
+        {
+            switch (SelectedAction)
+            {
+                case "撤銷付款委託":
+                    await SendBareAlterAsync("05");
+                    break;
+                case "取消撤銷付款委託":
+                    await SendBareAlterAsync("06");
+                    break;
+                case "假處份退票":
+                    await SendMemoListAlterAsync("08");
+                    break;
+                case "撤銷假處份":
+                    await SendMemoListAlterAsync("09");
+                    break;
+            }
+        }
+        finally
+        {
+            IsSendingAction = false;
+        }
+    }
+
+    private List<ECheck.Models.API04.Proof>? BuildProofs()
+        => Proofs.Count > 0 ? new List<ECheck.Models.API04.Proof>(Proofs) : null;
+
+    /// <summary>撤銷付款委託(05)/取消撤銷付款委託(06) - the "bare" checkBaseInfo+comment+proofs shape,
+    /// converted from RevokePaymentOrderWindow/CancelRevokePaymentOrderWindow's identical SendAsync
+    /// body.</summary>
+    private async Task SendBareAlterAsync(string txType)
+    {
+        var comment = Comment?.Trim();
+        var body = new ECheck.Models.API04.UserUnsignedData
+        {
+            checkBaseInfo = new ECheck.Models.API04.CheckBaseInfo
+            {
+                checkNo = ActionRow!.checkNo,
+                checkD = ActionRow.checkD,
+                checkType = ActionRow.checkType,
+                payingBkCod = ActionRow.payingBkCod,
+                drwrAcctNo = ActionRow.drwrAcctNo,
+            },
+            comment = string.IsNullOrEmpty(comment) ? null : comment,
+            proofs = BuildProofs(),
+        };
+
+        var (result, rawBody, error) = await QueryService.SendOutGoingAlterAsync(txType, body);
+        ActionResponseText = FormatOperResponse(result, rawBody, error);
+    }
+
+    /// <summary>假處份退票(08)/撤銷假處份(09) - adds the required memoList, converted from
+    /// ProvisionalSeizureReturnWindow/CancelProvisionalSeizureWindow's identical SendAsync body (same
+    /// client-side "required" validation, since memoList has no [Required] attribute server-side but is
+    /// functionally required for these two txTypes).</summary>
+    private async Task SendMemoListAlterAsync(string txType)
+    {
+        var memoList = MemoList?.Trim();
+        if (string.IsNullOrEmpty(memoList))
+        {
+            ActionResponseText = "補充記載資訊 memoList 為必填欄位，請先填寫後再送出。";
+            return;
+        }
+
+        var comment = Comment?.Trim();
+        var body = new ECheck.Models.API04.UserUnsignedData
+        {
+            checkBaseInfo = new ECheck.Models.API04.CheckBaseInfo
+            {
+                checkNo = ActionRow!.checkNo,
+                checkD = ActionRow.checkD,
+                checkType = ActionRow.checkType,
+                payingBkCod = ActionRow.payingBkCod,
+                drwrAcctNo = ActionRow.drwrAcctNo,
+            },
+            memoList = memoList,
+            comment = string.IsNullOrEmpty(comment) ? null : comment,
+            proofs = BuildProofs(),
+        };
+
+        var (result, rawBody, error) = await QueryService.SendOutGoingAlterAsync(txType, body);
+        ActionResponseText = FormatOperResponse(result, rawBody, error);
+    }
+
+    private static string FormatOperResponse(ECheck.Models.API04.OperECheckResponse? result, string? rawBody, string? error)
+    {
+        if (error is not null) return $"申請失敗：{error}" + (rawBody is null ? "" : $"\n{rawBody}");
+        if (result is null) return $"回應內容為空。\n\n原始回應：\n{rawBody}";
+        return $"rCode：{result.rCode}\n" +
+               $"rCodeDesc：{result.rCodeDesc}\n" +
+               $"支票狀態 checkStatus：{result.checkStatus}\n" +
+               $"對帳日期 bizDate：{result.bizDate}\n" +
+               $"提示交換日 prsnClrgD：{result.prsnClrgD}\n" +
+               $"發送行代號 sourceID：{result.sourceID}\n" +
+               $"目的行代號 destID：{result.destID}\n" +
+               $"系統交易編號 seqNo：{result.seqNo}\n" +
+               $"交易日期時間 txDateTime：{result.txDateTime}\n\n" +
+               $"原始回應：\n{rawBody}";
+    }
+}

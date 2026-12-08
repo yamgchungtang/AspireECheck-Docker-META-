@@ -1,0 +1,20 @@
+// Add this DbSet to your BlazorAppContextDb class
+
+public DbSet<LoginAttempt> LoginAttempts { get; set; }
+
+// In OnModelCreating method, add:
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    base.OnModelCreating(modelBuilder);
+
+    // Configure LoginAttempt entity
+    modelBuilder.Entity<LoginAttempt>()
+        .HasKey(la => la.Id);
+
+    modelBuilder.Entity<LoginAttempt>()
+        .HasIndex(la => new { la.Username, la.IpAddress, la.AttemptTime })
+        .HasName("IX_LoginAttempts_Username_IpAddress_AttemptTime");
+
+    // Auto-cleanup old records (optional)
+    // Configure cascade delete if needed
+}

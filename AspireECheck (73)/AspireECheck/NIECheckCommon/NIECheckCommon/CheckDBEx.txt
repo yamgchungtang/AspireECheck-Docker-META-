@@ -1,0 +1,108 @@
+﻿/*
+ 
+CheckDBEx 的 propertyPath 完整清單
+🔵 Level 0 — 頂層（直接屬性，無需 Include）
+propertyPath	型別	說明
+paidstatus	string	兌付狀態 "01" / "02"
+bizDate	string	對帳營業日期 yyyyMMdd
+prsnClrgD	string	提示交換日
+checkStatus	string	支票狀態
+payingBkCod	string	付款行代號
+drwrAcctNo	string	發票人帳號
+checkNo	string	支票號碼
+checkD	string	發票日
+currCod	string	幣別代號
+amt	long	金額
+checkType	string	支票種類
+---
+🟢 Level 1 — userUnsignedData
+propertyPath	型別	說明
+userUnsignedData.memoList	string	補充記載資訊
+userUnsignedData.comment	string	附言欄
+userUnsignedData.client_ip	string	操作者 IP
+---
+🟢 Level 2 — userUnsignedData.checkInfo
+propertyPath	型別	說明
+userUnsignedData.checkInfo.payeeOnly	bool	是否禁止背書轉讓
+userUnsignedData.checkInfo.payingPlace	string	付款地
+userUnsignedData.checkInfo.payingBkName	string	付款行名稱
+userUnsignedData.checkInfo.payingBkTel	string	付款行電話
+userUnsignedData.checkInfo.drwr	string	發票人戶名
+userUnsignedData.checkInfo.drwrPlace	string	發票地
+userUnsignedData.checkInfo.maskName	string	執票人遮蔽戶名
+---
+🟢 Level 2 — userUnsignedData.bonds
+propertyPath	型別	說明
+userUnsignedData.bonds.tender	string	標案案號
+userUnsignedData.bonds.tenderingCode	string	招標機關代碼
+userUnsignedData.bonds.tenderingID	string	招標機關統編
+userUnsignedData.bonds.tenderNo	string	招標傳輸次數
+userUnsignedData.bonds.bidders	string	投標廠商統編
+userUnsignedData.bonds.biddersName	string	投標廠商名稱
+userUnsignedData.bonds.biddersAccount	string	投標廠商入帳帳號
+userUnsignedData.bonds.applicationID	string	申購者統編/身分證
+userUnsignedData.bonds.applicationName	string	申購者姓名
+---
+🟢 Level 2 — userUnsignedData.bankCheck
+propertyPath	型別	說明
+userUnsignedData.bankCheck.applicationName	string	申購者姓名
+userUnsignedData.bankCheck.applicationID	string	申購者統編/身分證
+userUnsignedData.bankCheck.applicationPurpCod	string	申購目的及用途代碼
+userUnsignedData.bankCheck.applicationPurpDesc	string	申購目的及用途說明
+---
+🟢 Level 2 — userUnsignedData.proofs[n]（集合，不可直接 SetProperty）
+propertyPath	型別	說明
+userUnsignedData.proofs[0].proofName	string	單據名稱
+userUnsignedData.proofs[0].proofNumber	string	單據號碼/銷帳編號
+userUnsignedData.proofs[0].proofDate	string	單據日期
+userUnsignedData.proofs[0].attachFile	string	單據附件檔案
+---
+🟡 Level 1 — userSignedInfo
+propertyPath	型別	說明
+userSignedInfo.userSignedSignature	string	發票人 PKCS#7 簽章
+userSignedInfo.userSigndValue	string	簽章值
+userSignedInfo.signedPayload.checkBaseInfo.checkNo	string	支票號碼
+userSignedInfo.signedPayload.checkBaseInfo.amt	long	金額
+userSignedInfo.signedPayload.payeeInfo.payeeBkCod	string	提示行代號
+userSignedInfo.signedPayload.payeeInfo.payeeAcctInfo	string	執票人帳號
+userSignedInfo.signedPayload.payeeInfo.payeeNo	string	執票人身分識別代碼
+userSignedInfo.signedPayload.payeeInfo.payeeIdNo	string	執票人身份資訊
+---
+🟡 Level 1 — endorseSignedInfo
+propertyPath	說明
+endorseSignedInfo.userSignedSignature	發票人 PKCS#7 簽章
+endorseSignedInfo.endorserSignedSignature	背書人 PKCS#7 簽章
+endorseSignedInfo.exUserSigndValue	前一手簽章值
+endorseSignedInfo.signedPayload.exUserSignValue	前手簽章值
+endorseSignedInfo.signedPayload.endorserInfo.endorserName	背書人戶名
+endorseSignedInfo.signedPayload.endorserInfo.endorserBank	背書人銀行代號
+endorseSignedInfo.signedPayload.endorserInfo.endorserAcct	背書人往來帳號
+endorseSignedInfo.signedPayload.endorserInfo.trnsfDate	轉讓日期
+endorseSignedInfo.signedPayload.endorseeInfo.endorseeBkCod	被背書人銀行代號
+endorseSignedInfo.signedPayload.endorseeInfo.endorseeAcctInfo	被背書人帳號
+endorseSignedInfo.signedPayload.endorseeInfo.endorseeNo	被背書人身分識別代碼
+endorseSignedInfo.signedPayload.endorseeInfo.endorseeIdNo	被背書人身份資訊
+---
+🟡 Level 1 — depositCheckInfo
+propertyPath	說明
+depositCheckInfo.userSignedSignature	發票人 PKCS#7 簽章
+depositCheckInfo.endorserSignedSignature	前一手背書人簽章
+depositCheckInfo.exUserSigndValue	前一手簽章值
+depositCheckInfo.checkBaseInfo.checkNo	支票號碼
+depositCheckInfo.checkBaseInfo.amt	金額
+depositCheckInfo.holderInfo.holderName	改存執票人完整帳號戶名
+depositCheckInfo.holderInfo.holderNo	執票人統編（或身分證）
+depositCheckInfo.holderInfo.holderBkCod	改存交易銀行代號
+depositCheckInfo.holderInfo.holderAcctNo	改存交易執票人帳號
+---
+🟡 Level 1 — returnCheckInfo
+propertyPath	說明
+returnCheckInfo.checkBaseInfo.checkNo	支票號碼
+returnCheckInfo.checkBaseInfo.amt	金額
+returnCheckInfo.returnInfo.returnBank	前手銀行代號
+returnCheckInfo.returnInfo.returnAcct	前手之銀行往來帳號
+---
+⚠️ 注意：endorsement[n] 和 proofs[n] 是集合，SetProperty 目前因安全限制（拒絕非純量）而無法直接使用；需用 PutCheckDBEx 整筆更新或另加專屬端點處理。
+
+ 
+ */

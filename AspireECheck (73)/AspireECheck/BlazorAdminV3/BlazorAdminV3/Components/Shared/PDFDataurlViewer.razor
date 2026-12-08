@@ -1,0 +1,67 @@
+﻿@using Telerik.Blazor.Components
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else if (_pdfBytes is { Length: > 0 })
+{
+    <TelerikPdfViewer Data="@_pdfBytes"
+                      Width="@Width"
+                      Height="@Height" />
+}
+else
+{
+    <div class="text-muted">尚無 PDF 可顯示</div>
+}
+
+@code {
+    [Parameter]
+    public string? PdfDataUrl { get; set; }
+
+    [Parameter]
+    public string Width { get; set; } = "100%";
+
+    [Parameter]
+    public string Height { get; set; } = "800px";
+
+    private byte[]? _pdfBytes;
+    private string? _error;
+
+    protected override void OnParametersSet()
+    {
+        _error = null;
+        _pdfBytes = null;
+
+        if (string.IsNullOrWhiteSpace(PdfDataUrl))
+            return;
+
+        try
+        {
+            var input = PdfDataUrl.Trim();
+
+            // 支援 data:application/pdf;base64,xxxxx
+            if (input.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            {
+                var commaIndex = input.IndexOf(',');
+                if (commaIndex < 0)
+                    throw new FormatException("無效的 Data URL。");
+
+                var metadata = input[..commaIndex];
+                if (!metadata.Contains("application/pdf", StringComparison.OrdinalIgnoreCase))
+                    throw new FormatException("Data URL 不是 PDF MIME type (application/pdf)。");
+
+                var base64Part = input[(commaIndex + 1)..];
+                _pdfBytes = Convert.FromBase64String(base64Part);
+                return;
+            }
+
+            // 支援純 base64
+            _pdfBytes = Convert.FromBase64String(input);
+        }
+        catch (Exception ex)
+        {
+            _error = $"PDF 解析失敗：{ex.Message}";
+        }
+    }
+}

@@ -1,0 +1,507 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BankInfoDBsController - 銀行資訊管理 API</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; 
+            line-height: 1.6; 
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 15px;
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            border-radius: 10px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        header { 
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); 
+            color: white; 
+            padding: 30px; 
+            text-align: center; 
+        }
+        header h1 { font-size: 2em; margin-bottom: 5px; }
+        .subtitle { opacity: 0.9; font-size: 1.1em; }
+        .meta { 
+            background: #f8f9fa; 
+            padding: 15px 30px; 
+            border-bottom: 3px solid #f093fb;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .meta-item { display: flex; gap: 8px; }
+        .meta-label { font-weight: bold; color: #f5576c; }
+        .content { padding: 30px; }
+        h2 { 
+            color: #f5576c; 
+            border-bottom: 2px solid #f093fb; 
+            padding-bottom: 8px; 
+            margin: 30px 0 15px 0; 
+        }
+        h3 { color: #f093fb; margin: 20px 0 10px 0; font-size: 1.2em; }
+        .method { 
+            background: #fff5f8; 
+            border-left: 4px solid #f5576c; 
+            padding: 15px; 
+            margin: 15px 0; 
+            border-radius: 4px; 
+        }
+        .method:hover { box-shadow: 0 2px 8px rgba(245,87,108,0.2); }
+        .badge { 
+            display: inline-block; 
+            padding: 3px 8px; 
+            border-radius: 4px; 
+            font-size: 0.8em; 
+            margin-right: 5px; 
+            font-weight: 600;
+        }
+        .badge-get { background: #c6f6d5; color: #22543d; }
+        .badge-post { background: #bee3f8; color: #2c5282; }
+        .badge-put { background: #feebc8; color: #7c2d12; }
+        .badge-delete { background: #fed7d7; color: #742a2a; }
+        code { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 2px 6px; 
+            border-radius: 3px; 
+            font-family: 'Consolas', monospace; 
+        }
+        pre { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 15px; 
+            border-radius: 5px; 
+            overflow-x: auto; 
+            margin: 10px 0; 
+            font-size: 0.85em;
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin: 15px 0; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        thead { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        th, td { padding: 10px; text-align: left; }
+        td { border-bottom: 1px solid #e0e0e0; }
+        tbody tr:hover { background: #fff5f8; }
+        .alert { 
+            padding: 12px 15px; 
+            border-radius: 5px; 
+            margin: 15px 0; 
+            border-left: 4px solid;
+        }
+        .alert-info { background: #d1ecf1; border-color: #17a2b8; color: #0c5460; }
+        .alert-success { background: #d4edda; border-color: #28a745; color: #155724; }
+        .alert-warning { background: #fff3cd; border-color: #ffc107; color: #856404; }
+        footer { 
+            background: #2d2d2d; 
+            color: white; 
+            text-align: center; 
+            padding: 20px; 
+            margin-top: 30px; 
+        }
+        .toc { 
+            background: #fff5f8; 
+            border-radius: 6px; 
+            padding: 15px; 
+            margin-bottom: 20px; 
+            border: 2px solid #f093fb;
+        }
+        .toc ul { list-style: none; }
+        .toc li { padding: 5px 0; }
+        .toc a { color: #f5576c; text-decoration: none; }
+        .toc a:hover { color: #f093fb; text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏦 BankInfoDBsController</h1>
+            <p class="subtitle">銀行資訊管理 RESTful API</p>
+            <p style="margin-top: 8px; font-size: 0.9em;">NIBankECheck v1.0 | .NET 9.0</p>
+        </header>
+
+        <div class="meta">
+            <div class="meta-item">
+                <span class="meta-label">命名空間:</span>
+                <code>NIBankECheck.Controllers</code>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">基底路由:</span>
+                <code>/api/BankInfoDBs/[action]</code>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">端點數:</span>
+                <span>7 個 API 端點</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">依賴:</span>
+                <code>EF Core, CollectionSyncHelper</code>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- TOC -->
+            <div class="toc">
+                <h3 style="color: #f5576c; margin-top: 0;">📑 API 端點導航</h3>
+                <ul>
+                    <li><a href="#overview">📋 Controller 概述</a></li>
+                    <li><a href="#get-methods">🔍 GET 方法（查詢）</a></li>
+                    <li><a href="#put-method">✏️ PUT 方法（更新）</a></li>
+                    <li><a href="#post-method">➕ POST 方法（新增）</a></li>
+                    <li><a href="#delete-method">🗑️ DELETE 方法（刪除）</a></li>
+                    <li><a href="#examples">💡 完整範例</a></li>
+                </ul>
+            </div>
+
+            <!-- Overview -->
+            <h2 id="overview">📋 Controller 概述</h2>
+            <div class="alert alert-success">
+                <strong>✅ 主要功能：</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ 完整 CRUD 操作（查詢、新增、更新、刪除）</li>
+                    <li>✅ 支援多種查詢方式（ID、代碼）</li>
+                    <li>✅ 自動同步子集合（別名）</li>
+                    <li>✅ 並行控制和衝突處理</li>
+                    <li>✅ 完整的日誌記錄</li>
+                </ul>
+            </div>
+
+            <h3>技術特點</h3>
+            <table>
+                <thead>
+                    <tr><th>特性</th><th>說明</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><strong>CollectionSyncHelper</strong></td><td>自動同步 listAliasDB 子集合</td></tr>
+                    <tr><td><strong>並行控制</strong></td><td>DbUpdateConcurrencyException 處理</td></tr>
+                    <tr><td><strong>驗證</strong></td><td>ModelState + 自訂驗證（重複別名）</td></tr>
+                    <tr><td><strong>日誌</strong></td><td>ILogger 完整記錄操作</td></tr>
+                    <tr><td><strong>錯誤處理</strong></td><td>結構化錯誤回應</td></tr>
+                </tbody>
+            </table>
+
+            <!-- GET Methods -->
+            <h2 id="get-methods">🔍 GET 方法（查詢）</h2>
+
+            <div class="method">
+                <h3>GetBankInfoDBs()</h3>
+                <p><span class="badge badge-get">GET</span></p>
+                <pre>GET /api/BankInfoDBs/GetBankInfoDBs</pre>
+                <p><strong>用途:</strong> 取得所有銀行資訊記錄</p>
+                <p><strong>回應:</strong> <code>200 OK</code> - 銀行資訊清單</p>
+                <pre>// Response
+[
+  {
+    "id": 1,
+    "code": "0170089",
+    "name": "台灣銀行埔里分行",
+    "mobileIP": "192.168.1.100"
+  },
+  ...
+]</pre>
+            </div>
+
+            <div class="method">
+                <h3>GetBankInfoDB(long id)</h3>
+                <p><span class="badge badge-get">GET</span></p>
+                <pre>GET /api/BankInfoDBs/GetBankInfoDB/5</pre>
+                <p><strong>用途:</strong> 依 ID 查詢單筆銀行資訊</p>
+                <p><strong>參數:</strong> <code>id</code> - 銀行資訊記錄 ID</p>
+                <p><strong>回應:</strong></p>
+                <ul>
+                    <li><code>200 OK</code> - 銀行資訊物件</li>
+                    <li><code>404 NotFound</code> - 找不到記錄</li>
+                </ul>
+            </div>
+
+            <div class="method">
+                <h3>GetBankInfoByCode(string code)</h3>
+                <p><span class="badge badge-get">GET</span></p>
+                <pre>GET /api/BankInfoDBs/GetBankInfoByCode?code=0170089</pre>
+                <p><strong>用途:</strong> 依銀行代碼查詢</p>
+                <p><strong>參數:</strong> <code>code</code> - 7位數銀行代碼</p>
+                <pre>// Example
+GET /api/BankInfoDBs/GetBankInfoByCode?code=0170089
+
+// Response 200 OK
+{
+  "id": 5,
+  "code": "0170089",
+  "name": "台灣銀行埔里分行",
+  "listAliasDB": null
+}</pre>
+            </div>
+
+            <div class="method">
+                <h3>SetBankInfoByCode(...)</h3>
+                <p><span class="badge badge-get">GET</span> <span class="badge badge-warning" style="background:#feebc8;color:#7c2d12;">⚠️ 設定</span></p>
+                <pre>GET /api/BankInfoDBs/SetBankInfoByCode?code=0170089&begin=...&end=...</pre>
+                <p><strong>用途:</strong> 設定銀行結算時間</p>
+                <p><strong>參數:</strong></p>
+                <ul>
+                    <li><code>code</code> - 銀行代碼</li>
+                    <li><code>begin</code> - 結算開始時間（可選）</li>
+                    <li><code>end</code> - 結算結束時間（可選）</li>
+                </ul>
+                <div class="alert alert-warning">
+                    <strong>⚠️ 注意:</strong> 此方法<strong>不會</strong>呼叫 SaveChangesAsync()
+                </div>
+                <pre>// Example
+GET /api/BankInfoDBs/SetBankInfoByCode?code=0170089&begin=2024-01-01T08:00:00%2B08:00&end=2024-01-01T17:00:00%2B08:00
+
+// Response 200 OK
+{
+  "id": 5,
+  "code": "0170089",
+  "name": "台灣銀行埔里分行",
+  "closeBegin": "2024-01-01T08:00:00+08:00",
+  "closeEnd": "2024-01-01T17:00:00+08:00"
+}</pre>
+            </div>
+
+            <!-- PUT Method -->
+            <h2 id="put-method">✏️ PUT 方法（更新）</h2>
+
+            <div class="method">
+                <h3>PutBankInfoDB(long id, BankInfoDB)</h3>
+                <p><span class="badge badge-put">PUT</span> <span class="badge" style="background:#d4edda;color:#155724;">CollectionSync</span></p>
+                <pre>PUT /api/BankInfoDBs/PutBankInfoDB/5</pre>
+                <p><strong>用途:</strong> 更新銀行資訊（含別名子集合自動同步）</p>
+                
+                <h4>自動同步規則</h4>
+                <table>
+                    <thead><tr><th>操作</th><th>條件</th><th>說明</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>新增</strong></td><td>Id = 0 或 null</td><td>自動設定外鍵</td></tr>
+                        <tr><td><strong>更新</strong></td><td>Id 存在</td><td>SetValues 更新</td></tr>
+                        <tr><td><strong>刪除</strong></td><td>不在 incoming</td><td>context.Remove</td></tr>
+                    </tbody>
+                </table>
+
+                <h4>完整範例</h4>
+                <pre>// Request
+PUT /api/BankInfoDBs/PutBankInfoDB/5
+Content-Type: application/json
+
+{
+  "id": 5,
+  "code": "0170089",
+  "name": "台灣銀行埔里分行 (更新)",
+  "mobileIP": "192.168.1.101",
+  "listAliasDB": [
+    { "id": 0, "name": "台銀埔里" },        // ✅ 新增
+    { "id": 10, "name": "台灣銀行埔里" }    // ✅ 更新
+    // ❌ Id=11 會被刪除（不在此列表）
+  ]
+}
+
+// Response 200 OK
+{
+  "message": "Bank information updated successfully",
+  "data": {
+    "id": 5,
+    "code": "0170089",
+    "name": "台灣銀行埔里分行 (更新)",
+    "listAliasDB": [
+      { "id": 10, "name": "台灣銀行埔里", "bankInfoDBId": 5 },
+      { "id": 13, "name": "台銀埔里", "bankInfoDBId": 5 }
+    ]
+  },
+  "aliasCount": 2
+}</pre>
+
+                <h4>錯誤回應</h4>
+                <pre>// 400 BadRequest - ID 不匹配
+{
+  "error": "ID mismatch",
+  "providedId": 5,
+  "bodyId": 6
+}
+
+// 400 BadRequest - 重複別名
+{
+  "error": "Duplicate alias names",
+  "duplicates": ["台銀"]
+}
+
+// 404 NotFound
+{
+  "error": "Bank information not found",
+  "id": 999
+}
+
+// 409 Conflict - 並行衝突
+{
+  "error": "Concurrency conflict",
+  "message": "The record was modified by another user...",
+  "id": 5
+}</pre>
+            </div>
+
+            <!-- POST Method -->
+            <h2 id="post-method">➕ POST 方法（新增）</h2>
+
+            <div class="method">
+                <h3>PostBankInfoDB(BankInfoDB)</h3>
+                <p><span class="badge badge-post">POST</span></p>
+                <pre>POST /api/BankInfoDBs/PostBankInfoDB</pre>
+                <p><strong>用途:</strong> 新增銀行資訊記錄</p>
+                
+                <h4>範例</h4>
+                <pre>// Request
+POST /api/BankInfoDBs/PostBankInfoDB
+Content-Type: application/json
+
+{
+  "code": "0170089",
+  "name": "台灣銀行埔里分行",
+  "mobileIP": "192.168.1.100",
+  "webIP": "10.0.0.5",
+  "listAliasDB": [
+    { "name": "台銀埔里" },
+    { "name": "台灣銀行埔里" }
+  ]
+}
+
+// Response 201 Created
+Location: /api/BankInfoDBs/GetBankInfoDB/5
+{
+  "id": 5,
+  "code": "0170089",
+  "name": "台灣銀行埔里分行",
+  "listAliasDB": [
+    { "id": 1, "name": "台銀埔里", "bankInfoDBId": 5 },
+    { "id": 2, "name": "台灣銀行埔里", "bankInfoDBId": 5 }
+  ]
+}</pre>
+            </div>
+
+            <!-- DELETE Method -->
+            <h2 id="delete-method">🗑️ DELETE 方法（刪除）</h2>
+
+            <div class="method">
+                <h3>DeleteBankInfoDB(long id)</h3>
+                <p><span class="badge badge-delete">DELETE</span></p>
+                <pre>DELETE /api/BankInfoDBs/DeleteBankInfoDB/5</pre>
+                <p><strong>用途:</strong> 刪除銀行資訊記錄</p>
+                
+                <div class="alert alert-warning">
+                    <strong>⚠️ CASCADE DELETE:</strong> 相關的 listAliasDB 會自動刪除
+                </div>
+
+                <pre>// Request
+DELETE /api/BankInfoDBs/DeleteBankInfoDB/5
+
+// Response 200 OK
+{
+  "message": "Bank information deleted successfully",
+  "id": 5
+}
+
+// Response 404 NotFound
+{
+  "error": "Bank information not found",
+  "id": 999
+}</pre>
+            </div>
+
+            <!-- Complete Examples -->
+            <h2 id="examples">💡 完整使用範例</h2>
+
+            <div class="method">
+                <h3>範例 1: 完整的 CRUD 流程</h3>
+                <pre>// 1. 新增銀行資訊
+POST /api/BankInfoDBs/PostBankInfoDB
+{ "code": "0170089", "name": "台灣銀行埔里分行" }
+→ Response: { "id": 5, ... }
+
+// 2. 查詢
+GET /api/BankInfoDBs/GetBankInfoDB/5
+→ Response: { "id": 5, "code": "0170089", ... }
+
+// 3. 更新（新增別名）
+PUT /api/BankInfoDBs/PutBankInfoDB/5
+{
+  "id": 5,
+  "code": "0170089",
+  "name": "台灣銀行埔里分行",
+  "listAliasDB": [
+    { "id": 0, "name": "台銀埔里" }
+  ]
+}
+→ Response: { "message": "Bank information updated successfully", "aliasCount": 1 }
+
+// 4. 查詢（含別名）
+GET /api/BankInfoDBs/GetBankInfoDB/5
+→ Response: { "id": 5, "listAliasDB": [{ "id": 10, "name": "台銀埔里" }] }
+
+// 5. 刪除
+DELETE /api/BankInfoDBs/DeleteBankInfoDB/5
+→ Response: { "message": "Bank information deleted successfully" }</pre>
+            </div>
+
+            <div class="method">
+                <h3>範例 2: 別名管理</h3>
+                <pre>// 新增多個別名
+PUT /api/BankInfoDBs/PutBankInfoDB/5
+{
+  "id": 5,
+  "listAliasDB": [
+    { "id": 0, "name": "台銀" },
+    { "id": 0, "name": "台灣銀行" },
+    { "id": 0, "name": "台銀埔里" }
+  ]
+}
+
+// 更新部分別名 + 刪除其他
+PUT /api/BankInfoDBs/PutBankInfoDB/5
+{
+  "id": 5,
+  "listAliasDB": [
+    { "id": 10, "name": "台銀 (更新)" }  // 只保留這個，其他會被刪除
+  ]
+}
+
+// 清空所有別名
+PUT /api/BankInfoDBs/PutBankInfoDB/5
+{
+  "id": 5,
+  "listAliasDB": []  // 空陣列
+}</pre>
+            </div>
+
+            <!-- Quick Reference -->
+            <h2>📚 快速參考</h2>
+            <table>
+                <thead>
+                    <tr><th>端點</th><th>方法</th><th>路由</th><th>用途</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>GetBankInfoDBs</td><td><span class="badge badge-get">GET</span></td><td>/GetBankInfoDBs</td><td>查詢全部</td></tr>
+                    <tr><td>GetBankInfoDB</td><td><span class="badge badge-get">GET</span></td><td>/GetBankInfoDB/{id}</td><td>依ID查詢</td></tr>
+                    <tr><td>GetBankInfoByCode</td><td><span class="badge badge-get">GET</span></td><td>/GetBankInfoByCode?code=</td><td>依代碼查詢</td></tr>
+                    <tr><td>SetBankInfoByCode</td><td><span class="badge badge-get">GET</span></td><td>/SetBankInfoByCode?code=</td><td>設定結算時間</td></tr>
+                    <tr><td>PutBankInfoDB</td><td><span class="badge badge-put">PUT</span></td><td>/PutBankInfoDB/{id}</td><td>更新（含子集合）</td></tr>
+                    <tr><td>PostBankInfoDB</td><td><span class="badge badge-post">POST</span></td><td>/PostBankInfoDB</td><td>新增</td></tr>
+                    <tr><td>DeleteBankInfoDB</td><td><span class="badge badge-delete">DELETE</span></td><td>/DeleteBankInfoDB/{id}</td><td>刪除</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <footer>
+            <p><strong>🏦 NIBankECheck.Controllers.BankInfoDBsController</strong></p>
+            <p>銀行資訊管理 RESTful API | .NET 9.0</p>
+            <p style="margin-top: 10px; opacity: 0.8;">文件產生時間: 2026-01-10 | 版本 1.0</p>
+            <p style="font-size: 0.9em; margin-top: 5px;">© NIBankECheck - GitHub Copilot 自動生成</p>
+        </footer>
+    </div>
+</body>
+</html>

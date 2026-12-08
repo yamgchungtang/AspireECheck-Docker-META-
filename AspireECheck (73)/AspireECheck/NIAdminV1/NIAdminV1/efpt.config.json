@@ -1,0 +1,502 @@
+﻿{
+   "CodeGenerationMode": 4,
+   "ContextClassName": "UTF-MegaContext",
+   "ContextNamespace": null,
+   "FilterSchemas": false,
+   "IncludeConnectionString": false,
+   "ModelNamespace": null,
+   "OutputContextPath": null,
+   "OutputPath": "ModelsInbound",
+   "PreserveCasingWithRegex": true,
+   "ProjectRootNamespace": "NIAdminV1",
+   "Schemas": null,
+   "SelectedHandlebarsLanguage": 2,
+   "SelectedToBeGenerated": 0,
+   "T4TemplatePath": null,
+   "Tables": [
+      {
+         "Name": "[dbo].[accessto]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[accessto2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[allbankdata]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[allbankdata_backup]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[allbankdata_tp_tc]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[apply]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[bankid]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[bankid2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[bkerd]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[bkerd2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[blacks]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[branch]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[branchcount]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[branchcountlista]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[branchcountlistb]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[branchoutwards]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[brhmonth]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[brhpreset]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[brhstatus]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[brhstatus_backup]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[brhstatus_tc]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[brhstatus_tp]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[brhtally]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[cbkseal]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[center_view]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[check0d]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[check0d2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[checkcollector]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[ck05_errorcode]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[companyid_mapping]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[config]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[config2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[convert1]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[convert2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[convert4]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[court_errorcode]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[cusstatus_errorcode]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[dispatch]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[displaymessage]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[displaymessage_central]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[dvd1]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[dvd2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[dvdsql]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[dvdthread]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[echeck]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[erd]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[erd_temp]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[erd_temp2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[erd2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[erdsecond]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[erdtest]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[errorcode_mapping]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[fill3]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[group_errorcode]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[idstatus]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[ipmapgroup_errorcode]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[ipmapgroup1_errorcode]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[jourtotlj]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[ldap]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[ldap_temp]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[ldapsecond]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[ldapvalue]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[link]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[micr_temp]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[mrdf]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[mrdf_temp]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[mrdf2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[mrdfsecond]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[mycount]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[nigroup]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[nigroup2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[niusers]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[packageno]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[pagea]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[perpetualcalender]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[pg_largeobject]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[pg_largeobject2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[pg_mon]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[processstatus]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[prop]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[reject_errorcode]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[report]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[rerd]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[sbkseal]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[sealerr]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[sealupdate]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[serialno]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[server]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[smslog]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[smslogbkup]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[smslogtest]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[smstmf]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[smstmh]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[smstmhtest]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[success_errorcode]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[temp_in_bkerd]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[total]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[user]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[user_branch]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[user_branch_backup]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[user_branch_tc]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[user_branch_tp]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[usercheckconfig]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[userlog]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[vab]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[work_branch]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[work_month]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[xerror]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[zt_checkop]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[zt_dohf]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[zt_dohf2]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[zt_dohf4]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[zt_dohf94]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[zt_dohfbk]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[zt_dohflog]",
+         "ObjectType": 0
+      }
+   ],
+   "UiHint": null,
+   "UncountableWords": null,
+   "UseAsyncStoredProcedureCalls": true,
+   "UseBoolPropertiesWithoutDefaultSql": false,
+   "UseDatabaseNames": true,
+   "UseDateOnlyTimeOnly": true,
+   "UseDbContextSplitting": false,
+   "UseDecimalDataAnnotationForSprocResult": true,
+   "UseFluentApiOnly": false,
+   "UseHandleBars": false,
+   "UseHierarchyId": false,
+   "UseInflector": true,
+   "UseLegacyPluralizer": false,
+   "UseManyToManyEntity": false,
+   "UseNoDefaultConstructor": false,
+   "UseNoNavigations": false,
+   "UseNoObjectFilter": false,
+   "UseNodaTime": false,
+   "UseNullableReferences": false,
+   "UsePrefixNavigationNaming": false,
+   "UseSchemaFolders": false,
+   "UseSchemaNamespaces": false,
+   "UseSpatial": false,
+   "UseT4": false
+}

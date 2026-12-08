@@ -1,0 +1,400 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ObjectCloner & JsonCloner - 物件深度複製工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; 
+            line-height: 1.6; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 15px;
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            border-radius: 10px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        header { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            padding: 30px; 
+            text-align: center; 
+        }
+        header h1 { font-size: 2em; margin-bottom: 5px; }
+        .subtitle { opacity: 0.9; font-size: 1.1em; }
+        .meta { 
+            background: #f8f9fa; 
+            padding: 15px 30px; 
+            border-bottom: 3px solid #667eea;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .meta-item { display: flex; gap: 8px; }
+        .meta-label { font-weight: bold; color: #5a67d8; }
+        .content { padding: 30px; }
+        h2 { 
+            color: #5a67d8; 
+            border-bottom: 2px solid #667eea; 
+            padding-bottom: 8px; 
+            margin: 30px 0 15px 0; 
+        }
+        h3 { color: #764ba2; margin: 20px 0 10px 0; font-size: 1.2em; }
+        .method { 
+            background: #f7fafc; 
+            border-left: 4px solid #5a67d8; 
+            padding: 15px; 
+            margin: 15px 0; 
+            border-radius: 4px; 
+        }
+        .method:hover { box-shadow: 0 2px 8px rgba(90,103,216,0.2); }
+        .badge { 
+            display: inline-block; 
+            padding: 3px 8px; 
+            border-radius: 4px; 
+            font-size: 0.8em; 
+            margin-right: 5px; 
+            font-weight: 600;
+        }
+        .badge-reflection { background: #fed7d7; color: #742a2a; }
+        .badge-json { background: #c6f6d5; color: #22543d; }
+        .badge-generic { background: #d6bcfa; color: #44337a; }
+        .badge-automapper { background: #feebc8; color: #7c2d12; }
+        code { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 2px 6px; 
+            border-radius: 3px; 
+            font-family: 'Consolas', monospace; 
+        }
+        pre { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 15px; 
+            border-radius: 5px; 
+            overflow-x: auto; 
+            margin: 10px 0; 
+            font-size: 0.9em;
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin: 15px 0; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        thead { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        th, td { padding: 10px; text-align: left; }
+        td { border-bottom: 1px solid #e0e0e0; }
+        tbody tr:hover { background: #f7fafc; }
+        .alert { 
+            padding: 12px 15px; 
+            border-radius: 5px; 
+            margin: 15px 0; 
+            border-left: 4px solid;
+        }
+        .alert-info { background: #bee3f8; border-color: #3182ce; color: #2c5282; }
+        .alert-success { background: #c6f6d5; border-color: #38a169; color: #22543d; }
+        .alert-warning { background: #feebc8; border-color: #ed8936; color: #7c2d12; }
+        footer { 
+            background: #2d2d2d; 
+            color: white; 
+            text-align: center; 
+            padding: 20px; 
+            margin-top: 30px; 
+        }
+        .toc { 
+            background: #f7fafc; 
+            border-radius: 6px; 
+            padding: 15px; 
+            margin-bottom: 20px; 
+            border: 2px solid #667eea;
+        }
+        .toc ul { list-style: none; }
+        .toc li { padding: 5px 0; }
+        .toc a { color: #5a67d8; text-decoration: none; }
+        .toc a:hover { color: #764ba2; text-decoration: underline; }
+        .class-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        .class-card h3 { color: white; margin-top: 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📦 ObjectCloner & JsonCloner</h1>
+            <p class="subtitle">物件深度複製工具 - 反射版 vs JSON版</p>
+            <p style="margin-top: 8px; font-size: 0.9em;">NIECheckCommon v1.0 | .NET 9.0</p>
+        </header>
+
+        <div class="meta">
+            <div class="meta-item">
+                <span class="meta-label">命名空間:</span>
+                <code>NIECheckCommon.Common</code>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">類別數:</span>
+                <span>2 個靜態類別</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">方法總數:</span>
+                <span>5 個公開方法</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">依賴:</span>
+                <code>AutoMapper, Newtonsoft.Json</code>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- TOC -->
+            <div class="toc">
+                <h3 style="color: #5a67d8; margin-top: 0;">📑 快速導航</h3>
+                <ul>
+                    <li><a href="#overview">📋 概述與比較</a></li>
+                    <li><a href="#objectcloner">🔧 ObjectCloner (反射版)</a></li>
+                    <li><a href="#jsoncloner">📄 JsonCloner (JSON版)</a></li>
+                    <li><a href="#scenarios">🎯 場景選擇</a></li>
+                </ul>
+            </div>
+
+            <!-- Overview -->
+            <h2 id="overview">📋 概述與比較</h2>
+            
+            <div class="class-card">
+                <h3>1️⃣ ObjectCloner - 反射版</h3>
+                <p><strong>特點:</strong> Duck Typing、私有成員、AutoMapper整合</p>
+                <p><strong>方法:</strong> DuckCopyDeep, DuckCopyDeepT, DeepClone</p>
+            </div>
+
+            <div class="class-card">
+                <h3>2️⃣ JsonCloner - JSON版</h3>
+                <p><strong>特點:</strong> 簡單易用、完全獨立、CamelCase支援</p>
+                <p><strong>方法:</strong> DeepCopy, DeepClone</p>
+            </div>
+
+            <h3>快速比較</h3>
+            <table>
+                <thead>
+                    <tr><th>特性</th><th>ObjectCloner</th><th>JsonCloner</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>速度</td><td>⚡⚡⚡ 快</td><td>⚡⚡ 中等</td></tr>
+                    <tr><td>記憶體</td><td>✅ 低</td><td>⚠️ 高</td></tr>
+                    <tr><td>使用難度</td><td>⚠️ 中等</td><td>✅ 簡單</td></tr>
+                    <tr><td>私有成員</td><td>✅ 支援</td><td>❌ 不支援</td></tr>
+                    <tr><td>命名轉換</td><td>❌ 不支援</td><td>✅ CamelCase</td></tr>
+                </tbody>
+            </table>
+
+            <!-- ObjectCloner -->
+            <h2 id="objectcloner">🔧 ObjectCloner - 反射版</h2>
+
+            <div class="method">
+                <h3>DuckCopyDeep(object dst, object src)</h3>
+                <p><span class="badge badge-reflection">反射</span> <span class="badge badge-generic">Duck Typing</span></p>
+                <pre>public static void DuckCopyDeep(object dst, object src)</pre>
+                <p><strong>用途:</strong> 通過名稱匹配深度複製物件（支援private成員）</p>
+                
+                <h4>範例</h4>
+                <pre>var source = new Person { Name = "Alice", Age = 30 };
+var target = new PersonDto();
+ObjectCloner.DuckCopyDeep(target, source);
+// target.Name = "Alice", target.Age = 30</pre>
+
+                <div class="alert alert-info">
+                    <strong>特點:</strong> 複製 public/private 成員、遞迴處理巢狀物件、只複製同名成員
+                </div>
+            </div>
+
+            <div class="method">
+                <h3>DuckCopyDeepT&lt;TTarget, TSource&gt;(...)</h3>
+                <p><span class="badge badge-reflection">反射</span> <span class="badge badge-generic">泛型</span></p>
+                <pre>public static TTarget DuckCopyDeepT&lt;TTarget, TSource&gt;(TTarget dst, TSource src)</pre>
+                <p><strong>用途:</strong> 泛型版本，提供型別安全</p>
+                
+                <h4>範例</h4>
+                <pre>var result = ObjectCloner.DuckCopyDeepT(new PersonDto(), person);
+// result 型別為 PersonDto（明確）</pre>
+            </div>
+
+            <div class="method">
+                <h3>DeepClone&lt;Tin, Tout&gt;(...)</h3>
+                <p><span class="badge badge-automapper">AutoMapper</span> <span class="badge badge-generic">條件式</span></p>
+                <pre>public static Tout DeepClone&lt;Tin, Tout&gt;(Tin source, Tout dest)</pre>
+                <p><strong>用途:</strong> 只複製來源中非 null 的成員（部分更新）</p>
+                
+                <h4>範例</h4>
+                <pre>var existing = new Person { Name = "Alice", Age = 30, Email = "old@test.com" };
+var update = new Person { Email = "new@test.com" }; // 只更新 Email
+var result = ObjectCloner.DeepClone(update, existing);
+// result.Name = "Alice" (保留), result.Email = "new@test.com" (更新)</pre>
+
+                <div class="alert alert-warning">
+                    <strong>⚠️ 注意:</strong> 每次建立新 MapperConfiguration，高頻呼叫時建議快取
+                </div>
+            </div>
+
+            <!-- JsonCloner -->
+            <h2 id="jsoncloner">📄 JsonCloner - JSON版</h2>
+
+            <div class="method">
+                <h3>DeepCopy&lt;T&gt;(T source)</h3>
+                <p><span class="badge badge-json">JSON</span> <span class="badge badge-generic">同型別</span></p>
+                <pre>public static T DeepCopy&lt;T&gt;(T source)</pre>
+                <p><strong>用途:</strong> 最簡單的深度複製方法</p>
+                
+                <h4>範例</h4>
+                <pre>var original = new Order { Id = 1, Items = new List&lt;string&gt; { "A", "B" } };
+var copy = JsonCloner.DeepCopy(original);
+copy.Items.Add("C");
+// original.Items 仍然只有 ["A", "B"]</pre>
+
+                <div class="alert alert-success">
+                    <strong>✅ 優點:</strong> 一行搞定、完全獨立、自動處理複雜結構
+                </div>
+            </div>
+
+            <div class="method">
+                <h3>DeepClone&lt;Tin, Tout&gt;(Tin source)</h3>
+                <p><span class="badge badge-json">JSON</span> <span class="badge badge-generic">跨型別</span> <span class="badge badge-generic">CamelCase</span></p>
+                <pre>public static Tout DeepClone&lt;Tin, Tout&gt;(Tin source)</pre>
+                <p><strong>用途:</strong> 跨型別複製，自動處理 PascalCase ↔ camelCase</p>
+                
+                <h4>命名轉換</h4>
+                <table>
+                    <thead><tr><th>C# (PascalCase)</th><th>JavaScript (camelCase)</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>UserName</code></td><td><code>userName</code></td></tr>
+                        <tr><td><code>OrderItems</code></td><td><code>orderItems</code></td></tr>
+                    </tbody>
+                </table>
+
+                <h4>範例</h4>
+                <pre>// C# Entity → JavaScript DTO
+public class UserEntity { public int UserId { get; set; } }
+public class UserDto { public int userId { get; set; } }
+
+var entity = new UserEntity { UserId = 1 };
+var dto = JsonCloner.DeepClone&lt;UserEntity, UserDto&gt;(entity);
+// dto.userId = 1</pre>
+            </div>
+
+            <!-- Scenarios -->
+            <h2 id="scenarios">🎯 場景選擇指南</h2>
+            <table>
+                <thead>
+                    <tr><th>場景</th><th>推薦方法</th><th>原因</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>相同型別複製</td>
+                        <td><code>JsonCloner.DeepCopy&lt;T&gt;</code></td>
+                        <td>最簡單，一行搞定</td>
+                    </tr>
+                    <tr>
+                        <td>API DTO 轉換</td>
+                        <td><code>JsonCloner.DeepClone&lt;Tin,Tout&gt;</code></td>
+                        <td>自動 camelCase</td>
+                    </tr>
+                    <tr>
+                        <td>高效能需求</td>
+                        <td><code>ObjectCloner.DuckCopyDeepT</code></td>
+                        <td>避免JSON開銷</td>
+                    </tr>
+                    <tr>
+                        <td>部分更新 (PATCH)</td>
+                        <td><code>ObjectCloner.DeepClone</code></td>
+                        <td>條件式複製</td>
+                    </tr>
+                    <tr>
+                        <td>私有成員複製</td>
+                        <td><code>ObjectCloner.DuckCopyDeep</code></td>
+                        <td>反射存取</td>
+                    </tr>
+                    <tr>
+                        <td>測試資料準備</td>
+                        <td><code>JsonCloner.DeepCopy&lt;T&gt;</code></td>
+                        <td>快速建立副本</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>完整範例</h3>
+            <div class="method">
+                <h4>範例 1: 選擇合適方法</h4>
+                <pre>// 場景 1: 簡單複製
+var copy = JsonCloner.DeepCopy(original); // ✅ 最簡單
+
+// 場景 2: 高效能跨型別
+var dto = ObjectCloner.DuckCopyDeepT&lt;PersonDto, Person&gt;(new PersonDto(), person);
+
+// 場景 3: API 回應 (camelCase)
+var api = JsonCloner.DeepClone&lt;Entity, ApiDto&gt;(entity);
+
+// 場景 4: 部分更新
+var updated = ObjectCloner.DeepClone(updateDto, existing);</pre>
+            </div>
+
+            <div class="method">
+                <h4>範例 2: Web API 使用</h4>
+                <pre>[HttpGet("{id}")]
+public IActionResult GetUser(int id)
+{
+    var user = _context.Users.Find(id);
+    var response = JsonCloner.DeepClone&lt;User, UserApiResponse&gt;(user);
+    return Ok(response); // 自動 camelCase
+}
+
+[HttpPatch("{id}")]
+public IActionResult PatchUser(int id, UserUpdateDto dto)
+{
+    var existing = _context.Users.Find(id);
+    var updated = ObjectCloner.DeepClone(dto, existing); // 只更新非null
+    _context.SaveChanges();
+    return Ok(updated);
+}</pre>
+            </div>
+
+            <h3>⚠️ 重要注意事項</h3>
+            <div class="alert alert-warning">
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>❌ 兩種方法都<strong>不處理循環參照</strong></li>
+                    <li>⚠️ 需要無參數建構子</li>
+                    <li>⚠️ JSON版效能較慢，不適合高頻呼叫</li>
+                    <li>⚠️ 反射版在除錯時較困難</li>
+                    <li>✅ 兩者都是執行緒安全</li>
+                </ul>
+            </div>
+
+            <h3>📚 快速參考</h3>
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; font-family: 'Consolas', monospace;">
+                <pre style="background: transparent; padding: 0; margin: 0;">// 反射版 - 高效能
+ObjectCloner.DuckCopyDeep(target, source);
+var result = ObjectCloner.DuckCopyDeepT&lt;TTarget, TSource&gt;(target, source);
+var partial = ObjectCloner.DeepClone(source, dest); // 條件式
+
+// JSON版 - 簡單易用
+var copy = JsonCloner.DeepCopy(original);
+var dto = JsonCloner.DeepClone&lt;Entity, Dto&gt;(entity); // CamelCase</pre>
+            </div>
+        </div>
+
+        <footer>
+            <p><strong>📦 NIECheckCommon.Common - Clone Tools</strong></p>
+            <p>物件深度複製工具 | .NET 9.0</p>
+            <p style="margin-top: 10px; opacity: 0.8;">文件產生時間: 2026-01-09 | 版本 1.0</p>
+            <p style="font-size: 0.9em; margin-top: 5px;">© NIECheckCommon - GitHub Copilot 自動生成</p>
+        </footer>
+    </div>
+</body>
+</html>

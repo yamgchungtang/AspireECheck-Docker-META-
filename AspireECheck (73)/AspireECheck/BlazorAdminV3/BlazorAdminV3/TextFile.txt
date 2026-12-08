@@ -1,0 +1,1293 @@
+﻿<TelerikMenu Data="@MenuItems" />
+
+@code {
+    public List<MenuItem> MenuItems { get; set; }
+
+    public class MenuItem
+    {
+        public string Text { get; set; }
+        public string Url { get; set; }
+        public List<MenuItem> Items { get; set; }
+    }
+
+    protected override void OnInitialized()
+    {
+        MenuItems = new List<MenuItem>
+        {
+            new MenuItem
+            {
+                Text = "Company",
+                Items = new List<MenuItem>
+                {
+                    new MenuItem { Text = "Overview", Url = "company/overview" },
+                    new MenuItem { Text = "Events", Url = "company/events" },
+                    new MenuItem { Text = "Careers", Url = "company/careers" }
+                }
+            },
+            new MenuItem
+            {
+                Text = "Services",
+                Items = new List<MenuItem>
+                {
+                    new MenuItem { Text = "Consulting", Url = "consultingservices" },
+                    new MenuItem { Text = "Education", Url = "education" }
+                }
+            }
+        };
+
+        base.OnInitialized();
+    }
+}
+
+
+@page "/my-page/{id:int}"
+<h1>My Page</h1>
+<p>Received ID: @id</p>
+
+
+
+@inject NavigationManager Navigation
+<h1>Query Parameter Example</h1>
+<p>Received Value: @Navigation.Uri.Split('?')[1]</p>
+
+
+<!-- ParentComponent.razor -->
+<ChildComponent Title="Hello from Parent" />
+<!-- ChildComponent.razor -->
+<p>@Title</p>
+@code {
+    [Parameter]
+    public string Title { get; set; } = "Default Title";
+}
+
+
+// MyDataService.cs
+public class MyDataService
+{
+    public string SharedValue { get; set; }
+}
+<!-- MyComponent.razor -->
+@inject MyDataService DataService
+<p>Shared Value: @DataService.SharedValue</p>
+
+
+//////////////////http, user 
+@page "/"
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<h3>ClaimsPrincipal Data</h3>
+<button @onclick="GetClaimsPrincipalData">Get ClaimsPrincipal Data</button>
+<p>@_authMessage</p>
+@if (_claims.Count() > 0)
+{
+    <ul>
+        @foreach (var claim in _claims)
+        {
+            <li>@claim.Type – @claim.Value</li>
+        }
+    </ul>
+}
+
+@code {
+    private string _authMessage;
+    private IEnumerable<Claim> _claims = Enumerable.Empty<Claim>();
+
+    private async Task GetClaimsPrincipalData()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity.IsAuthenticated)
+        {
+            _authMessage = $"{user.Identity.Name} is authenticated.";
+            _claims = user.Claims;
+        }
+        else
+        {
+            _authMessage = "The user is NOT authenticated.";
+        }
+    }
+}
+
+
+//httpclient
+
+@inject HttpClient HttpClient
+@code {
+    private WeatherForecast[] forecasts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        forecasts = await HttpClient.GetFromJsonAsync<WeatherForecast[]>("api/weather");
+    }
+}
+
+//
+services.AddHttpClient("MyApi", client =>
+{
+    client.BaseAddress = new Uri("https://api.example.com/");
+});
+@inject IHttpClientFactory HttpClientFactory
+
+@code {
+    private HttpClient MyApiClient;
+
+    protected override void OnInitialized()
+    {
+        MyApiClient = HttpClientFactory.CreateClient("MyApi");
+    }
+}
+
+// session
+public class SessionState
+{
+    public string SomeProperty { get; set; }
+    public int AnotherProperty { get; set; }
+}
+
+// session
+@page "/"
+@inject Blazored.SessionStorage.ISessionStorageService sessionStorage
+
+<h2>@Name</h2>
+<button @onclick="Clear">Clear Session</button>
+
+@code {
+    public string Name;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await sessionStorage.SetItemAsync("ID", "20019");
+        await sessionStorage.SetItemAsync("Name", "John Smith");
+
+        Name = $"ID: {await sessionStorage.GetItemAsync<string>("ID")} | Name: {await sessionStorage.GetItemAsync<string>("Name")}";
+    }
+
+    public async void Clear()
+    {
+        // This will clear the session data
+        await sessionStorage.ClearAsync();
+    }
+}
+// session
+@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+
+@code {
+    private string title;
+
+    protected override void OnInitialized()
+    {
+        title = HttpContextAccessor.HttpContext.Session.GetString("Title");
+    }
+}
+
+<TelerikMenu Data="@MenuItems" OnClick="HandleMenuItemClick" />
+<TelerikMenu Data="@MenuItems" OnItemRender="CustomizeMenuItem" />
+void HandleMenuItemClick(MenuItem item)
+{
+    // Handle menu item click logic
+    // You can access item properties (e.g., item.Text, item.Url)
+}
+
+void CustomizeMenuItem(MenuItemRenderEventArgs args)
+{
+    // Customize the appearance of the rendered menu item
+    // You can access args properties (e.g., args.Text, args.Url)
+}
+
+///////////////////////////////////////////////////////////////////////////////////
+protected async override Task OnAfterRenderAsync(bool firstRender)
+{
+    await jsRuntime.InvokeVoidAsync("JsFunctions.addKeyboardListenerEvent");
+}
+Make sure to implement the corresponding JavaScript function (JsFunctions.addKeyboardListenerEvent) 
+to handle the keyboard events.
+
+
+///////////////////////////////////////////////////////////////
+//step1
+public class CustomEventHelper
+{
+    private readonly Func<EventArgs, Task> _callback;
+
+    public CustomEventHelper(Func<EventArgs, Task> callback)
+    {
+        _callback = callback;
+    }
+
+    [JSInvokable]
+    public Task OnCustomEvent(EventArgs args) => _callback(args);
+}
+///////////
+//step2
+public class CustomEventInterop : IDisposable
+{
+    private readonly IJSRuntime _jsRuntime;
+    private DotNetObjectReference<CustomEventHelper> _reference;
+
+    public CustomEventInterop(IJSRuntime jsRuntime)
+    {
+        _jsRuntime = jsRuntime;
+    }
+
+    public ValueTask<string> SetupCustomEventCallback(Func<EventArgs, Task> callback)
+    {
+        _reference = DotNetObjectReference.Create(new CustomEventHelper(callback));
+        // Call a JavaScript function to set up the event listener
+        return _jsRuntime.InvokeAsync<string>("JsFunctions.addCustomEventListener", _reference);
+    }
+
+    public void Dispose()
+    {
+        _reference?.Dispose();
+    }
+}
+///////////////
+//step3
+// JavaScript code
+document.addEventListener('paste', function (event) {
+    const customEvent = new CustomEvent('custompaste', {
+        bubbles: true,
+        detail: {
+            pastedData: event.clipboardData.getData('text/plain'),
+            eventTimestamp: new Date().toISOString()
+        }
+    });
+    document.dispatchEvent(customEvent);
+});
+//////////////////
+//step4
+@inject IJSRuntime JSRuntime
+
+@code {
+    private string pastedData = "No data pasted yet";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var customEventInterop = new CustomEventInterop(JSRuntime);
+        await customEventInterop.SetupCustomEventCallback(HandleCustomPasteEvent);
+    }
+
+    private Task HandleCustomPasteEvent(EventArgs args)
+    {
+        // Handle the custom event here
+        // Access custom properties from args
+        var customArgs = args as CustomPasteEventArgs;
+        if (customArgs != null)
+        {
+            pastedData = customArgs.PastedData;
+        }
+        return Task.CompletedTask;
+    }
+}
+///////////////////////////////////////////////////////////////////
+function isAcrobatPDFReaderInstalled() {
+    let isInstalled = false;
+    if (navigator.plugins) {
+        for (let i = 0; i < navigator.plugins.length; i++) {
+            if (navigator.plugins[i].name.includes('Adobe Acrobat')) {
+                isInstalled = true;
+                break;
+            }
+        }
+    }
+    return isInstalled;
+}
+
+
+ <iframe src="https://udn.com/news/index" width="100%" height="auto" frameborder="1"></iframe>
+
+
+ /* In custom-font.css */
+@font-face {
+    font-family: 'MyCustomFont';
+    src: url('../fonts/MyCustomFont.ttf') format('truetype');
+}
+<!-- In MainLayout.razor -->
+<HeadContent>
+    <link href="css/custom-font.css" rel="stylesheet" />
+</HeadContent>
+<!-- In your Blazor component -->
+<style>
+    body {
+        font-family: 'MyGoogleFont', sans-serif;
+    }
+</style>
+
+//////////////////////////////////////////////////////////////////////
+/* In site.css */
+@font-face {
+    font-family: 'MyGoogleFont';
+    src: url('../fonts/MyGoogleFont.woff');
+}
+
+<!-- In your Blazor component -->
+<style>
+    body {
+        font-family: 'MyGoogleFont', sans-serif;
+    }
+</style>
+
+<!-- In MainLayout.razor -->
+<HeadContent>
+    <link href="css/custom-font.css" rel="stylesheet" />
+</HeadContent>
+
+
+
+console.log(isAcrobatPDFReaderInstalled());
+
+////////////////////////////////////////////////////
+using System.Xml.Linq;
+using Telerik.Windows.Documents.Fixed.Model;
+using Telerik.Windows.Documents.Fixed.Model.Editing;
+using Telerik.Windows.Documents.Fixed.Model.Editing.Flow;
+using Telerik.Windows.Documents.Fixed.FormatProviders.Pdf;
+
+public void GeneratePdfFromXml(string xmlFilePath, string pdfOutputPath)
+{
+    // Load the XML file
+    var xmlDoc = XDocument.Load(xmlFilePath);
+
+    // Create a PDF document
+    RadFixedDocument document = new RadFixedDocument();
+
+    // Add a page
+    RadFixedPage page = document.Pages.AddPage();
+    page.Size = new Telerik.Windows.Documents.Media.Size(595, 842); // A4 size
+
+    // Create editor for drawing text
+    FixedContentEditor editor = new FixedContentEditor(page);
+    editor.Position.Translate(50, 50); // Set margin
+
+    // Example: Add a title
+    editor.DrawText("Generated PDF from XML");
+
+    editor.Position.Translate(0, 30); // move down
+
+    // Loop through XML and add content
+    foreach (var element in xmlDoc.Root.Elements())
+    {
+        string line = $"{element.Name.LocalName}: {element.Value}";
+        editor.DrawText(line);
+        editor.Position.Translate(0, 20); // line spacing
+    }
+
+    // Save to PDF
+    PdfFormatProvider provider = new PdfFormatProvider();
+    using (var output = File.Create(pdfOutputPath))
+    {
+        provider.Export(document, output);
+    }
+}
+
+
+///////////////////////To calculate the sum of a column for all displayed rows////////
+@using Telerik.DataSource
+@using Telerik.DataSource.Extensions
+
+<TelerikGrid Data=@GridData TotalCount=@TotalCount OnRead="@LoadGridData" Pageable="true" FilterMode="Telerik.Blazor.GridFilterMode.FilterRow" Height="400px">
+    <GridColumns>
+        <GridColumn Field=@nameof(Order.Id) Title="ID" />
+        <GridColumn Field=@nameof(Order.Customer) Title="Customer" />
+        <GridColumn Field=@nameof(Order.Amount) Title="Amount" />
+    </GridColumns>
+</TelerikGrid>
+
+<p><strong>Total Amount (displayed rows):</strong> @DisplayedAmountSum</p>
+
+/////////////////////////To calculate the sum of a column for all displayed rows//////
+@code {
+    private List<Order> AllOrders = new();
+    private List<Order> GridData = new();
+    private int TotalCount = 0;
+    private decimal DisplayedAmountSum = 0;
+
+    protected override void OnInitialized()
+    {
+        // Load all data (from DB or service)
+        AllOrders = new List<Order>
+        {
+            new Order { Id = 1, Customer = "Alice", Amount = 100 },
+            new Order { Id = 2, Customer = "Bob", Amount = 200 },
+            new Order { Id = 3, Customer = "Charlie", Amount = 150 },
+            // Add more orders as needed
+        };
+    }
+
+    private async Task LoadGridData(GridReadEventArgs args)
+    {
+        var queryable = AllOrders.AsQueryable();
+        var result = await queryable.ToDataSourceResultAsync(args.Request);
+
+        GridData = result.Data.Cast<Order>().ToList();
+        TotalCount = result.Total;
+
+        // Calculate sum of displayed rows (after filtering/paging)
+        DisplayedAmountSum = GridData.Sum(o => o.Amount);
+    }
+
+    public class Order
+    {
+        public int Id { get; set; }
+        public string Customer { get; set; }
+        public decimal Amount { get; set; }
+    }
+}
+
+///////////////////////////
+<dispatch id="form-006a" delay="10000" auto="true" time-base="true" start="20050120103000" end="21000120113000">
+			<domain>
+				<suffix>dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</suffix>
+				<RDN>dc=Item2</RDN>
+				<FDN>要項審核暫存</FDN>
+			</domain>
+			<rule>
+				<branch01>
+					<Qualifier>ERD_a7='0A0F0003'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=Item2,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch01>
+				<branch02>
+					<Qualifier>ERD_a9='0A0A0004'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=ItemCheck,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch02>
+				<branch03>
+					<Qualifier>ERD_a9='0A0D0001'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=ItemCheck,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch03>
+				<branch04>
+					<Qualifier>ERD_a9='0A0B0001'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=ItemCheck,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch04>
+				<branch05>
+					<Qualifier>ERD_a9='0A0E0001'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=ItemCheck,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch05>
+				<branch06>
+					<Qualifier>ERD_a9='0A0A0002'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=ItemCheck,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch06>
+				<branch11>
+					<Qualifier>ERD_a9='0A0A0011'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=ItemCheck,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch11>
+				<branch12>
+					<Qualifier>ERD_a9='0A0A0012'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=ItemCheck,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch12>
+				<branch13>
+					<Qualifier>ERD_a9='0A0A0003'</Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=ItemCheck,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch13>
+				<branch14>
+					<Qualifier></Qualifier>
+					<Verb>move</Verb>
+					<Target>dc=ItemCheck,dc=Server,dc=VM BANK,dc=Check,dc=NIBOX</Target>
+				</branch14>
+			</rule>
+		</dispatch>
+
+
+//////////////////////////////////////////////////
+@inject MyApiClient ApiClient
+
+@code {
+    private List<LdapStatDto> LdapStats = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await ApiClient.GetLdapStatisticsAsync();
+
+        // result is ICollection<object>, need to cast or deserialize
+        LdapStats = result
+            .Select(item => JsonSerializer.Deserialize<LdapStatDto>(item.ToString()))
+            .ToList();
+    }
+
+    public class LdapStatDto
+    {
+        public string VmSdn { get; set; }
+        public int Count { get; set; }
+    }
+}
+////////////////////////
+   @foreach (var property in InData0.GetType().GetProperties())
+                                    {
+                                        if (property.Name == "ErdDn" || property.Name == "ErdTime")
+                                        {
+                                            <FormItem Field="@property.Name" Enabled="false" />
+                                        }
+                                        else if (property.Name == "ErdVersion" || property.Name == "ErdRefcount" || property.Name == "ErdNistatus"
+                                        || property.Name == "ErdBeginstatus" || property.Name == "ErdFiletrue" || property.Name == "ErdFilefalse"
+                                        || property.Name == "ErdA6" || property.Name == "ErdA7" || property.Name == "ErdA8"
+                                        || property.Name == "ErdN4" || property.Name == "ErdN6"
+                                        )
+                                        {
+
+                                        }
+                                        else if (property.Name == "ErdA1" || property.Name == "ErdA2" || property.Name == "ErdA3" || property.Name == "ErdA5"
+                                        || property.Name == "ErdA10" || property.Name == "ErdN3" || property.Name == "ErdN5" || property.Name == "ErdN8"
+                                        )
+                                        {
+                                            <FormItem Field="@property.Name" Enabled="false" />
+                                        }
+                                        else
+                                        {
+                                            <FormItem Field="@property.Name" />
+                                        }
+
+                                    }
+
+
+//////////////////////////////crud//////////////////////////////////////////////
+public class Product
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public string Category { get; set; }
+}
+//////////////////////////////////////////////////////////////////////////////////////
+@page "/product-grid"
+@using Telerik.Blazor.Components
+
+<TelerikGrid Data="@Products"
+             Editable="GridEditableSettings.EditOnRow"
+             EditMode="GridEditMode.Inline"
+             @ref="@GridRef"
+             Pageable="true"
+             Height="400px"
+             OnUpdate="@UpdateHandler"
+             OnCreate="@CreateHandler"
+             OnDelete="@DeleteHandler"
+             TItem="Product">
+    <GridColumns>
+        <GridColumn Field="Id" Title="ID" Editable="false" />
+        <GridColumn Field="Name" Title="Product Name" />
+
+        <GridColumn Field="Category" Title="Category">
+            <EditorTemplate>
+                <TelerikComboBox @bind-Value="@((context as Product).Category)"
+                                 Data="@CategoryOptions"
+                                 Placeholder="Select category"
+                                 ValueField="Value"
+                                 TextField="Text"
+                                 Width="100%" />
+            </EditorTemplate>
+        </GridColumn>
+
+        <GridCommandColumn>
+            <GridCommandButton Command="Edit">Edit</GridCommandButton>
+            <GridCommandButton Command="Delete">Delete</GridCommandButton>
+            <GridCommandButton Command="Save">Save</GridCommandButton>
+            <GridCommandButton Command="Cancel">Cancel</GridCommandButton>
+        </GridCommandColumn>
+    </GridColumns>
+</TelerikGrid>
+
+@code {
+    private TelerikGrid<Product> GridRef { get; set; }
+
+    private List<Product> Products = new()
+    {
+        new Product { Id = 1, Name = "Apple", Category = "Fruit" },
+        new Product { Id = 2, Name = "Carrot", Category = "Vegetable" }
+    };
+
+    private List<CategoryItem> CategoryOptions = new()
+    {
+        new CategoryItem { Text = "Fruit", Value = "Fruit" },
+        new CategoryItem { Text = "Vegetable", Value = "Vegetable" },
+        new CategoryItem { Text = "Meat", Value = "Meat" }
+    };
+
+    private void UpdateHandler(GridCommandEventArgs e)
+    {
+        var updated = e.Item as Product;
+        var index = Products.FindIndex(p => p.Id == updated.Id);
+        if (index >= 0)
+        {
+            Products[index] = updated;
+        }
+    }
+
+    private void CreateHandler(GridCommandEventArgs e)
+    {
+        var newItem = e.Item as Product;
+        newItem.Id = Products.Max(p => p.Id) + 1;
+        Products.Add(newItem);
+    }
+
+    private void DeleteHandler(GridCommandEventArgs e)
+    {
+        var item = e.Item as Product;
+        Products.Remove(item);
+    }
+
+    public class CategoryItem
+    {
+        public string Text { get; set; }
+        public string Value { get; set; }
+    }
+}
+///////////////////////////////////////////////////
+"base" – default color (no special emphasis)
+
+"primary" – the main accent color (commonly blue)
+
+"secondary" – secondary accent (often gray or teal)
+
+"tertiary" – lighter/less prominent than secondary (depending on theme)
+
+"info" – typically cyan or light blue
+
+"success" – green (used for positive actions)
+
+"warning" – yellow/orange (used for caution)
+
+"error" or "danger" – red (used for destructive or alert actions)
+
+"dark" – dark gray/black
+
+"light" – light gray/white
+
+///////////////////////////////////////////////////////////////////////
+@page "/image-processor"
+@inject IWebHostEnvironment Env
+
+<h3>Image Processor with Magick.NET</h3>
+
+<InputFile OnChange="@OnFileSelected" />
+
+@if (base64Image != null)
+{
+    <img src="data:image/jpeg;base64,@base64Image" style="max-width: 500px;" />
+}
+
+@code {
+    private string? base64Image;
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+        using var ms = new MemoryStream();
+        await stream.CopyToAsync(ms);
+
+        base64Image = ProcessImage(ms.ToArray());
+    }
+
+    private string ProcessImage(byte[] imageBytes)
+    {
+        using var image = new ImageMagick.MagickImage(imageBytes);
+
+        // Apply effects
+        image.Contrast(true);  // Increase contrast
+        image.BrightnessContrast(new Percentage(10), new Percentage(30));
+        image.Resize(600, 0); // Resize to width 600px
+
+        using var outputStream = new MemoryStream();
+        image.Format = ImageMagick.MagickFormat.Jpeg;
+        image.Write(outputStream);
+
+        return Convert.ToBase64String(outputStream.ToArray());
+    }
+}
+//////////////////////////////////////////////////
+@using System.Text.RegularExpressions
+@using ImageMagick
+
+@if (!string.IsNullOrEmpty(ProcessedImageBase64))
+{
+    <img src="data:image/jpeg;base64,@ProcessedImageBase64" style="max-width: 500px;" />
+}
+
+@code {
+    [Parameter]
+    public string? ImageDataUrl { get; set; }
+
+    private string? ProcessedImageBase64;
+
+    protected override void OnParametersSet()
+    {
+        if (!string.IsNullOrEmpty(ImageDataUrl))
+        {
+            ProcessedImageBase64 = ProcessImageFromDataUrl(ImageDataUrl);
+        }
+    }
+
+    private string ProcessImageFromDataUrl(string dataUrl)
+    {
+        // Extract base64 content from data URL
+        var match = Regex.Match(dataUrl, @"data:image/(?<type>.+?);base64,(?<data>.+)");
+        if (!match.Success) return null;
+
+        var base64Data = match.Groups["data"].Value;
+        var imageBytes = Convert.FromBase64String(base64Data);
+
+        using var image = new MagickImage(imageBytes);
+
+        // Apply enhancements
+        image.Contrast(true);
+        image.BrightnessContrast(new Percentage(10), new Percentage(30));
+        image.Resize(600, 0); // Optional resize
+
+        using var output = new MemoryStream();
+        image.Format = MagickFormat.Jpeg;
+        image.Write(output);
+        return Convert.ToBase64String(output.ToArray());
+    }
+}
+/////////////////////////////////////////////////////////////////////////
+@using System.Text.RegularExpressions
+@using ImageMagick
+
+@if (!string.IsNullOrEmpty(ProcessedImageBase64))
+{
+    <img src="data:image/jpeg;base64,@ProcessedImageBase64" style="max-width: 100%;" />
+}
+
+@code {
+    [Parameter] public string? ImageDataUrl { get; set; }
+
+    [Parameter] public bool ApplyContrast { get; set; } = true;
+
+    [Parameter] public int BrightnessRatio { get; set; } = 0; // percentage
+
+    [Parameter] public int ContrastRatio { get; set; } = 0; // percentage
+
+    [Parameter] public int ResizeWidth { get; set; } = 600; // 0 = no resize
+
+    [Parameter] public bool Rotate180 { get; set; } = false;
+
+    private string? ProcessedImageBase64;
+
+    protected override void OnParametersSet()
+    {
+        if (!string.IsNullOrEmpty(ImageDataUrl))
+        {
+            ProcessedImageBase64 = ProcessImageFromDataUrl(ImageDataUrl);
+        }
+    }
+
+    private string ProcessImageFromDataUrl(string dataUrl)
+    {
+        var match = Regex.Match(dataUrl, @"data:image/(?<type>.+?);base64,(?<data>.+)");
+        if (!match.Success) return null;
+
+        var base64Data = match.Groups["data"].Value;
+        var imageBytes = Convert.FromBase64String(base64Data);
+
+        using var image = new MagickImage(imageBytes);
+
+        if (ApplyContrast)
+            image.Contrast(true);
+
+        if (BrightnessRatio != 0 || ContrastRatio != 0)
+        {
+            image.BrightnessContrast(
+                new Percentage(BrightnessRatio),
+                new Percentage(ContrastRatio));
+        }
+
+        if (Rotate180)
+        {
+            image.Rotate(180);
+        }
+
+        if (ResizeWidth > 0)
+        {
+            image.Resize(ResizeWidth, 0);
+        }
+
+        using var output = new MemoryStream();
+        image.Format = MagickFormat.Jpeg;
+        image.Write(output);
+        return Convert.ToBase64String(output.ToArray());
+    }
+}
+////////////////////////////////////////////////////////////////////////
+@using System.Text.RegularExpressions
+@using ImageMagick
+
+@if (!string.IsNullOrEmpty(ProcessedImageBase64))
+{
+    <img src="data:image/jpeg;base64,@ProcessedImageBase64" style="max-width: 100%;" />
+}
+
+@code {
+    [Parameter] public string? ImageDataUrl { get; set; }
+
+    [Parameter] public bool ApplyContrastStretch { get; set; } = true;
+
+    [Parameter] public int BrightnessRatio { get; set; } = 0;
+
+    [Parameter] public int ContrastRatio { get; set; } = 0;
+
+    [Parameter] public int ResizeWidth { get; set; } = 600;
+
+    [Parameter] public bool Rotate180 { get; set; } = false;
+
+    private string? ProcessedImageBase64;
+
+    protected override void OnParametersSet()
+    {
+        if (!string.IsNullOrEmpty(ImageDataUrl))
+        {
+            ProcessedImageBase64 = ProcessImageFromDataUrl(ImageDataUrl);
+        }
+    }
+
+    private string ProcessImageFromDataUrl(string dataUrl)
+    {
+        var match = Regex.Match(dataUrl, @"data:image/(?<type>.+?);base64,(?<data>.+)");
+        if (!match.Success) return null;
+
+        var base64Data = match.Groups["data"].Value;
+        var imageBytes = Convert.FromBase64String(base64Data);
+
+        using var image = new MagickImage(imageBytes);
+
+        if (ApplyContrastStretch)
+        {
+            image.ContrastStretch(); // Stretch darkest/lightest to full range
+        }
+
+        if (BrightnessRatio != 0 || ContrastRatio != 0)
+        {
+            image.BrightnessContrast(
+                new Percentage(BrightnessRatio),
+                new Percentage(ContrastRatio));
+        }
+
+        if (Rotate180)
+        {
+            image.Rotate(180);
+        }
+
+        if (ResizeWidth > 0)
+        {
+            image.Resize(ResizeWidth, 0);
+        }
+
+        using var output = new MemoryStream();
+        image.Format = MagickFormat.Jpeg;
+        image.Write(output);
+        return Convert.ToBase64String(output.ToArray());
+    }
+}
+////////////////////////////////////////////////
+@using System.Text.RegularExpressions
+@using ImageMagick
+@using Telerik.Blazor.Components
+
+<TelerikToolBar>
+    <ToolBarItems>
+        <ToolBarItem Type="ToolBarItemType.Button" Text="Apply" OnClick="@ApplyImageProcessing" Icon="check-circle" />
+        <ToolBarItem Type="ToolBarItemType.Separator" />
+        <ToolBarItem Type="ToolBarItemType.Template">
+            <label>
+                <input type="checkbox" @bind="ApplyContrastStretch" />
+                Contrast Stretch
+            </label>
+        </ToolBarItem>
+        <ToolBarItem Type="ToolBarItemType.Template">
+            <label>
+                Rotate 180°
+                <input type="checkbox" @bind="Rotate180" />
+            </label>
+        </ToolBarItem>
+        <ToolBarItem Type="ToolBarItemType.Template">
+            Brightness:
+            <input type="range" min="-100" max="100" step="5" @bind="BrightnessRatio" />
+            <span>@BrightnessRatio</span>
+        </ToolBarItem>
+        <ToolBarItem Type="ToolBarItemType.Template">
+            Contrast:
+            <input type="range" min="-100" max="100" step="5" @bind="ContrastRatio" />
+            <span>@ContrastRatio</span>
+        </ToolBarItem>
+        <ToolBarItem Type="ToolBarItemType.Template">
+            Resize Width:
+            <input type="number" min="0" step="50" @bind="ResizeWidth" />
+        </ToolBarItem>
+    </ToolBarItems>
+</TelerikToolBar>
+
+@if (!string.IsNullOrEmpty(ProcessedImageBase64))
+{
+    <img src="data:image/jpeg;base64,@ProcessedImageBase64" style="max-width: 100%; margin-top: 10px;" />
+}
+
+@code {
+    [Parameter] public string? ImageDataUrl { get; set; }
+
+    private bool ApplyContrastStretch { get; set; } = true;
+    private int BrightnessRatio { get; set; } = 0;
+    private int ContrastRatio { get; set; } = 0;
+    private int ResizeWidth { get; set; } = 600;
+    private bool Rotate180 { get; set; } = false;
+
+    private string? ProcessedImageBase64;
+
+    protected override void OnParametersSet()
+    {
+        // Auto process initially
+        ApplyImageProcessing();
+    }
+
+    private void ApplyImageProcessing()
+    {
+        if (!string.IsNullOrEmpty(ImageDataUrl))
+        {
+            ProcessedImageBase64 = ProcessImageFromDataUrl(ImageDataUrl);
+        }
+    }
+
+    private string ProcessImageFromDataUrl(string dataUrl)
+    {
+        var match = Regex.Match(dataUrl, @"data:image/(?<type>.+?);base64,(?<data>.+)");
+        if (!match.Success) return null;
+
+        var base64Data = match.Groups["data"].Value;
+        var imageBytes = Convert.FromBase64String(base64Data);
+
+        using var image = new MagickImage(imageBytes);
+
+        if (ApplyContrastStretch)
+            image.ContrastStretch();
+
+        if (BrightnessRatio != 0 || ContrastRatio != 0)
+        {
+            image.BrightnessContrast(
+                new Percentage(BrightnessRatio),
+                new Percentage(ContrastRatio));
+        }
+
+        if (Rotate180)
+            image.Rotate(180);
+
+        if (ResizeWidth > 0)
+            image.Resize(ResizeWidth, 0);
+
+        using var output = new MemoryStream();
+        image.Format = MagickFormat.Jpeg;
+        image.Write(output);
+        return Convert.ToBase64String(output.ToArray());
+    }
+}
+/////////////////////////////////////////////////////////////////////////
+@using System.Text.RegularExpressions
+@using ImageMagick
+@using Telerik.Blazor.Components
+
+<TelerikToolBar>
+    <ToolBarItems>
+        <ToolBarItem Type="ToolBarItemType.Template">
+            <label>
+                <input type="checkbox" @bind="ApplyContrastStretch" @onchange="OnAnyChange" />
+                Contrast Stretch
+            </label>
+        </ToolBarItem>
+        <ToolBarItem Type="ToolBarItemType.Template">
+            <label>
+                Rotate 180°
+                <input type="checkbox" @bind="Rotate180" @onchange="OnAnyChange" />
+            </label>
+        </ToolBarItem>
+        <ToolBarItem Type="ToolBarItemType.Template">
+            Brightness:
+            <input type="range" min="-100" max="100" step="5" @bind="BrightnessRatio" @oninput="OnAnyChange" />
+            <span>@BrightnessRatio</span>
+        </ToolBarItem>
+        <ToolBarItem Type="ToolBarItemType.Template">
+            Contrast:
+            <input type="range" min="-100" max="100" step="5" @bind="ContrastRatio" @oninput="OnAnyChange" />
+            <span>@ContrastRatio</span>
+        </ToolBarItem>
+        <ToolBarItem Type="ToolBarItemType.Template">
+            Resize Width:
+            <input type="number" min="0" step="50" @bind="ResizeWidth" @oninput="OnAnyChange" />
+        </ToolBarItem>
+    </ToolBarItems>
+</TelerikToolBar>
+
+@if (!string.IsNullOrEmpty(ProcessedImageBase64))
+{
+    <img src="data:image/jpeg;base64,@ProcessedImageBase64" style="max-width: 100%; margin-top: 10px;" />
+}
+
+@code {
+    [Parameter] public string? ImageDataUrl { get; set; }
+
+    private bool ApplyContrastStretch { get; set; } = true;
+    private int BrightnessRatio { get; set; } = 0;
+    private int ContrastRatio { get; set; } = 0;
+    private int ResizeWidth { get; set; } = 600;
+    private bool Rotate180 { get; set; } = false;
+
+    private string? ProcessedImageBase64;
+
+    protected override void OnParametersSet()
+    {
+        ApplyImageProcessing();
+    }
+
+    private async Task OnAnyChange(ChangeEventArgs e)
+    {
+        ApplyImageProcessing();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void ApplyImageProcessing()
+    {
+        if (string.IsNullOrEmpty(ImageDataUrl))
+            return;
+
+        ProcessedImageBase64 = ProcessImageFromDataUrl(ImageDataUrl);
+    }
+
+ 
+private string ProcessImageFromDataUrl(string dataUrl)
+{
+    byte[] imageBytes;
+
+    if (dataUrl.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+    {
+        // It's a base64 data URL
+        var match = Regex.Match(dataUrl, @"data:image/(?<type>.+?);base64,(?<data>.+)");
+        if (!match.Success) return null;
+
+        var base64Data = match.Groups["data"].Value;
+        imageBytes = Convert.FromBase64String(base64Data);
+    }
+    else if (Uri.IsWellFormedUriString(dataUrl, UriKind.Absolute))
+    {
+        // It's a real URL — download the image
+        using var httpClient = new HttpClient();
+        imageBytes = httpClient.GetByteArrayAsync(dataUrl).Result;
+    }
+    else
+    {
+        return null;
+    }
+
+    using var image = new MagickImage(imageBytes);
+
+    if (ApplyContrastStretch)
+        image.ContrastStretch();
+
+    if (BrightnessRatio != 0 || ContrastRatio != 0)
+    {
+        image.BrightnessContrast(
+            new Percentage(BrightnessRatio),
+            new Percentage(ContrastRatio));
+    }
+
+    if (Rotate180)
+        image.Rotate(180);
+
+    if (ResizeWidth > 0)
+        image.Resize(ResizeWidth, 0);
+
+    using var output = new MemoryStream();
+    image.Format = MagickFormat.Jpeg;
+    image.Write(output);
+    return Convert.ToBase64String(output.ToArray());
+}
+//////////////////////////////////////////////////////////////////
+Goal Summary
+Use IIS to proxy an external/internal site
+
+Remove or rewrite headers that block iframe usage
+
+Display the proxied site inside a Blazor iframe or panel
+
+Problem Headers That Prevent iframe Embedding
+Header	Blocks iframe?	Fix
+X-Frame-Options: DENY	✅	Remove or set to ALLOWALL / SAMEORIGIN
+Content-Security-Policy: frame-ancestors
+
+Solution: Use IIS + URL Rewrite + ARR
+Prerequisites
+IIS with:
+
+Application Request Routing (ARR) installed
+
+URL Rewrite module installed
+
+🔧 Step-by-Step: Reverse Proxy Setup in IIS
+1️⃣ Enable ARR Proxy Mode
+In IIS Manager → server root node:
+
+Application Request Routing Cache → open feature
+
+Click Server Proxy Settings on right
+
+✔ Enable proxy
+
+Apply
+
+2️⃣ Add URL Rewrite Rule to Strip Headers
+In your web.config under the <system.webServer> section:
+
+<system.webServer>
+  <rewrite>
+    <rules>
+      <rule name="ReverseProxyToTarget" stopProcessing="true">
+        <match url="(.*)" />
+        <action type="Rewrite" url="http://localhost:8080/{R:1}" />
+      </rule>
+    </rules>
+    <outboundRules>
+      <clear />
+      <rule name="Remove X-Frame-Options" preCondition="ResponseHeaderExists">
+        <match serverVariable="RESPONSE_X-Frame-Options" pattern=".+" />
+        <action type="Rewrite" value="" />
+      </rule>
+      <rule name="Remove CSP" preCondition="ResponseHeaderExistsCSP">
+        <match serverVariable="RESPONSE_Content-Security-Policy" pattern=".+" />
+        <action type="Rewrite" value="" />
+      </rule>
+    </outboundRules>
+    <outboundRules>
+      <preConditions>
+        <preCondition name="ResponseHeaderExists">
+          <add input="{RESPONSE_X-Frame-Options}" pattern=".+" />
+        </preCondition>
+        <preCondition name="ResponseHeaderExistsCSP">
+          <add input="{RESPONSE_Content-Security-Policy}" pattern=".+" />
+        </preCondition>
+      </preConditions>
+    </outboundRules>
+  </rewrite>
+</system.webServer>
+
+
+<iframe src="https://your-iis-site/proxy-path" style="width:100%; height:800px; border:none;" />
+
+
+Final Notes
+🔐 This works only if you control the IIS server
+
+🧪 Be sure to test that CORS and mixed-content (HTTP/HTTPS) issues are not blocking iframe rendering
+
+❗Some modern browsers may still warn if origin mismatch occurs (use sandbox/allow attributes carefully
+
+
+
+/////////////////////////////////////////////////////////////////////////
+///form builder with fluient api/////////////////////////////////////////
+var form = new FormBuilder()
+    .AddTextField("Name", required: true)
+    .AddNumberField("Age")
+    .AddSelectField("Country", new[] { "Taiwan", "USA", "Japan" })
+    .Build();
+
+
+public abstract class FormField
+{
+    public string Name { get; }
+    public string Type { get; }
+
+    protected FormField(string name, string type)
+    {
+        Name = name;
+        Type = type;
+    }
+}
+
+public class TextField : FormField
+{
+    public bool Required { get; }
+
+    public TextField(string name, bool required)
+        : base(name, "text")
+    {
+        Required = required;
+    }
+}
+
+public class NumberField : FormField
+{
+    public NumberField(string name) : base(name, "number") { }
+}
+
+public class SelectField : FormField
+{
+    public string[] Options { get; }
+
+    public SelectField(string name, string[] options)
+        : base(name, "select")
+    {
+        Options = options;
+    }
+}
+
+
+
+public class FormBuilder
+{
+    private readonly List<FormField> _fields = new();
+
+    public FormBuilder AddTextField(string name, bool required = false)
+    {
+        _fields.Add(new TextField(name, required));
+        return this;
+    }
+
+    public FormBuilder AddNumberField(string name)
+    {
+        _fields.Add(new NumberField(name));
+        return this;
+    }
+
+    public FormBuilder AddSelectField(string name, IEnumerable<string> options)
+    {
+        _fields.Add(new SelectField(name, options.ToArray()));
+        return this;
+    }
+
+    public List<FormField> Build() => _fields;
+}
+
+
+var form = new FormBuilder()
+    .AddTextField("Name", required: true)
+    .AddNumberField("Age")
+    .AddSelectField("Country", new[] { "Taiwan", "USA", "Japan" })
+    .Build();
+
+
+// render
+@foreach (var field in form)
+{
+    if (field is TextField text)
+    {
+        <InputText Placeholder="@text.Name" class="form-control" />
+    }
+    else if (field is NumberField number)
+    {
+        <InputNumber<int> Placeholder="@number.Name" class="form-control" />
+    }
+    else if (field is SelectField select)
+    {
+        <select class="form-control">
+            @foreach (var opt in select.Options)
+            {
+                <option>@opt</option>
+            }
+        </select>
+    }
+}

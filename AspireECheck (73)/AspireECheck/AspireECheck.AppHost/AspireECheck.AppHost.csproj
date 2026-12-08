@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Sdk Name="Aspire.AppHost.Sdk" Version="13.6.5" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsAspireHost>true</IsAspireHost>
+    <UserSecretsId>083a4545-c615-4ca7-8788-c2373e533989</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AspireECheck.ApiService\AspireECheck.ApiService.csproj" />
+    <ProjectReference Include="..\AspireECheck.Web\AspireECheck.Web.csproj" />
+
+	  <!-- ========== 加入缺少的專案參考 ========== -->
+
+	  <!-- NIECheck API -->
+	  <ProjectReference Include="..\NIECheck\NIECheck\NIECheck.csproj" />
+
+	  <!-- NIBankECheck API -->
+	  <ProjectReference Include="..\NIBankECheck\NIBankECheck\NIBankECheck.csproj" />
+
+	  <!-- BlazorNICheck -->
+	  <ProjectReference Include="..\BlazorNICheck\BlazorNICheck\BlazorNICheck\BlazorNICheck.csproj" />
+
+	  <!-- NIAdminV1 -->
+	  <ProjectReference Include="..\NIAdminV1\NIAdminV1\NIAdminV1.csproj" />
+
+	  <!-- ApiTestClientBlazor -->
+	  <ProjectReference Include="..\ApiTestClientBlazor\ApiTestClientBlazor.csproj" />
+	  
+	  
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="13.6.5" />
+    <PackageReference Include="Aspire.Hosting.Redis" Version="13.6.5" />
+    <!-- Aspire.Hosting.SqlServer removed: nothing in the resource graph uses an Aspire-managed
+         SQL container - all services connect to the real external SQL Server via their own
+         appsettings.json connection strings. -->
+    <PackageReference Include="Aspire.Hosting.Docker" Version="13.6.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="TextTemplate1.tt">
+      <Generator>TextTemplatingFileGenerator</Generator>
+      <LastGenOutput>TextTemplate1.txt</LastGenOutput>
+    </None>
+    <None Update="TextTemplate1.txt">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>TextTemplate1.tt</DependentUpon>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Service Include="{508349b6-6b84-4df5-91f0-309beebad82d}" />
+  </ItemGroup>
+
+</Project>

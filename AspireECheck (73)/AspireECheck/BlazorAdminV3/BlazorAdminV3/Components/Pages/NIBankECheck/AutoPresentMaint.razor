@@ -1,0 +1,301 @@
+﻿@page "/NIBankECheck/AutoPresentMaint"
+@rendermode InteractiveServer
+
+@using System.Net
+@using System.Net.Http
+@using System.Net.Http.Headers
+@using System.ComponentModel.DataAnnotations
+@using BlazorAdminV3
+@using BlazorAdminV3.Models
+@using BlazorAdminV3.Common
+@using BlazorAdminV3.Services
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using Microsoft.Extensions.Logging
+
+@inject CheckQueryInGoingService InGoingService
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject NavigationManager NavigationManager
+@inject ILogger<AutoPresentMaint> Logger
+
+<style>
+    .status-card {
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        padding: 20px;
+        margin-top: 16px;
+        background-color: #f8f9fa;
+    }
+    .status-on  { border-color: #198754; background-color: #d1e7dd; }
+    .status-off { border-color: #dc3545; background-color: #f8d7da; }
+</style>
+
+<div style="padding: 16px; max-width: 700px;">
+
+    <h2><font class="fontsize2">● 自動提示設定維護</font></h2>
+    <hr style="margin: 8px 0 20px 0;" />
+
+    <!-- 查詢/設定表單 -->
+    <TelerikForm Model="@FormModel"
+                 @ref="@FormRef"
+                 ValidationMessageType="@FormValidationMessageType.Inline"
+                 Columns="2"
+                 ColumnSpacing="16px"
+                 Orientation="@FormOrientation.Vertical"
+                 ButtonsLayout="@FormButtonsLayout.End"
+                 OnValidSubmit="@HandleQuery">
+        <FormValidation>
+            <DataAnnotationsValidator />
+        </FormValidation>
+        <FormItems>
+            <FormItem Field="@nameof(FormModel.PayeeBKCod)">
+                <Template>
+                    <label class="k-label k-form-label">
+                        <b><font color="red">*</font></b> 受款行代號
+                    </label>
+                    <TelerikTextBox @bind-Value="@FormModel.PayeeBKCod"
+                                    Placeholder="請輸入受款行代號..."
+                                    Width="100%" />
+                    <TelerikValidationMessage For="@(() => FormModel.PayeeBKCod)" />
+                </Template>
+            </FormItem>
+            <FormItem Field="@nameof(FormModel.PayeeAccount)">
+                <Template>
+                    <label class="k-label k-form-label">
+                        <b><font color="red">*</font></b> 受款帳號
+                    </label>
+                    <TelerikTextBox @bind-Value="@FormModel.PayeeAccount"
+                                    Placeholder="請輸入受款帳號..."
+                                    Width="100%" />
+                    <TelerikValidationMessage For="@(() => FormModel.PayeeAccount)" />
+                </Template>
+            </FormItem>
+        </FormItems>
+        <FormButtons>
+            <TelerikButton Icon="@SvgIcon.Search"
+                           ButtonType="@ButtonType.Submit"
+                           ThemeColor="primary"
+                           Enabled="@isEditable">
+                查詢目前狀態
+            </TelerikButton>
+            <TelerikButton Icon="@SvgIcon.ApplyFormat"
+                           ButtonType="@ButtonType.Button"
+                           ThemeColor="light"
+                           OnClick="@ClearForm"
+                           Enabled="@isEditable">
+                清空
+            </TelerikButton>
+        </FormButtons>
+    </TelerikForm>
+
+    <!-- 載入中 -->
+    @if (isLoading)
+    {
+        <div style="text-align:center; padding:24px;">
+            <TelerikLoader Visible="true"
+                           Size="@ThemeConstants.Loader.Size.Medium"
+                           ThemeColor="@ThemeConstants.Loader.ThemeColor.Primary"
+                           Type="@LoaderType.InfiniteSpinner" />
+            &nbsp; 處理中，請稍後...
+        </div>
+    }
+
+    <!-- 查詢結果 & 操作區 -->
+    @if (hasQueried && !isLoading)
+    {
+        <div class="status-card @(currentAutoPresent ? "status-on" : "status-off")">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+                <div>
+                    <h5 style="margin-bottom:4px;">目前自動提示狀態</h5>
+                    <p style="margin:0; font-size:14px; color:#6c757d;">
+                        受款行：<b>@FormModel.PayeeBKCod</b> ／ 帳號：<b>@FormModel.PayeeAccount</b>
+                    </p>
+                </div>
+                <div style="text-align:center;">
+                    @if (AutoPresentResult.ErrorCode == "0" && AutoPresentResult.Message == "true")
+                    {
+                        <span style="font-size:36px;">✅</span>
+                        <div style="font-size:14px; font-weight:bold; color:#198754;">已開啟</div>
+                    }
+                    else if (AutoPresentResult.ErrorCode == "0" && AutoPresentResult.Message == "false")
+                    {
+                        <span style="font-size:36px;">❌</span>
+                        <div style="font-size:14px; font-weight:bold; color:#dc3545;">已關閉</div>
+                    }
+                    else
+                    {
+                        <span style="font-size:36px;">❌</span>
+                        <div style="font-size:14px; font-weight:bold; color:#dc3545;">查詢失敗，未設定</div>
+                    }   
+                </div>
+            </div>
+
+            <hr style="margin: 16px 0;" />
+
+            <!-- 操作按鈕 -->
+            <div style="display:flex; gap:12px; justify-content:center;">
+                <TelerikButton Icon="@SvgIcon.Check"
+                               ThemeColor="success"
+                               Enabled="@((AutoPresentResult.ErrorCode == "0" && AutoPresentResult.Message == "false") && isEditable)"
+                               OnClick="@(() => HandleSetAutoPresent(true))">
+                    開啟自動提示
+                </TelerikButton>
+                <TelerikButton Icon="@SvgIcon.Cancel"
+                               ThemeColor="error"
+                               Enabled="@((AutoPresentResult.ErrorCode == "0" && AutoPresentResult.Message == "true") && isEditable)"
+                               OnClick="@(() => HandleSetAutoPresent(false))">
+                    關閉自動提示
+                </TelerikButton>
+            </div>
+        </div>
+
+        <!-- 操作結果訊息 -->
+        @if (!string.IsNullOrWhiteSpace(resultMessage))
+        {
+            <div class="@(isResultSuccess ? "demo-alert demo-alert-success" : "demo-alert demo-alert-error")"
+                 role="alert"
+                 style="margin-top:12px; padding:10px 14px; border-radius:6px;
+                background-color:@(isResultSuccess ? "#d1e7dd" : "#f8d7da");
+                border:1px solid @(isResultSuccess ? "#badbcc" : "#f5c2c7");
+                color:@(isResultSuccess ? "#0f5132" : "#842029");">
+                @(isResultSuccess ? "✅" : "❌") @resultMessage
+            </div>
+        }
+    }
+
+</div>
+
+@code {
+    [CascadingParameter]
+    private DialogFactory Dialogs { get; set; }
+
+    private BlazorAppContext blazorAppContext = new();
+
+    private TelerikForm FormRef { get; set; }
+
+    private AutoPresentFormModel FormModel { get; set; } = new();
+
+    private bool isEditable { get; set; } = true;
+    private bool isLoading { get; set; } = false;
+    private bool hasQueried { get; set; } = false;
+    private bool currentAutoPresent { get; set; } = false;
+    private bool isResultSuccess { get; set; } = false;
+    private string resultMessage { get; set; } = "";
+
+    private Result_Model AutoPresentResult { get; set; } = new();
+
+    // 表單 Model
+    private class AutoPresentFormModel
+    {
+        [Required(ErrorMessage = "受款行代號為必填")]
+        [Display(Name = "受款行代號")]
+        public string PayeeBKCod { get; set; } = "0040071";
+
+        [Required(ErrorMessage = "受款帳號為必填")]
+        [Display(Name = "受款帳號")]
+        public string PayeeAccount { get; set; } = "101222333";
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Logger.LogDebug("AutoPresentMaint 頁面初始化");
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "") ?? new();
+    }
+
+    // 查詢目前狀態
+    private async Task HandleQuery()
+    {
+        Logger.LogInformation("查詢 AutoPresent：PayeeBKCod={B}, PayeeAccount={A}",
+            FormModel.PayeeBKCod, FormModel.PayeeAccount);
+
+        isLoading = true;
+        isEditable = false;
+        hasQueried = false;
+        resultMessage = "";
+
+        try
+        {
+            var result_Model = await InGoingService.GetAutoPresent(
+                FormModel.PayeeBKCod, FormModel.PayeeAccount);
+
+            AutoPresentResult = result_Model;
+
+            if(AutoPresentResult.ErrorCode == "0" && AutoPresentResult.Message == "true") currentAutoPresent = true;
+            else currentAutoPresent = false;
+
+            hasQueried = true;
+            Logger.LogInformation("AutoPresent 查詢結果：{Result}", AutoPresentResult.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "查詢 AutoPresent 失敗");
+            await Dialogs.AlertAsync($"查詢失敗：{ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            isEditable = true;
+            StateHasChanged();
+        }
+    }
+
+    // 設定自動提示開/關
+    private async Task HandleSetAutoPresent(bool enable)
+    {
+        var confirmMsg = enable ? "確定要【開啟】自動提示？" : "確定要【關閉】自動提示？";
+        var confirmed = await Dialogs.ConfirmAsync(confirmMsg, "確認操作");
+        if (!confirmed) return;
+
+        Logger.LogInformation("設定 AutoPresent：PayeeBKCod={B}, PayeeAccount={A}, Enable={E}",
+            FormModel.PayeeBKCod, FormModel.PayeeAccount, enable);
+
+        isLoading = /* true */false;
+        isEditable = false;
+        resultMessage = "";
+
+        AutoPresentResult.ErrorCode = "0";
+        AutoPresentResult.Message = enable ? "true" : "false";
+
+        try
+        {
+            var result = await InGoingService.SetAutoPresent(
+                FormModel.PayeeBKCod, FormModel.PayeeAccount, enable);
+
+            if (result?.ErrorCode == "0")
+            {
+                currentAutoPresent = enable;
+                isResultSuccess = true;
+                resultMessage = $"設定成功：自動提示已{(enable ? "開啟" : "關閉")}";
+                Logger.LogInformation("AutoPresent 設定成功");
+
+
+            }
+            else
+            {
+                isResultSuccess = false;
+                resultMessage = $"設定失敗：{result?.Message ?? "未知錯誤"}";
+                Logger.LogWarning("AutoPresent 設定失敗：{Msg}", result?.Message);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "設定 AutoPresent 失敗");
+            isResultSuccess = false;
+            resultMessage = $"設定失敗：{ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+            isEditable = true;
+            StateHasChanged();
+        }
+    }
+
+    private void ClearForm()
+    {
+        FormModel = new();
+        hasQueried = false;
+        resultMessage = "";
+        Logger.LogDebug("AutoPresentMaint 表單清空");
+    }
+}

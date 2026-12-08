@@ -1,0 +1,89 @@
+﻿@page "/Add"
+
+@rendermode InteractiveServer
+@using BlazorAdminV3.Components.Shared
+@using BlazorAdminV3.Components.Shared.ECheck
+@using Microsoft.AspNetCore.Components
+@inject NavigationManager NavigationManager
+@inherits HomeButtonBase
+
+
+@* Simple Stepper setup. *@
+<TelerikRootComponent>
+<div class="demo-head">
+    <td align="left" valign="middle" style=" border:0px;">
+        <h2>
+            <font class="fontsize2">● 空白支票申請</font>
+        </h2>
+    </td>
+</div>
+<div style="width:300px">
+    <TelerikStepper @bind-Value="@CurrentStepIndex">
+        <StepperSteps>
+            <StepperStep Icon="@SvgIcon.Form" Label="填寫"></StepperStep>
+            <StepperStep Icon="@SvgIcon.Eye" Label="查看"></StepperStep>
+            @* <StepperStep Icon="@SvgIcon.Envelop" Label="通知信件"></StepperStep> *@
+        </StepperSteps>
+    </TelerikStepper>
+</div>
+
+@if(CurrentStepIndex==0)
+    {
+        <p>填寫相關資訊 </p>
+        <AddChecks @ref="addChecksRef" OnValidSubmitComplete="@OnChildSubmitted"></AddChecks>
+    }
+    else if (CurrentStepIndex == 1)
+    {
+        <h2>空白支票申請完成</h2>
+        @if (addChecksRef?.InData != null)
+        {
+            <p>目前剩餘空白支票數量: <strong>@addChecksRef.InData.availableCount</strong> 張</p>
+            <p>下一個支票號碼: <strong>@addChecksRef.InData.checkNo</strong></p>
+        }
+        else
+        {
+            <p>載入中...</p>
+        }
+    }
+    else
+    {
+        @* <p>收到交易通知信件</p> *@
+    }
+
+</TelerikRootComponent>
+@code {
+    public int CurrentStepIndex { get; set; } = 0;
+    private HomeButton? homeButtonRef;
+    private AddChecks? addChecksRef;
+    // private SendCheck1? sendCheckRef1;
+
+    // 目前媒體大小（1=small, 2=medium, 3=large）
+    private int currentMediaSize = 2;
+    private int columnSize = 2;
+    private Task HandleMediaSizeChanged(int newSize)
+    {
+        currentMediaSize = newSize;
+
+        // 範例：依媒體大小調整欄位數
+        columnSize = currentMediaSize == 1 ? 1 : (currentMediaSize == 3 ? 2 : 1);
+
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task OnChildSubmitted(bool success)
+    {
+        if (success)
+        {
+            // 前進到下一步
+            CurrentStepIndex = Math.Min(CurrentStepIndex + 1, 2);
+            // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+            StateHasChanged();
+        }
+        else
+        {
+            // 失敗時可顯示錯誤或維持在同一步
+            // e.g. show toast (自行實作)
+        }
+    }
+}

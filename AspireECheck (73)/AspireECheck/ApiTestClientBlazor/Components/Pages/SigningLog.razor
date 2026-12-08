@@ -1,0 +1,268 @@
+@page "/signing/log"
+
+@using ApiTestClientBlazor.Services
+@inject SequentialSigningClient Signing
+@inject IJSRuntime JS
+
+@* 組織多人簽署：簽署紀錄查詢。給組織管理帳號（Organizations.OrgUserId）搜尋、檢視本組織「全部」的
+   簽署申請歷史（不像 SigningInbox 只限於目前登入者本人參與/發起的項目），對應 NIAdminV1 新增的
+   api/SequentialSigning/Search。選取一筆後除了既有的簽署進度（Steps）外，另外顯示完整事件時間軸
+   （SigningRequestEvent：Created/Notified/Signed/Declined/Cancelled/Expired/Completed/SubmitFailed/
+   Resubmitted），這是 GetDetailAsync 本來就有、現在才一起回傳的資料（見 SigningRequestDto.Events）。
+   這一頁純粹是查詢/檢視，不提供簽署/拒絕/取消等操作 - 那些仍在 SigningInbox。 *@
+
+<h2>組織多人簽署：簽署紀錄查詢</h2>
+
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div style="padding:8px 12px;margin-bottom:8px;border-radius:4px;color:@(IsError ? "#842029" : "#0f5132");background:@(IsError ? "#f8d7da" : "#d1e7dd");">
+        @Message
+    </div>
+}
+
+@if (Orgs == null)
+{
+    <p>載入中…</p>
+}
+else if (Orgs.Count == 0)
+{
+    <p style="color:#666;">目前登入帳號不是任何組織的管理帳號（Organizations.OrgUserId），無法查詢簽署紀錄。</p>
+}
+else
+{
+    <table style="border-spacing:6px;">
+        <tr><td>組織</td><td>
+            <select @bind="OrgId" @bind:after="OnOrgChangedAsync">
+                <option value="">請選擇</option>
+                @foreach (var o in Orgs) { <option value="@o.Id">@o.Name（@o.OrgCode）</option> }
+            </select></td></tr>
+        <tr><td>狀態</td><td>
+            <select @bind="StatusFilter">
+                <option value="">全部</option>
+                <option value="AwaitingSignatures">待簽署中</option>
+                <option value="Complete">已完成</option>
+                <option value="Rejected">已拒絕</option>
+                <option value="Expired">已逾期</option>
+                <option value="Cancelled">已取消</option>
+                <option value="SubmitFailed">送出銀行失敗</option>
+            </select></td></tr>
+        <tr><td>支票號碼</td><td><input @bind="CheckNoFilter" placeholder="部分比對" /></td></tr>
+        <tr><td>簽署人姓名</td><td><input @bind="SignerUserNameFilter" placeholder="部分比對" /></td></tr>
+        <tr><td>建立日期（起）</td><td><input type="date" @bind="CreatedFrom" /></td></tr>
+        <tr><td>建立日期（迄）</td><td><input type="date" @bind="CreatedTo" /></td></tr>
+    </table>
+    <button @onclick="SearchAsync" disabled="@(IsBusy || OrgId == null)" style="font-weight:bold;">查詢</button>
+    <button @onclick="ExportAllAsync" disabled="@(IsBulkExporting || Items == null || Items.Count == 0)">
+        @(IsBulkExporting ? "匯出中…" : "匯出全部稽核包 (ZIP)")@(Items != null && Items.Count > 0 ? $"（{Items.Count} 筆）" : "")
+    </button>
+    @if (Items != null && Items.Count > 0)
+    {
+        <small style="margin-left:8px;color:@(Items.Count > 100 ? "#b02a37" : "#666");@(Items.Count > 100 ? "font-weight:bold;" : "")">
+            @(Items.Count > 100
+                ? $"⚠ 符合條件達 {Items.Count} 筆，每筆都含完整簽署資料，ZIP 可能相當大、下載較久 - 建議先用篩選條件縮小範圍再匯出。"
+                : "⚠ 條件越寬、符合筆數越多，ZIP 檔案就越大、下載也越慢，請視情況先用篩選條件縮小範圍。")
+        </small>
+    }
+
+    <hr />
+
+    <div style="display:flex;gap:16px;align-items:flex-start;">
+        <div style="flex:0 0 42%;max-height:70vh;overflow:auto;">
+            @if (Items == null)
+            {
+                <p style="color:#666;">請選擇組織並按查詢。</p>
+            }
+            else if (Items.Count == 0)
+            {
+                <p style="color:#666;">沒有符合條件的紀錄。</p>
+            }
+            else
+            {
+                <p style="color:#666;">共 @Items.Count 筆。</p>
+                @foreach (var it in Items)
+                {
+                    <div @onclick="() => SelectAsync(it.Id)"
+                         style="cursor:pointer;padding:8px 10px;margin-bottom:6px;border:1px solid #ccc;border-radius:4px;background:@(Selected?.Id == it.Id ? "#e7f1ff" : "white");">
+                        支票 <b>@it.CheckNo</b> &nbsp; 金額 @it.Amount.ToString("N0")<br />
+                        狀態：@it.Status（@it.StatusDisplay）<br />
+                        <small style="color:#666;">建立於 @it.CreatedAt.LocalDateTime.ToString("yyyy-MM-dd HH:mm")，發起人 @it.InitiatedByUserId</small>
+                        <div style="margin-top:2px;font-size:12px;color:#444;">
+                            簽署順序：@string.Join(" → ", it.Steps.OrderBy(s => s.Order).Select(s =>
+                                (s.Status == "Signed" ? "✓" : "") + (s.SignerUserName ?? s.SignerUserId)
+                                + (it.Status == "AwaitingSignatures" && s.Order == it.NextStepIndex ? "←待簽" : "")))
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <div style="flex:1;">
+            @if (Selected == null)
+            {
+                <p style="color:#666;">請從左側選擇一筆查看明細。</p>
+            }
+            else
+            {
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <h4 style="margin:0;">支票 @Selected.CheckNo</h4>
+                    <button @onclick="ExportAuditAsync" disabled="@IsExporting">@(IsExporting ? "匯出中…" : "匯出稽核包 (ZIP)")</button>
+                </div>
+                <p>
+                    付款行 @Selected.PayingBkCod，帳號 @Selected.DrwrAcctNo<br />
+                    金額 <b>@Selected.Amount.ToString("N0")</b> TWD &nbsp; 狀態：@Selected.Status（@Selected.StatusDisplay）<br />
+                    建立於 @Selected.CreatedAt.LocalDateTime.ToString("yyyy-MM-dd HH:mm")，逾期 @Selected.ExpiresAt.LocalDateTime.ToString("yyyy-MM-dd HH:mm")
+                </p>
+
+                <h5>簽署順序與進度</h5>
+                <table style="border-collapse:collapse;width:100%;">
+                    <thead><tr style="background:#f1f1f1;"><th style="text-align:left;padding:4px;">順序</th><th style="text-align:left;">簽署人</th><th style="text-align:left;">角色</th><th style="text-align:left;">額度</th><th style="text-align:left;">狀態</th><th style="text-align:left;">時間</th></tr></thead>
+                    <tbody>
+                    @foreach (var s in Selected.Steps)
+                    {
+                        <tr style="border-top:1px solid #ddd;">
+                            <td style="padding:4px;">@(s.Order + 1)</td>
+                            <td>@s.SignerUserName</td>
+                            <td>@s.RoleLabel</td>
+                            <td>@(s.AmountLimit?.ToString("N0") ?? "不限")</td>
+                            <td>@s.Status @(string.IsNullOrEmpty(s.DeclineReason) ? "" : $"（{s.DeclineReason}）")</td>
+                            <td>@s.ActedAt?.LocalDateTime.ToString("MM-dd HH:mm")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+
+                @if (Selected.Status == "SubmitFailed" && !string.IsNullOrEmpty(Selected.SubmitResult))
+                {
+                    <div style="margin:8px 0;padding:6px 8px;background:#fff3cd;border:1px solid #ffe69c;border-radius:4px;">
+                        <b>送出失敗原因：</b>
+                        <pre style="white-space:pre-wrap;margin:4px 0 0 0;max-height:150px;overflow:auto;">@Selected.SubmitResult</pre>
+                    </div>
+                }
+
+                <h5 style="margin-top:14px;">事件時間軸</h5>
+                @if (Selected.Events.Count == 0)
+                {
+                    <p style="color:#666;">沒有事件紀錄。</p>
+                }
+                else
+                {
+                    <table style="border-collapse:collapse;width:100%;">
+                        <thead><tr style="background:#f1f1f1;"><th style="text-align:left;padding:4px;">時間</th><th style="text-align:left;">動作</th><th style="text-align:left;">人員</th><th style="text-align:left;">說明</th></tr></thead>
+                        <tbody>
+                        @foreach (var e in Selected.Events)
+                        {
+                            <tr style="border-top:1px solid #ddd;">
+                                <td style="padding:4px;">@e.At.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                <td>@e.Action</td>
+                                <td>@e.ActorUserId</td>
+                                <td>@e.Detail</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private List<AdminOrganizationInfo>? Orgs;
+    private long? OrgId;
+    private string StatusFilter = "", CheckNoFilter = "", SignerUserNameFilter = "";
+    private DateTime? CreatedFrom, CreatedTo;
+    private List<SigningRequestInfo>? Items;
+    private SigningRequestInfo? Selected;
+    private bool IsBusy, IsError;
+    private string? Message;
+    private bool _initialLoadDone;
+
+    // Moved from OnInitializedAsync to OnAfterRenderAsync: ProtectedSessionStorage's JS interop (used to
+    // attach the auth token) can race the circuit's own readiness when called from OnInitializedAsync,
+    // throwing a TaskCanceledException that leaves the auth header unset and surfaces as a spurious 401
+    // TOKEN_INVALID. OnAfterRenderAsync(firstRender) only runs after the first render over an established
+    // circuit, so JS interop is safe there.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _initialLoadDone) return;
+        _initialLoadDone = true;
+
+        var (list, err) = await Signing.MyAdminOrganizationsAsync();
+        if (err != null) Say(err, true);
+        // AdminOrganizationInfo (from MyAdminOrganizationsAsync) is a plain { Id, OrgCode, Name, Accounts, Signers }
+        // shape - reused here purely as the org picker's source, same as OrgAdmin.razor's "我管理的組織" list.
+        Orgs = list ?? new();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void Say(string m, bool e) { Message = m; IsError = e; StateHasChanged(); }
+
+    private Task OnOrgChangedAsync() { Items = null; Selected = null; return Task.CompletedTask; }
+
+    private async Task SearchAsync()
+    {
+        if (OrgId == null) return;
+        Message = null; IsBusy = true; StateHasChanged();
+        try
+        {
+            var (list, err) = await Signing.SearchSigningRequestsAsync(OrgId.Value,
+                status: string.IsNullOrWhiteSpace(StatusFilter) ? null : StatusFilter,
+                checkNo: string.IsNullOrWhiteSpace(CheckNoFilter) ? null : CheckNoFilter,
+                signerUserName: string.IsNullOrWhiteSpace(SignerUserNameFilter) ? null : SignerUserNameFilter,
+                createdFrom: CreatedFrom.HasValue ? new DateTimeOffset(CreatedFrom.Value) : null,
+                // 迄日含當天整天：加上 1 天再減 1 毫秒，否則 CreatedTo 當天 00:00:00 之後建立的紀錄會被排除在外。
+                createdTo: CreatedTo.HasValue ? new DateTimeOffset(CreatedTo.Value.AddDays(1).AddMilliseconds(-1)) : null);
+            if (err != null) { Say(err, true); return; }
+            Items = list ?? new();
+            Selected = null;
+        }
+        finally { IsBusy = false; StateHasChanged(); }
+    }
+
+    private async Task SelectAsync(Guid id)
+    {
+        var (d, err) = await Signing.DetailAsync(id);
+        if (err != null) { Say(err, true); return; }
+        Selected = d;
+        StateHasChanged();
+    }
+
+    private bool IsExporting;
+    private bool IsBulkExporting;
+
+    // 「稽核包」匯出：把 ExportAuditPacketAsync 回傳的 ZIP（人類可讀摘要 + metadata.json + 原始簽署
+    // 資料）以 base64 經 downloadBase64File（wwwroot/js/download.js，PayMe.razor 已在用的同一支）
+    // 觸發瀏覽器下載，不需要額外的 JS 檔案。
+    private async Task ExportAuditAsync()
+    {
+        if (Selected == null) return;
+        IsExporting = true; StateHasChanged();
+        try
+        {
+            var (b64, fileName, err) = await Signing.DownloadAuditPacketAsync(Selected.Id);
+            if (err != null) { Say(err, true); return; }
+            await JS.InvokeVoidAsync("downloadBase64File", b64, fileName ?? "audit.zip", "application/zip");
+        }
+        finally { IsExporting = false; StateHasChanged(); }
+    }
+
+    // 「匯出全部稽核包」：用目前畫面上的篩選條件（跟 SearchAsync 送出去的完全一樣）一次打包所有符合
+    // 條件的紀錄成一個 ZIP（ExportAuditPacketsBulkAsync - 每筆各自一個子資料夾），下載方式同上。
+    private async Task ExportAllAsync()
+    {
+        if (OrgId == null || Items == null || Items.Count == 0) return;
+        IsBulkExporting = true; StateHasChanged();
+        try
+        {
+            var (b64, fileName, err) = await Signing.DownloadAuditPacketsBulkAsync(OrgId.Value,
+                status: string.IsNullOrWhiteSpace(StatusFilter) ? null : StatusFilter,
+                checkNo: string.IsNullOrWhiteSpace(CheckNoFilter) ? null : CheckNoFilter,
+                signerUserName: string.IsNullOrWhiteSpace(SignerUserNameFilter) ? null : SignerUserNameFilter,
+                createdFrom: CreatedFrom.HasValue ? new DateTimeOffset(CreatedFrom.Value) : null,
+                createdTo: CreatedTo.HasValue ? new DateTimeOffset(CreatedTo.Value.AddDays(1).AddMilliseconds(-1)) : null);
+            if (err != null) { Say(err, true); return; }
+            await JS.InvokeVoidAsync("downloadBase64File", b64, fileName ?? "audit_bulk.zip", "application/zip");
+        }
+        finally { IsBulkExporting = false; StateHasChanged(); }
+    }
+}

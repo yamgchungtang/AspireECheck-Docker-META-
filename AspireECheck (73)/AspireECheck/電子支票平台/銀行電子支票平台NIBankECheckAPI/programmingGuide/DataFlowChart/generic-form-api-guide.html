@@ -1,0 +1,1648 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generic Form API 使用指南</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --bg-color: #ecf0f1;
+            --code-bg: #2c3e50;
+            --code-text: #f8f8f2;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--primary-color);
+            background-color: var(--bg-color);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+            header h1 {
+                font-size: 2.5em;
+                margin-bottom: 10px;
+            }
+
+            header p {
+                font-size: 1.2em;
+                opacity: 0.9;
+            }
+
+        nav {
+            background: white;
+            padding: 15px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+            nav ul {
+                list-style: none;
+                display: flex;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+                nav ul li {
+                    margin: 5px 15px;
+                }
+
+                    nav ul li a {
+                        color: var(--primary-color);
+                        text-decoration: none;
+                        padding: 8px 16px;
+                        border-radius: 5px;
+                        transition: all 0.3s;
+                        font-weight: 500;
+                    }
+
+                        nav ul li a:hover {
+                            background: var(--secondary-color);
+                            color: white;
+                        }
+
+        main {
+            background: white;
+            margin: 30px 0;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        section {
+            margin-bottom: 50px;
+            scroll-margin-top: 80px;
+        }
+
+            section h2 {
+                color: var(--primary-color);
+                font-size: 2em;
+                margin-bottom: 20px;
+                padding-bottom: 10px;
+                border-bottom: 3px solid var(--secondary-color);
+            }
+
+            section h3 {
+                color: var(--secondary-color);
+                font-size: 1.5em;
+                margin: 25px 0 15px;
+            }
+
+        .endpoint {
+            background: #f8f9fa;
+            border-left: 4px solid var(--secondary-color);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+            .endpoint h4 {
+                color: var(--primary-color);
+                margin-bottom: 10px;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+        .method {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 5px;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: white;
+        }
+
+            .method.get {
+                background: var(--success-color);
+            }
+
+            .method.post {
+                background: var(--secondary-color);
+            }
+
+            .method.put {
+                background: var(--warning-color);
+            }
+
+            .method.delete {
+                background: var(--danger-color);
+            }
+
+        .code-block {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+            position: relative;
+        }
+
+            .code-block pre {
+                margin: 0;
+                font-family: 'Courier New', Courier, monospace;
+                font-size: 0.95em;
+            }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.3s;
+        }
+
+            .copy-btn:hover {
+                background: var(--primary-color);
+            }
+
+        .note {
+            background: #fff3cd;
+            border-left: 4px solid var(--warning-color);
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+            .note strong {
+                color: var(--warning-color);
+            }
+
+        .success-note {
+            background: #d4edda;
+            border-left: 4px solid var(--success-color);
+        }
+
+            .success-note strong {
+                color: var(--success-color);
+            }
+
+        .error-note {
+            background: #f8d7da;
+            border-left: 4px solid var(--danger-color);
+        }
+
+            .error-note strong {
+                color: var(--danger-color);
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+            table th,
+            table td {
+                border: 1px solid #ddd;
+                padding: 12px;
+                text-align: left;
+            }
+
+            table th {
+                background: var(--primary-color);
+                color: white;
+                font-weight: bold;
+            }
+
+            table tr:nth-child(even) {
+                background: #f8f9fa;
+            }
+
+            table tr:hover {
+                background: #e9ecef;
+            }
+
+        .interactive-demo {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+            .interactive-demo input,
+            .interactive-demo textarea,
+            .interactive-demo select {
+                width: 100%;
+                padding: 10px;
+                margin: 10px 0;
+                border: 1px solid #ddd;
+                border-radius: 5px;
+                font-size: 1em;
+            }
+
+            .interactive-demo textarea {
+                min-height: 150px;
+                font-family: 'Courier New', Courier, monospace;
+            }
+
+            .interactive-demo button {
+                background: var(--secondary-color);
+                color: white;
+                border: none;
+                padding: 12px 25px;
+                border-radius: 5px;
+                cursor: pointer;
+                font-size: 1em;
+                transition: all 0.3s;
+                margin: 10px 5px 0 0;
+            }
+
+                .interactive-demo button:hover {
+                    background: var(--primary-color);
+                }
+
+        .response-output {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 5px;
+            min-height: 50px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        footer {
+            background: var(--primary-color);
+            color: white;
+            text-align: center;
+            padding: 30px 20px;
+            margin-top: 50px;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2em;
+            }
+
+            main {
+                padding: 20px;
+            }
+
+            nav ul {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🗂️ Generic Form API 使用指南</h1>
+        <p>通用表單管理 API - 完整操作指南與範例</p>
+    </header>
+
+    <nav>
+        <ul>
+            <li><a href="#overview">概覽</a></li>
+            <li><a href="#endpoints">API 端點</a></li>
+            <li><a href="#examples">使用範例</a></li>
+            <li><a href="#javascript">JavaScript 範例</a></li>
+            <li><a href="#errors">錯誤處理</a></li>
+            <li><a href="#best-practices">最佳實踐</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <main>
+            <!-- 概覽 -->
+            <section id="overview">
+                <h2>📋 API 概覽</h2>
+
+                <p><strong>Generic Form API</strong> 提供完整的表單管理功能，支援：</p>
+
+                <ul style="margin: 20px 0; padding-left: 30px;">
+                    <li>✅ 建立、讀取、更新、刪除表單</li>
+                    <li>✅ 自動同步子集合（Properties 和 Approve Logs）</li>
+                    <li>✅ 樂觀鎖並發控制（RowRevision）</li>
+                    <li>✅ 完整的錯誤處理和驗證</li>
+                </ul>
+
+                <h3>🔧 核心技術</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>技術</th>
+                            <th>用途</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Entity Framework Core</strong></td>
+                            <td>資料庫存取與追蹤</td>
+                        </tr>
+                        <tr>
+                            <td><strong>CollectionSyncHelper</strong></td>
+                            <td>自動同步子集合（新增/更新/刪除）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Timestamp (RowRevision)</strong></td>
+                            <td>樂觀鎖並發控制</td>
+                        </tr>
+                        <tr>
+                            <td><strong>ModelState Validation</strong></td>
+                            <td>輸入資料驗證</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="note success-note">
+                    <strong>✨ 亮點功能：</strong> 使用 <code>CollectionSyncHelper</code> 可自動處理子集合的複雜更新邏輯，大幅簡化程式碼！
+                </div>
+            </section>
+
+            <!-- API 端點 -->
+            <section id="endpoints">
+                <h2>🌐 API 端點</h2>
+
+                <!-- GET All -->
+                <div class="endpoint">
+                    <h4>
+                        <span class="method get">GET</span>
+                        取得所有表單
+                    </h4>
+                    <p><strong>URL:</strong> <code>/api/GenericFormCodes/GetGenericForms</code></p>
+                    <p><strong>回應:</strong> 200 OK - 表單列表（依建立時間降序）</p>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre><code>GET https://your-api.com/api/GenericFormCodes/GetGenericForms
+
+Response:
+[
+  {
+    "id": 1,
+    "formCode": "FORM001",
+    "formName": "員工請假單",
+    "status": "Normal",
+    "createDateTime": "2026-01-17T10:30:00+08:00",
+    "revision": 1
+  },
+  ...
+]</code></pre>
+                    </div>
+                </div>
+
+                <!-- GET by Id -->
+                <div class="endpoint">
+                    <h4>
+                        <span class="method get">GET</span>
+                        依 Id 取得表單
+                    </h4>
+                    <p><strong>URL:</strong> <code>/api/GenericFormCodes/GetGenericForm/{id}</code></p>
+                    <p><strong>參數:</strong> <code>id</code> (long) - 表單 Id</p>
+                    <p><strong>回應:</strong> 200 OK - 表單詳細資料（包含子集合）</p>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre><code>GET https://your-api.com/api/GenericFormCodes/GetGenericForm/1
+
+Response:
+{
+  "id": 1,
+  "formCode": "FORM001",
+  "formName": "員工請假單",
+  "status": "Normal",
+  "listGenericFormProperties": [
+    { "id": 10, "tag": "employeeName", "value": "張三" },
+    { "id": 11, "tag": "leaveType", "value": "事假" }
+  ],
+  "listGenericFormApproveLogs": [
+    { "id": 1, "approverName": "李四", "approveDate": "2026-01-17T11:00:00+08:00" }
+  ],
+  "rowRevision": "AAAAAAAAAAA="
+}</code></pre>
+                    </div>
+                </div>
+
+                <!-- GET by Code -->
+                <div class="endpoint">
+                    <h4>
+                        <span class="method get">GET</span>
+                        依 FormCode 取得表單
+                    </h4>
+                    <p><strong>URL:</strong> <code>/api/GenericFormCodes/GetGenericFormByCode?code={code}</code></p>
+                    <p><strong>參數:</strong> <code>code</code> (string) - 表單編號</p>
+                    <p><strong>回應:</strong> 200 OK - 表單詳細資料</p>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre><code>GET https://your-api.com/api/GenericFormCodes/GetGenericFormByCode?code=FORM001</code></pre>
+                    </div>
+                </div>
+
+                <!-- POST -->
+                <div class="endpoint">
+                    <h4>
+                        <span class="method post">POST</span>
+                        建立新表單
+                    </h4>
+                    <p><strong>URL:</strong> <code>/api/GenericFormCodes/PostGenericForm</code></p>
+                    <p><strong>回應:</strong> 201 Created - 已建立的表單</p>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre><code>POST https://your-api.com/api/GenericFormCodes/PostGenericForm
+Content-Type: application/json
+
+{
+  "formCode": "FORM002",
+  "formName": "差旅申請單",
+  "status": "Pending",
+  "agentCode": "A001",
+  "listGenericFormProperties": [
+    { "tag": "destination", "value": "台北" },
+    { "tag": "days", "value": "3" },
+    { "tag": "purpose", "value": "客戶拜訪" }
+  ]
+}</code></pre>
+                    </div>
+                </div>
+
+                <!-- PUT -->
+                <div class="endpoint">
+                    <h4>
+                        <span class="method put">PUT</span>
+                        更新表單
+                    </h4>
+                    <p><strong>URL:</strong> <code>/api/GenericFormCodes/PutGenericForm/{id}</code></p>
+                    <p><strong>參數:</strong> <code>id</code> (long) - 表單 Id</p>
+                    <p><strong>回應:</strong> 204 No Content</p>
+
+                    <div class="note">
+                        <strong>⚠️ 重要：</strong> 必須提供 <code>rowRevision</code> 以進行樂觀鎖檢查！
+                    </div>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre><code>PUT https://your-api.com/api/GenericFormCodes/PutGenericForm/1
+Content-Type: application/json
+
+{
+  "id": 1,
+  "formCode": "FORM001",
+  "formName": "員工請假單（已更新）",
+  "status": "Normal",
+  "rowRevision": "AAAAAAAAAAA=",  // ✅ 必須！
+  "listGenericFormProperties": [
+    { "id": 10, "tag": "employeeName", "value": "王五" },      // 更新
+    { "id": 0, "tag": "leaveReason", "value": "家庭事務" }      // 新增
+    // id=11 的項目不在此 → 會被刪除
+  ],
+  "listGenericFormApproveLogs": []  // 清空所有核准記錄
+}</code></pre>
+                    </div>
+
+                    <h3>🔄 CollectionSyncHelper 邏輯</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>情況</th>
+                                <th>Id 值</th>
+                                <th>行為</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>新增</strong></td>
+                                <td><code>id: 0</code> 或 <code>null</code></td>
+                                <td>加入 existing 集合並追蹤</td>
+                            </tr>
+                            <tr>
+                                <td><strong>更新</strong></td>
+                                <td>Id 存在於 existing</td>
+                                <td>更新純量欄位（不更新導覽屬性）</td>
+                            </tr>
+                            <tr>
+                                <td><strong>刪除</strong></td>
+                                <td>Id 存在於 existing 但不在 incoming</td>
+                                <td>移除並呼叫 <code>context.Remove()</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- DELETE -->
+                <div class="endpoint">
+                    <h4>
+                        <span class="method delete">DELETE</span>
+                        刪除表單
+                    </h4>
+                    <p><strong>URL:</strong> <code>/api/GenericFormCodes/DeleteGenericForm/{id}</code></p>
+                    <p><strong>參數:</strong> <code>id</code> (long) - 表單 Id</p>
+                    <p><strong>回應:</strong> 204 No Content</p>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre><code>DELETE https://your-api.com/api/GenericFormCodes/DeleteGenericForm/1</code></pre>
+                    </div>
+
+                    <div class="note error-note">
+                        <strong>⚠️ 警告：</strong> 刪除操作無法復原！子集合會自動級聯刪除。
+                    </div>
+                </div>
+            </section>
+
+            <!-- 使用範例 -->
+            <section id="examples">
+                <h2>💡 使用範例</h2>
+
+                <h3>範例 1: 完整的表單建立流程</h3>
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>// 步驟 1: 建立表單
+const newForm = {
+  formCode: "LEAVE001",
+  formName: "2026年度請假申請",
+  status: "Pending",
+  agentCode: "EMP001",
+  listGenericFormProperties: [
+    { tag: "employeeName", value: "陳大明" },
+    { tag: "employeeId", value: "E12345" },
+    { tag: "leaveType", value: "特休" },
+    { tag: "startDate", value: "2026-02-01" },
+    { tag: "endDate", value: "2026-02-03" },
+    { tag: "totalDays", value: "3" }
+  ]
+};
+
+const response = await fetch('/api/GenericFormCodes/PostGenericForm', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(newForm)
+});
+
+if (response.ok) {
+  const created = await response.json();
+  console.log('✅ 表單已建立，Id:', created.id);
+  console.log('RowRevision:', created.rowRevision);
+}</code></pre>
+                </div>
+
+                <h3>範例 2: 更新表單並同步子集合</h3>
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>// 步驟 1: 取得現有表單
+const formId = 1;
+const existingResponse = await fetch(`/api/GenericFormCodes/GetGenericForm/${formId}`);
+const existingForm = await existingResponse.json();
+
+console.log('現有屬性:', existingForm.listGenericFormProperties);
+// [{ id: 10, tag: "employeeName", value: "陳大明" },
+//  { id: 11, tag: "leaveType", value: "特休" }]
+
+// 步驟 2: 修改表單
+const updatedForm = {
+  ...existingForm,
+  formName: "2026年度請假申請（已修改）",
+  status: "Normal",
+  rowRevision: existingForm.rowRevision,  // ✅ 必須帶上！
+  listGenericFormProperties: [
+    { id: 10, tag: "employeeName", value: "陳小明" },  // 更新（Id 存在）
+    { id: 0, tag: "leaveReason", value: "家庭事務" },   // 新增（Id=0）
+    { id: 0, tag: "approver", value: "經理王" }         // 新增（Id=0）
+    // ⚠️ id=11 的 "leaveType" 不在此 → 會被刪除
+  ],
+  listGenericFormApproveLogs: [
+    { id: 0, approverName: "經理王", approveDate: new Date().toISOString() }
+  ]
+};
+
+// 步驟 3: 送出更新
+const updateResponse = await fetch(`/api/GenericFormCodes/PutGenericForm/${formId}`, {
+  method: 'PUT',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(updatedForm)
+});
+
+if (updateResponse.ok) {
+  console.log('✅ 表單已更新！');
+  // 更新後的資料：
+  // - employeeName: "陳大明" → "陳小明" (更新)
+  // - leaveReason: (新增)
+  // - approver: (新增)
+  // - leaveType: (已刪除)
+}</code></pre>
+                </div>
+
+                <h3>範例 3: 處理並發衝突（樂觀鎖）</h3>
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>async function updateFormWithRetry(formId, updates, maxRetries = 3) {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      // 步驟 1: 取得最新表單
+      const response = await fetch(`/api/GenericFormCodes/GetGenericForm/${formId}`);
+      const existingForm = await response.json();
+
+      // 步驟 2: 套用更新
+      const updatedForm = {
+        ...existingForm,
+        ...updates,
+        rowRevision: existingForm.rowRevision  // ✅ 使用最新的 RowRevision
+      };
+
+      // 步驟 3: 送出更新
+      const updateResponse = await fetch(`/api/GenericFormCodes/PutGenericForm/${formId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedForm)
+      });
+
+      if (updateResponse.ok) {
+        console.log(`✅ 更新成功（第 ${attempt} 次嘗試）`);
+        return true;
+      }
+
+      if (updateResponse.status === 409) {  // Conflict
+        console.warn(`⚠️ 並發衝突，重試中...（第 ${attempt} 次嘗試）`);
+        continue;  // 重試
+      }
+
+      // 其他錯誤
+      throw new Error(`更新失敗: ${updateResponse.statusText}`);
+
+    } catch (error) {
+      if (attempt === maxRetries) {
+        console.error('❌ 更新失敗，已達最大重試次數');
+        throw error;
+      }
+    }
+  }
+}
+
+// 使用範例
+await updateFormWithRetry(1, {
+  formName: "新表單名稱",
+  status: "Normal"
+});</code></pre>
+                </div>
+            </section>
+
+            <!-- JavaScript 範例 -->
+            <section id="javascript">
+                <h2>🚀 JavaScript 完整範例</h2>
+
+                <h3>封裝成 API 類別</h3>
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>class GenericFormAPI {
+  constructor(baseUrl = '/api/GenericFormCodes') {
+    this.baseUrl = baseUrl;
+  }
+
+  // 取得所有表單
+  async getAll() {
+    const response = await fetch(`${this.baseUrl}/GetGenericForms`);
+    if (!response.ok) throw new Error('Failed to fetch forms');
+    return await response.json();
+  }
+
+  // 依 Id 取得表單
+  async getById(id) {
+    const response = await fetch(`${this.baseUrl}/GetGenericForm/${id}`);
+    if (!response.ok) {
+      if (response.status === 404) return null;
+      throw new Error('Failed to fetch form');
+    }
+    return await response.json();
+  }
+
+  // 依 FormCode 取得表單
+  async getByCode(code) {
+    const response = await fetch(`${this.baseUrl}/GetGenericFormByCode?code=${encodeURIComponent(code)}`);
+    if (!response.ok) {
+      if (response.status === 404) return null;
+      throw new Error('Failed to fetch form');
+    }
+    return await response.json();
+  }
+
+  // 建立表單
+  async create(formData) {
+    const response = await fetch(`${this.baseUrl}/PostGenericForm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(formData)
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to create form');
+    }
+    return await response.json();
+  }
+
+  // 更新表單（含重試邏輯）
+  async update(id, formData, maxRetries = 3) {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      const existing = await this.getById(id);
+      if (!existing) throw new Error('Form not found');
+
+      const updatedForm = {
+        ...existing,
+        ...formData,
+        id: existing.id,
+        rowRevision: existing.rowRevision
+      };
+
+      const response = await fetch(`${this.baseUrl}/PutGenericForm/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedForm)
+      });
+
+      if (response.ok) return true;
+      if (response.status === 409 && attempt < maxRetries) continue;  // 並發衝突，重試
+      
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to update form');
+    }
+  }
+
+  // 刪除表單
+  async delete(id) {
+    const response = await fetch(`${this.baseUrl}/DeleteGenericForm/${id}`, {
+      method: 'DELETE'
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to delete form');
+    }
+    return true;
+  }
+}
+
+// 使用範例
+const formAPI = new GenericFormAPI();
+
+// 建立表單
+const newForm = await formAPI.create({
+  formCode: 'FORM001',
+  formName: '測試表單',
+  status: 'Pending'
+});
+
+// 更新表單
+await formAPI.update(newForm.id, {
+  formName: '測試表單（已更新）',
+  status: 'Normal',
+  listGenericFormProperties: [
+    { id: 0, tag: 'field1', value: 'value1' }
+  ]
+});
+
+// 取得表單
+const form = await formAPI.getById(newForm.id);
+console.log(form);
+
+// 刪除表單
+await formAPI.delete(newForm.id);</code></pre>
+                </div>
+
+                <h3>互動式測試工具</h3>
+                <div class="interactive-demo">
+                    <h4>🧪 試試看！</h4>
+                    <label><strong>API Base URL:</strong></label>
+                    <input type="text" id="apiBaseUrl" value="/api/GenericFormCodes" placeholder="/api/GenericFormCodes">
+
+                    <label><strong>選擇操作:</strong></label>
+                    <select id="apiOperation" onchange="updateRequestBody()">
+                        <option value="getAll">GET - 取得所有表單</option>
+                        <option value="getById">GET - 依 Id 取得表單</option>
+                        <option value="getByCode">GET - 依 Code 取得表單</option>
+                        <option value="create">POST - 建立表單</option>
+                        <option value="update">PUT - 更新表單</option>
+                        <option value="delete">DELETE - 刪除表單</option>
+                    </select>
+
+                    <label><strong>參數 (Id/Code):</strong></label>
+                    <input type="text" id="apiParam" placeholder="例如: 1 或 FORM001">
+
+                    <label><strong>Request Body (JSON):</strong></label>
+                    <textarea id="apiRequestBody"></textarea>
+
+                    <button onclick="testAPI()">🚀 執行測試</button>
+                    <button onclick="clearResponse()">🗑️ 清除</button>
+
+                    <label><strong>回應結果:</strong></label>
+                    <div class="response-output" id="apiResponse">等待執行...</div>
+                </div>
+            </section>
+
+            <!-- 錯誤處理 -->
+            <section id="errors">
+                <h2>⚠️ 錯誤處理</h2>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>狀態碼</th>
+                            <th>說明</th>
+                            <th>處理方式</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>200 OK</strong></td>
+                            <td>請求成功</td>
+                            <td>資料已成功返回</td>
+                        </tr>
+                        <tr>
+                            <td><strong>201 Created</strong></td>
+                            <td>資源建立成功</td>
+                            <td>檢查 Location header 取得新資源 URL</td>
+                        </tr>
+                        <tr>
+                            <td><strong>204 No Content</strong></td>
+                            <td>更新/刪除成功</td>
+                            <td>操作完成，無需額外處理</td>
+                        </tr>
+                        <tr>
+                            <td><strong>400 Bad Request</strong></td>
+                            <td>請求格式錯誤或驗證失敗</td>
+                            <td>檢查 ModelState 錯誤訊息，修正輸入</td>
+                        </tr>
+                        <tr>
+                            <td><strong>404 Not Found</strong></td>
+                            <td>找不到指定資源</td>
+                            <td>確認 Id/Code 是否正確</td>
+                        </tr>
+                        <tr>
+                            <td><strong>409 Conflict</strong></td>
+                            <td>並發衝突（RowRevision 不一致）</td>
+                            <td>重新取得表單並再次嘗試更新</td>
+                        </tr>
+                        <tr>
+                            <td><strong>500 Internal Server Error</strong></td>
+                            <td>伺服器內部錯誤</td>
+                            <td>檢查伺服器日誌，聯繫管理員</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>完整錯誤處理範例</h3>
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>async function safeAPICall(apiFunction, errorHandler = null) {
+  try {
+    const result = await apiFunction();
+    return { success: true, data: result };
+  } catch (error) {
+    console.error('❌ API 錯誤:', error);
+
+    const errorResponse = {
+      success: false,
+      error: error.message,
+      details: null
+    };
+
+    // 解析錯誤回應
+    if (error.response) {
+      errorResponse.statusCode = error.response.status;
+      
+      try {
+        const errorBody = await error.response.json();
+        errorResponse.details = errorBody;
+      } catch {
+        errorResponse.details = await error.response.text();
+      }
+    }
+
+    // 根據錯誤類型顯示訊息
+    switch (errorResponse.statusCode) {
+      case 400:
+        alert('❌ 請求格式錯誤：' + (errorResponse.details?.error || '請檢查輸入資料'));
+        break;
+      case 404:
+        alert('❌ 找不到指定的表單');
+        break;
+      case 409:
+        alert('⚠️ 資料已被其他使用者修改，請重新整理後再試');
+        break;
+      case 500:
+        alert('❌ 伺服器錯誤：' + (errorResponse.details?.error || '請稍後再試'));
+        break;
+      default:
+        alert('❌ 未知錯誤：' + error.message);
+    }
+
+    // 自訂錯誤處理器
+    if (errorHandler) {
+      errorHandler(errorResponse);
+    }
+
+    return errorResponse;
+  }
+}
+
+// 使用範例
+const result = await safeAPICall(
+  () => formAPI.update(1, { formName: '新名稱' }),
+  (error) => {
+    console.log('自訂錯誤處理:', error);
+    // 可以在這裡記錄到監控系統
+  }
+);
+
+if (result.success) {
+  console.log('✅ 更新成功');
+} else {
+  console.error('❌ 更新失敗:', result.error);
+}</code></pre>
+                </div>
+            </section>
+
+            <!-- 最佳實踐 -->
+            <section id="best-practices">
+                <h2>🎯 最佳實踐</h2>
+
+                <h3>1. 樂觀鎖並發控制</h3>
+                <div class="note">
+                    <strong>✅ 建議做法：</strong>
+                    <ul style="margin: 10px 0; padding-left: 20px;">
+                        <li>✅ 更新前始終取得最新的 <code>RowRevision</code></li>
+                        <li>✅ 在 PUT 請求中包含 <code>rowRevision</code> 欄位</li>
+                        <li>✅ 遇到 409 Conflict 時重新載入並重試</li>
+                        <li>❌ 不要快取 <code>RowRevision</code> 值</li>
+                        <li>❌ 不要省略 <code>RowRevision</code> 檢查</li>
+                    </ul>
+                </div>
+
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>// ✅ 正確做法
+async function updateForm(formId, updates) {
+  const existing = await formAPI.getById(formId);  // 取得最新資料
+  const updated = {
+    ...existing,
+    ...updates,
+    rowRevision: existing.rowRevision  // ✅ 使用最新的 RowRevision
+  };
+  await formAPI.update(formId, updated);
+}
+
+// ❌ 錯誤做法
+async function updateFormBad(formId, updates) {
+  // ❌ 沒有取得最新的 RowRevision
+  await formAPI.update(formId, {
+    id: formId,
+    ...updates
+    // rowRevision 缺失！
+  });
+}</code></pre>
+                </div>
+
+                <h3>2. 子集合同步策略</h3>
+                <div class="note success-note">
+                    <strong>✨ CollectionSyncHelper 使用技巧：</strong>
+                    <ul style="margin: 10px 0; padding-left: 20px;">
+                        <li>✅ <strong>新增：</strong>設定 <code>id: 0</code> 或不提供 Id 欄位</li>
+                        <li>✅ <strong>更新：</strong>保留原有的 Id，修改其他欄位</li>
+                        <li>✅ <strong>刪除：</strong>從陣列中移除該項目（不要送出）</li>
+                        <li>✅ <strong>清空：</strong>送出空陣列 <code>[]</code></li>
+                        <li>❌ <strong>保留：</strong>不要送出 <code>null</code>（會被忽略）</li>
+                    </ul>
+                </div>
+
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>// 範例：表單有 3 個屬性 (Id: 10, 11, 12)
+const existing = await formAPI.getById(1);
+// existing.listGenericFormProperties = [
+//   { id: 10, tag: "field1", value: "value1" },
+//   { id: 11, tag: "field2", value: "value2" },
+//   { id: 12, tag: "field3", value: "value3" }
+// ]
+
+// 情況 1: 更新 id=10，新增一個，刪除 id=12
+const scenario1 = {
+  ...existing,
+  listGenericFormProperties: [
+    { id: 10, tag: "field1", value: "updated" },  // ✅ 更新
+    { id: 11, tag: "field2", value: "value2" },   // ✅ 保留不變
+    { id: 0, tag: "field4", value: "new" }        // ✅ 新增
+    // id=12 不在此 → ✅ 會被刪除
+  ]
+};
+
+// 情況 2: 清空所有屬性
+const scenario2 = {
+  ...existing,
+  listGenericFormProperties: []  // ✅ 清空（刪除所有）
+};
+
+// 情況 3: 不修改屬性（保留原有）
+const scenario3 = {
+  ...existing,
+  listGenericFormProperties: null  // ⚠️ null 會被忽略（不修改）
+};
+
+// ❌ 錯誤：使用負數或字串 Id
+const scenarioBad = {
+  ...existing,
+  listGenericFormProperties: [
+    { id: -1, tag: "field1", value: "bad" },     // ❌ 負數 Id 會被視為已存在
+    { id: "new", tag: "field2", value: "bad" }   // ❌ 字串 Id 會失敗
+  ]
+};</code></pre>
+                </div>
+
+                <h3>3. 效能優化建議</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>場景</th>
+                            <th>建議</th>
+                            <th>原因</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>列表查詢</td>
+                            <td>使用 <code>GetGenericForms</code></td>
+                            <td>不載入子集合，查詢更快</td>
+                        </tr>
+                        <tr>
+                            <td>詳細資料</td>
+                            <td>使用 <code>GetGenericForm/{id}</code></td>
+                            <td>自動 Include 子集合</td>
+                        </tr>
+                        <tr>
+                            <td>批次更新</td>
+                            <td>使用事務（Transaction）</td>
+                            <td>確保資料一致性</td>
+                        </tr>
+                        <tr>
+                            <td>大量資料</td>
+                            <td>實作分頁（Pagination）</td>
+                            <td>減少記憶體使用</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>4. 安全性建議</h3>
+                <div class="note error-note">
+                    <strong>🔒 安全注意事項：</strong>
+                    <ul style="margin: 10px 0; padding-left: 20px;">
+                        <li>✅ 實作身份驗證（Authentication）</li>
+                        <li>✅ 實作授權檢查（Authorization）</li>
+                        <li>✅ 驗證使用者對表單的存取權限</li>
+                        <li>✅ 使用 HTTPS 加密傳輸</li>
+                        <li>✅ 記錄所有修改操作（Audit Log）</li>
+                        <li>❌ 不要在客戶端儲存敏感資料</li>
+                        <li>❌ 不要信任客戶端傳來的 Id</li>
+                    </ul>
+                </div>
+
+                <h3>5. 程式碼組織建議</h3>
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>// 建議的檔案結構
+project/
+├── api/
+│   ├── GenericFormAPI.js           // API 封裝
+│   └── ApiClient.js                // 基礎 HTTP 客戶端
+├── models/
+│   ├── GenericForm.js              // 表單資料模型
+│   └── FormProperty.js             // 屬性資料模型
+├── services/
+│   ├── FormService.js              // 業務邏輯
+│   └── ValidationService.js        // 驗證邏輯
+├── utils/
+│   ├── ErrorHandler.js             // 錯誤處理
+│   └── RetryHelper.js              // 重試邏輯
+└── components/
+    ├── FormList.razor              // Blazor 表單列表元件
+    ├── FormEditor.razor            // Blazor 表單編輯元件
+    └── FormViewer.razor            // Blazor 表單檢視元件
+
+// Blazor 元件範例
+// FormEditor.razor
+@inject GenericFormAPI FormAPI
+
+<EditForm Model="Form" OnValidSubmit="HandleSubmit">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="mb-3">
+                    <label>表單名稱</label>
+                    <InputText @bind-Value="Form.FormName" class="form-control" />
+    </div>
+
+                    <h4>屬性列表</h4>
+    @foreach (var prop in Form.listGenericFormProperties)
+    {
+                    <div class="row mb-2">
+                    <div class="col-md-4">
+                    <InputText @bind-Value="prop.Tag" placeholder="標籤" class="form-control" />
+            </div>
+                    <div class="col-md-6">
+                    <InputText @bind-Value="prop.Value" placeholder="值" class="form-control" />
+            </div>
+                    <div class="col-md-2">
+                    <button type="button" @onclick="() => RemoveProperty(prop)" class="btn btn-danger">
+                    刪除
+                </button>
+            </div>
+        </div>
+    }
+
+                    <button type="button" @onclick="AddProperty" class="btn btn-secondary mb-3">
+        ➕ 新增屬性
+    </button>
+
+                    <button type="submit" class="btn btn-primary" disabled="@IsSaving">
+        @if (IsSaving)
+        {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+        }
+        💾 儲存
+    </button>
+</EditForm>
+
+@code {
+    [Parameter] public long FormId { get; set; }
+
+    private GenericFormCode Form { get; set; } = new();
+    private bool IsSaving { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (FormId > 0)
+        {
+            Form = await FormAPI.getById(FormId);
+        }
+        else
+        {
+            Form.listGenericFormProperties = new();
+        }
+    }
+
+    private void AddProperty()
+    {
+        Form.listGenericFormProperties.Add(new GenericFormProperty 
+        { 
+            Id = 0,  // ✅ 新增項目
+            Tag = "",
+            Value = ""
+        });
+    }
+
+    private void RemoveProperty(GenericFormProperty prop)
+    {
+        // ✅ 從列表移除 → CollectionSyncHelper 會刪除
+        Form.listGenericFormProperties.Remove(prop);
+    }
+
+    private async Task HandleSubmit()
+    {
+        IsSaving = true;
+        try
+        {
+            if (FormId > 0)
+            {
+                await FormAPI.update(FormId, Form);
+            }
+            else
+            {
+                var created = await FormAPI.create(Form);
+                FormId = created.Id;
+            }
+            
+            // 顯示成功訊息或導航
+        }
+        catch (Exception ex)
+        {
+            // 顯示錯誤訊息
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+}</code></pre>
+                </div>
+
+                <h3>6. 測試建議</h3>
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>// 單元測試範例 (xUnit + Moq)
+public class GenericFormCodesControllerTests
+{
+    private readonly Mock<Identity_DbContext> _mockContext;
+    private readonly GenericFormCodesController _controller;
+
+    public GenericFormCodesControllerTests()
+    {
+        _mockContext = new Mock<Identity_DbContext>();
+        _controller = new GenericFormCodesController(_mockContext.Object);
+    }
+
+    [Fact]
+    public async Task GetGenericForm_ValidId_ReturnsForm()
+    {
+        // Arrange
+        var formId = 1L;
+        var expectedForm = new GenericFormCode 
+        { 
+            Id = formId, 
+            FormName = "Test Form" 
+        };
+
+        _mockContext.Setup(c => c.GenericFormCode.FindAsync(formId))
+            .ReturnsAsync(expectedForm);
+
+        // Act
+        var result = await _controller.GetGenericForm(formId);
+
+        // Assert
+        var okResult = Assert.IsType<OkObjectResult>(result.Result);
+        var actualForm = Assert.IsType<GenericFormCode>(okResult.Value);
+        Assert.Equal(expectedForm.Id, actualForm.Id);
+    }
+
+    [Fact]
+    public async Task PutGenericForm_ConcurrencyConflict_ReturnsConflict()
+    {
+        // Arrange
+        var formId = 1L;
+        var form = new GenericFormCode 
+        { 
+            Id = formId, 
+            RowRevision = new byte[] { 1, 2, 3 } 
+        };
+
+        _mockContext.Setup(c => c.SaveChangesAsync(default))
+            .ThrowsAsync(new DbUpdateConcurrencyException());
+
+        // Act
+        var result = await _controller.PutGenericForm(formId, form);
+
+        // Assert
+        Assert.IsType<ConflictObjectResult>(result);
+    }
+}</code></pre>
+                </div>
+
+                <h3>7. 監控與日誌</h3>
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>// 建議在 Controller 中加入日誌
+public class GenericFormCodesController : ControllerBase
+{
+    private readonly Identity_DbContext _context;
+    private readonly ILogger<GenericFormCodesController> _logger;
+
+    public GenericFormCodesController(
+        Identity_DbContext context,
+        ILogger<GenericFormCodesController> logger)
+    {
+        _context = context;
+        _logger = logger;
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> PutGenericForm(long id, GenericFormCode incoming)
+    {
+        try
+        {
+            _logger.LogInformation("Updating form {FormId} by user {UserId}", 
+                id, User.Identity?.Name);
+
+            // ... 更新邏輯
+
+            _logger.LogInformation("Successfully updated form {FormId}", id);
+            return NoContent();
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(ex, 
+                "Concurrency conflict when updating form {FormId}", id);
+            return Conflict(new { error = "Concurrency conflict" });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, 
+                "Error updating form {FormId}", id);
+            return StatusCode(500, new { error = "Internal server error" });
+        }
+    }
+}</code></pre>
+                </div>
+
+                <h3>8. API 版本管理</h3>
+                <div class="note">
+                    <strong>💡 建議：</strong> 使用 API 版本控制確保向後相容性
+                </div>
+
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>// Program.cs - 設定 API 版本控制
+builder.Services.AddApiVersioning(options =>
+{
+    options.DefaultApiVersion = new ApiVersion(1, 0);
+    options.AssumeDefaultVersionWhenUnspecified = true;
+    options.ReportApiVersions = true;
+});
+
+// Controller - 使用版本號
+[ApiController]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
+public class GenericFormCodesController : ControllerBase
+{
+    // ...
+}
+
+// 未來版本
+[ApiController]
+[ApiVersion("2.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
+public class GenericFormCodesV2Controller : ControllerBase
+{
+    // 新增功能或破壞性變更
+}</code></pre>
+                </div>
+            </section>
+
+            <!-- 快速參考 -->
+            <section id="quick-reference">
+                <h2>📚 快速參考</h2>
+
+                <h3>常用程式碼片段</h3>
+
+                <h4>1️⃣ 基本 CRUD 操作</h4>
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>// 取得所有表單
+const forms = await fetch('/api/GenericFormCodes/GetGenericForms')
+    .then(r => r.json());
+
+// 取得單一表單
+const form = await fetch('/api/GenericFormCodes/GetGenericForm/1')
+    .then(r => r.json());
+
+// 建立表單
+const created = await fetch('/api/GenericFormCodes/PostGenericForm', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ formCode: 'F001', formName: '新表單' })
+}).then(r => r.json());
+
+// 更新表單
+await fetch('/api/GenericFormCodes/PutGenericForm/1', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...form, formName: '更新' })
+});
+
+// 刪除表單
+await fetch('/api/GenericFormCodes/DeleteGenericForm/1', {
+    method: 'DELETE'
+});</code></pre>
+                </div>
+
+                <h4>2️⃣ 子集合操作</h4>
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>// 新增屬性
+form.listGenericFormProperties.push({
+    id: 0,  // ✅ 新增
+    tag: 'newField',
+    value: 'newValue'
+});
+
+// 更新屬性
+const prop = form.listGenericFormProperties.find(p => p.id === 10);
+prop.value = 'updatedValue';  // ✅ 更新
+
+// 刪除屬性
+form.listGenericFormProperties = form.listGenericFormProperties
+    .filter(p => p.id !== 11);  // ✅ 刪除 id=11</code></pre>
+                </div>
+
+                <h4>3️⃣ 錯誤處理模板</h4>
+                <div class="code-block">
+                    <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                    <pre><code>try {
+    const response = await fetch(url, options);
+    
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || `HTTP ${response.status}`);
+    }
+    
+    return await response.json();
+} catch (error) {
+    console.error('API Error:', error);
+    alert(`操作失敗: ${error.message}`);
+    throw error;
+}</code></pre>
+                </div>
+
+                <h3>常見問題 (FAQ)</h3>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>問題</th>
+                            <th>解答</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>如何新增子實體？</td>
+                            <td>設定 <code>id: 0</code> 或不提供 Id 欄位</td>
+                        </tr>
+                        <tr>
+                            <td>更新時遇到 409 Conflict 怎麼辦？</td>
+                            <td>重新取得表單（包含最新的 RowRevision）並重試</td>
+                        </tr>
+                        <tr>
+                            <td>如何清空所有子集合？</td>
+                            <td>送出空陣列 <code>[]</code>，不要送 <code>null</code></td>
+                        </tr>
+                        <tr>
+                            <td>如何保留子集合不修改？</td>
+                            <td>不要送出該集合欄位，或送 <code>null</code></td>
+                        </tr>
+                        <tr>
+                            <td>可以同時更新多個表單嗎？</td>
+                            <td>需要自行實作批次操作端點，或使用事務</td>
+                        </tr>
+                        <tr>
+                            <td>支援軟刪除嗎？</td>
+                            <td>需要自行實作 <code>IsDeleted</code> 欄位和過濾邏輯</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Generic Form API. All rights reserved.</p>
+        <p>Built with ❤️ using .NET 9 & Entity Framework Core</p>
+    </footer>
+
+    <script>
+        // 複製程式碼功能
+        function copyCode(button) {
+            const codeBlock = button.parentElement;
+            const code = codeBlock.querySelector('pre code').textContent;
+
+            navigator.clipboard.writeText(code).then(() => {
+                button.textContent = '✓ 已複製';
+                setTimeout(() => {
+                    button.textContent = '複製';
+                }, 2000);
+            });
+        }
+
+        // 更新請求 Body
+        function updateRequestBody() {
+            const operation = document.getElementById('apiOperation').value;
+            const textarea = document.getElementById('apiRequestBody');
+
+            const templates = {
+                getAll: '',
+                getById: '',
+                getByCode: '',
+                create: JSON.stringify({
+                    formCode: 'FORM001',
+                    formName: '測試表單',
+                    status: 'Pending',
+                    agentCode: 'A001',
+                    listGenericFormProperties: [
+                        { tag: 'field1', value: 'value1' },
+                        { tag: 'field2', value: 'value2' }
+                    ]
+                }, null, 2),
+                update: JSON.stringify({
+                    id: 1,
+                    formCode: 'FORM001',
+                    formName: '更新的表單',
+                    status: 'Normal',
+                    rowRevision: 'AAAAAAAAAAA=',
+                    listGenericFormProperties: [
+                        { id: 10, tag: 'field1', value: 'updated' },
+                        { id: 0, tag: 'field2', value: 'new' }
+                    ]
+                }, null, 2),
+                delete: ''
+            };
+
+            textarea.value = templates[operation] || '';
+        }
+
+        // 測試 API
+        async function testAPI() {
+            const baseUrl = document.getElementById('apiBaseUrl').value;
+            const operation = document.getElementById('apiOperation').value;
+            const param = document.getElementById('apiParam').value;
+            const requestBody = document.getElementById('apiRequestBody').value;
+            const outputDiv = document.getElementById('apiResponse');
+
+            outputDiv.textContent = '⏳ 執行中...';
+
+            try {
+                let url = baseUrl;
+                let options = { headers: {} };
+
+                switch (operation) {
+                    case 'getAll':
+                        url += '/GetGenericForms';
+                        break;
+                    case 'getById':
+                        url += `/GetGenericForm/${param}`;
+                        break;
+                    case 'getByCode':
+                        url += `/GetGenericFormByCode?code=${encodeURIComponent(param)}`;
+                        break;
+                    case 'create':
+                        url += '/PostGenericForm';
+                        options.method = 'POST';
+                        options.headers['Content-Type'] = 'application/json';
+                        options.body = requestBody;
+                        break;
+                    case 'update':
+                        url += `/PutGenericForm/${param}`;
+                        options.method = 'PUT';
+                        options.headers['Content-Type'] = 'application/json';
+                        options.body = requestBody;
+                        break;
+                    case 'delete':
+                        url += `/DeleteGenericForm/${param}`;
+                        options.method = 'DELETE';
+                        break;
+                }
+
+                const response = await fetch(url, options);
+
+                let result = `✅ 狀態: ${response.status} ${response.statusText}\n\n`;
+
+                if (response.ok) {
+                    if (response.status === 204) {
+                        result += '✓ 操作成功（No Content）';
+                    } else {
+                        const data = await response.json();
+                        result += '回應內容:\n' + JSON.stringify(data, null, 2);
+                    }
+                } else {
+                    const error = await response.text();
+                    result += '❌ 錯誤:\n' + error;
+                }
+
+                outputDiv.textContent = result;
+
+            } catch (error) {
+                outputDiv.textContent = `❌ 錯誤: ${error.message}`;
+            }
+        }
+
+        // 清除回應
+        function clearResponse() {
+            document.getElementById('apiResponse').textContent = '等待執行...';
+        }
+
+        // 初始化
+        updateRequestBody();
+    </script>
+</body>
+</html>

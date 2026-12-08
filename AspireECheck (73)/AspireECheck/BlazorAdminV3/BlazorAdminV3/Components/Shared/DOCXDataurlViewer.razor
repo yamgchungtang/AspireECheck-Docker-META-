@@ -1,0 +1,54 @@
+﻿@using Telerik.Blazor.Components
+@inject ILogger<DOCXDataurlViewer> Logger
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else if (!string.IsNullOrWhiteSpace(_html))
+{
+    <div class="docx-viewer-shell">
+        <TelerikEditor Value="@_html"
+                       ReadOnly="true"
+                       Width="@Width"
+                       Height="@Height" />
+    </div>
+}
+else
+{
+    <div class="text-muted">尚無 DOCX 可顯示</div>
+}
+
+<style>
+    .docx-viewer-shell .k-editor-toolbar {
+        display: none;
+    }
+</style>
+
+@code {
+    [Parameter] public string? DocxDataUrl { get; set; }
+    [Parameter] public string Width { get; set; } = "100%";
+    [Parameter] public string Height { get; set; } = "800px";
+
+    private string? _html;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _html = null;
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(DocxDataUrl))
+            return;
+
+        try
+        {
+            _html = await BlazorAdminV3.Services.DocxDataUrlConverter.ToHtmlAsync(DocxDataUrl);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "DOCX 轉 HTML 失敗");
+            _error = $"DOCX 解析失敗：{ex.Message}";
+        }
+    }
+}

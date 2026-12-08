@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!-- saved from url=(0120)https://tnlmgtag.ad2iction.com/sdk/cookie-container.html?ad2udid=6ae94566e024d1.83434180921936cca012be5139322aa9dbef3ddb -->
+<html><head lang="zh-tw"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1,initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="robots" content="noindex">
+    <title>Third Party Cookie Container</title>
+  </head>
+  <body>
+    <script>
+      const cookieName = 'ad2udid';
+      const cookie = {
+        set(cName, cValue, expiresDay) {
+          const d = new Date();
+          d.setTime(d.getTime() + expiresDay * 24 * 60 * 60 * 1000);
+          const expires = 'expires=' + d.toUTCString();
+          document.cookie = `${cName}=${cValue};domain=.ad2iction.com;${expires};path=/;SameSite=None;Secure`;
+        },
+        get(cname) {
+          const name = cname + '=',
+            ca = document.cookie.split(';');
+          let r = '';
+          for (let i = 0; i < ca.length; i++) {
+            let c = ca[i];
+            while (c.charAt(0) == ' ') {
+              c = c.substring(1);
+            }
+            if (c.indexOf(name) == 0) {
+              r = c.substring(name.length, c.length);
+              break;
+            }
+          }
+          return r;
+        }
+      };
+      const search = location.search.substring(1),
+        params =
+          search !== ''
+            ? JSON.parse(
+                '{"' +
+                  decodeURI(search)
+                    .replace(/"/g, '\\"')
+                    .replace(/&/g, '","')
+                    .replace(/=/g, '":"') +
+                  '"}'
+              )
+            : {};
+      if (params.hasOwnProperty(cookieName)) {
+        cookie.set(cookieName, params[cookieName], 99999);
+      } else {
+        window.parent.postMessage({ udid: cookie.get(cookieName) }, '*');
+      }
+    </script>
+  
+
+</body></html>

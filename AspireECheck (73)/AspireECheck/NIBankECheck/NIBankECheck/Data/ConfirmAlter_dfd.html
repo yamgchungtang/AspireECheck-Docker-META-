@@ -1,0 +1,828 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>DFD — ConfirmAlter (API 4.0 申請訊息通知)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f6fb;
+            padding: 18px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.25rem;
+            color: #1a3a5c;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: .85rem;
+            color: #555;
+            margin-bottom: 14px;
+        }
+
+        .dfd-wrap {
+            position: relative;
+            display: flex;
+            flex-direction: row;
+            gap: 0;
+            border: 2px solid #b0bec5;
+            border-radius: 10px;
+            overflow: visible;
+            background: #fff;
+            min-height: 1020px;
+        }
+
+        .lane {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 8px 20px;
+            min-width: 152px;
+            flex: 1;
+            border-right: 1.5px dashed #cfd8dc;
+            position: relative;
+        }
+
+            .lane:last-child {
+                border-right: none;
+            }
+
+        .lane-title {
+            font-size: .72rem;
+            font-weight: 700;
+            text-align: center;
+            padding: 5px 6px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            width: 100%;
+        }
+
+        .lt-center {
+            background: #fff3e0;
+            color: #bf360c;
+        }
+
+        .lt-out {
+            background: #e8f5e9;
+            color: #1b5e20;
+        }
+
+        .lt-in {
+            background: #e3f2fd;
+            color: #0d47a1;
+        }
+
+        .lt-inner {
+            background: #fce4ec;
+            color: #880e4f;
+        }
+
+        .lt-db {
+            background: #e0f7fa;
+            color: #006064;
+        }
+
+        .node {
+            border-radius: 8px;
+            padding: 7px 9px;
+            font-size: .72rem;
+            text-align: center;
+            width: 134px;
+            margin: 6px 0;
+            position: relative;
+            z-index: 2;
+            line-height: 1.4;
+            box-shadow: 0 1px 3px rgba(0,0,0,.12);
+        }
+
+        .n-start {
+            background: #bf360c;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        .n-end {
+            background: #1b5e20;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        .n-action {
+            background: #e3f2fd;
+            color: #1a237e;
+            border: 1.5px solid #90caf9;
+        }
+
+        .n-check {
+            background: #fff9c4;
+            color: #5d4037;
+            border: 1.5px solid #f9a825;
+            clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+            padding: 14px 6px;
+            width: 124px;
+        }
+
+        .n-io {
+            background: #f1f8e9;
+            color: #33691e;
+            border: 1.5px solid #aed581;
+            transform: skewX(-8deg);
+        }
+
+            .n-io span {
+                display: inline-block;
+                transform: skewX(8deg);
+            }
+
+        .n-db {
+            background: #e0f7fa;
+            color: #004d40;
+            border: 1.5px solid #4dd0e1;
+            border-radius: 4px 4px 0 0;
+            border-bottom: 3px solid #00acc1;
+        }
+
+        .n-err {
+            background: #ffebee;
+            color: #b71c1c;
+            border: 1.5px dashed #ef9a9a;
+        }
+
+        .n-ok {
+            background: #e8f5e9;
+            color: #1b5e20;
+            border: 1.5px solid #a5d6a7;
+        }
+
+        .n-route {
+            background: #ffe0b2;
+            color: #e65100;
+            border: 2px solid #fb8c00;
+        }
+
+        .n-decode {
+            background: #fce4ec;
+            color: #880e4f;
+            border: 1.5px solid #f48fb1;
+        }
+
+        .n-warn {
+            background: #fff8e1;
+            color: #f57f17;
+            border: 2px dashed #f9a825;
+        }
+
+        .step-badge {
+            position: absolute;
+            top: -7px;
+            left: -7px;
+            background: #1565c0;
+            color: #fff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: .62rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .route-badge {
+            position: absolute;
+            top: -7px;
+            left: -7px;
+            background: #e65100;
+            color: #fff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: .62rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #arrow-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+            z-index: 10;
+        }
+
+        /* info grid */
+        .info-grid {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin-top: 22px;
+        }
+
+        .info-box {
+            background: #fff;
+            border: 1px solid #cfd8dc;
+            border-radius: 8px;
+            padding: 14px;
+            flex: 1;
+            min-width: 280px;
+        }
+
+            .info-box h3 {
+                font-size: .82rem;
+                color: #1a3a5c;
+                margin-bottom: 8px;
+                border-bottom: 1px solid #e0e0e0;
+                padding-bottom: 4px;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .72rem;
+        }
+
+        th {
+            background: #e3f2fd;
+            color: #1a237e;
+            padding: 4px 6px;
+            text-align: left;
+        }
+
+        td {
+            padding: 4px 6px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: top;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        code {
+            background: #f5f5f5;
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-size: .68rem;
+        }
+
+        .tag {
+            display: inline-block;
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-size: .65rem;
+            font-weight: 700;
+            margin-right: 2px;
+        }
+
+        .tag-r {
+            background: #ffcdd2;
+            color: #b71c1c;
+        }
+
+        .tag-g {
+            background: #c8e6c9;
+            color: #1b5e20;
+        }
+
+        .tag-b {
+            background: #bbdefb;
+            color: #0d47a1;
+        }
+
+        .tag-o {
+            background: #ffe0b2;
+            color: #e65100;
+        }
+
+        .tag-p {
+            background: #e1bee7;
+            color: #6a1b9a;
+        }
+
+        .diff-badge {
+            display: inline-block;
+            background: #ffe0b2;
+            color: #e65100;
+            border: 1px solid #fb8c00;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: .65rem;
+            font-weight: 700;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+
+        .unique-badge {
+            display: inline-block;
+            background: #fce4ec;
+            color: #880e4f;
+            border: 1px solid #f48fb1;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: .65rem;
+            font-weight: 700;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .leg-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: .7rem;
+        }
+
+        .leg-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .highlight-box {
+            background: #fff8e1;
+            border: 2px solid #ffca28;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-top: 10px;
+            font-size: .73rem;
+            color: #5d4037;
+            line-height: 1.7;
+        }
+
+        .route-box {
+            background: #fff3e0;
+            border: 2px solid #fb8c00;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-top: 10px;
+            font-size: .73rem;
+            color: #e65100;
+            line-height: 1.7;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>📊 資料流程圖 — ConfirmAlter <span class="diff-badge">API 4.0</span></h1>
+    <p class="subtitle">
+        「電子支票申請訊息通知 (退回/作廢/撤銷/通知)」 |
+        POST /ECHECK_API/V1/msg/msgECheck | 票交所 → OutGoingController
+        <span class="unique-badge">⭐ txType 路由分支 → InGoingController + CheckInfoDBs 直接更新</span>
+    </p>
+
+    <!-- ══════════════════════════════════ SWIMLANE ══════════════════════════════════ -->
+    <div class="dfd-wrap" id="dfd">
+
+        <svg id="arrow-svg">
+            <defs>
+                <marker id="mb" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1565c0" /></marker>
+                <marker id="mg" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#2e7d32" /></marker>
+                <marker id="mr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c62828" /></marker>
+                <marker id="mo" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#e65100" /></marker>
+                <marker id="mp" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#6a1b9a" /></marker>
+                <marker id="mc" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#00695c" /></marker>
+                <marker id="mret" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#546e7a" /></marker>
+            </defs>
+        </svg>
+
+        <!-- ① 票據交換所 -->
+        <div class="lane" id="lane-center">
+            <div class="lane-title lt-center">① 票據交換所<br><small>Center (Initiator)</small></div>
+
+            <div class="node n-start" id="n-center-start">▶ 開始</div>
+
+            <div class="node n-io" id="n-center-post">
+                <span>HTTP POST<br>SignedDataMultiSignatureDto<br><small>payload (Base64)<br>+ signatures[]<br>txType 決定路由</small></span>
+            </div>
+
+            <div class="node n-ok" id="n-center-recv-ok" style="margin-top:470px">
+                ✅ 200 OK<br><small>SignedData4_1ResponseMsg</small>
+            </div>
+
+            <div class="node n-err" id="n-center-recv-err">
+                ❌ 400 Bad Request
+            </div>
+
+            <div class="node n-end" id="n-center-end">■ 結束</div>
+        </div>
+
+        <!-- ② OutGoingController -->
+        <div class="lane" id="lane-out">
+            <div class="lane-title lt-out">② OutGoingController<br><small>/ECHECK_API/V1/msg</small></div>
+
+            <div class="node n-action" id="n-out-entry" style="margin-top:50px">
+                <div class="step-badge">1</div>
+                [HttpPost]<br>ConfirmAlter<br><small>/msgECheck</small>
+            </div>
+
+            <div class="node n-decode" id="n-out-togeneric">
+                <div class="step-badge">2</div>
+                ToGeneric&lt;&gt;<br><small>Base64 decode →<br>Request&lt;Unsigned<br>DataPayload4_1&gt;</small>
+            </div>
+
+            <div class="node n-check" id="n-out-chk-txtype">
+                <small>txType<br>NOT in<br>01/02/03<br>04/07?</small>
+            </div>
+
+            <div class="node n-route" id="n-out-forward">
+                <div class="route-badge">→</div>
+                HttpClient 轉發<br><small>POST localhost:7320<br>/noticeInfo/outgoing<br><em>(txType 05/06/10/11/12)</em></small>
+            </div>
+
+            <div class="node n-action" id="n-out-handle">
+                <div class="step-badge">3</div>
+                HandleMessageAsync<br><small>SignedDataMsgDBs log<br>(txType 01/02/03/04/07)</small>
+            </div>
+
+            <div class="node n-check" id="n-out-chk-success">
+                <small>!success?</small>
+            </div>
+
+            <div class="node n-action" id="n-out-update">
+                <div class="step-badge">8</div>
+                UpdateSignedData<br>ResponseAsync<br><small>(payload.txNo)</small>
+            </div>
+
+            <div class="node n-check" id="n-out-chk-update">
+                <small>!update<br>Success?</small>
+            </div>
+
+            <div class="node n-ok" id="n-out-ok">
+                <div class="step-badge">9</div>
+                return Ok(response)
+            </div>
+
+            <div class="node n-err" id="n-out-err-fail">
+                return BadRequest<br><small>!success</small>
+            </div>
+
+            <div class="node n-err" id="n-out-err-upd">
+                return BadRequest<br><small>rCode 0131<br>DB update fail</small>
+            </div>
+        </div>
+
+        <!-- ③ InGoingController (forward target) -->
+        <div class="lane" id="lane-in">
+            <div class="lane-title lt-in">③ InGoingController<br><small>/noticeInfo/outgoing</small></div>
+
+            <div class="node n-warn" id="n-in-entry" style="margin-top:210px">
+                <div class="route-badge">→</div>
+                ConfirmAlter<br><small>/ECHECK_API/V1/msg/<br>noticeInfo/outgoing<br>txType 05/06/10/11/12</small>
+            </div>
+
+            <div class="node n-decode" id="n-in-togeneric">
+                ToGeneric&lt;&gt;<br><small>再次 Base64 decode</small>
+            </div>
+
+            <div class="node n-action" id="n-in-handle">
+                HandleMessageAsync<br><small>SignedDataMsgDBs log</small>
+            </div>
+
+            <div class="node n-action" id="n-in-processfunc">
+                processFunc →<br>ConfirmAlter01(req)
+            </div>
+
+            <div class="node n-ok" id="n-in-ok">
+                return Ok(result)<br><small>→ OutGoing 回傳</small>
+            </div>
+
+            <div class="node n-err" id="n-in-err">
+                return BadRequest
+            </div>
+        </div>
+
+        <!-- ④ ConfirmAlter01 -->
+        <div class="lane" id="lane-inner">
+            <div class="lane-title lt-inner">④ ConfirmAlter01<br><small>Inner Process</small></div>
+
+            <div class="node n-action" id="n-create-resp" style="margin-top:340px">
+                <div class="step-badge">4</div>
+                CreateResponseFromRequest<br><small>rCode="0000"<br>rCodeDesc="Success"</small>
+            </div>
+
+            <div class="node n-check" id="n-chk-checkno">
+                <small>checkNo<br>null/<br>empty?</small>
+            </div>
+
+            <div class="node n-action" id="n-db-query">
+                <div class="step-badge">5</div>
+                CheckInfoDBs.FirstAsync<br><small>checkNo + checkD<br>+ payingBkCod<br>+ checkType<br>+ drwrAcctNo</small>
+            </div>
+
+            <div class="node n-action" id="n-db-update-inner">
+                <div class="step-badge">6</div>
+                更新 CheckInfoDB<br><small>txType3_1 = txType<br>checkstatus = "06"<br>checkstatus3 = checkstatus</small>
+            </div>
+
+            <div class="node n-action" id="n-save-changes">
+                <div class="step-badge">7</div>
+                SaveChangesAsync()
+            </div>
+
+            <div class="node n-ok" id="n-inner-ok">
+                return Ok(response)<br><small>rCode "0000"</small>
+            </div>
+
+            <div class="node n-err" id="n-inner-err-0101">
+                BadRequest<br><small>rCode 0101<br>"Invalid check info"</small>
+            </div>
+
+            <div class="node n-err" id="n-inner-err-0125">
+                BadRequest<br><small>rCode 0125<br>DbUpdateConcurrency</small>
+            </div>
+
+            <div class="node n-err" id="n-inner-err-0131">
+                BadRequest<br><small>rCode 0131<br>Exception</small>
+            </div>
+        </div>
+
+        <!-- ⑤ LocalDB -->
+        <div class="lane" id="lane-db">
+            <div class="lane-title lt-db">⑤ LocalDB<br><small>Identity_DbContextOut</small></div>
+
+            <div class="node n-db" id="n-db-log-out" style="margin-top:430px">
+                SignedDataMsgDBs<br><small>HandleMessageAsync<br>log (OutGoing)</small>
+            </div>
+
+            <div class="node n-db" id="n-db-log-in" style="margin-top:16px">
+                SignedDataMsgDBs<br><small>HandleMessageAsync<br>log (InGoing)</small>
+            </div>
+
+            <div class="node n-db" id="n-db-checkinfo" style="margin-top:16px">
+                CheckInfoDBs<br><small>FirstAsync → Update<br>txType3_1 / checkstatus<br>/ checkstatus3</small>
+            </div>
+
+            <div class="node n-db" id="n-db-update-resp" style="margin-top:16px">
+                SignedDataMsgDBs<br><small>UpdateSignedData<br>ResponseAsync<br>(payload.txNo)</small>
+            </div>
+        </div>
+
+    </div><!-- end dfd-wrap -->
+    <!-- ══════════════════════════════════ INFO GRID ══════════════════════════════════ -->
+    <div class="info-grid">
+
+        <div class="info-box">
+            <h3>📥 輸入 — SignedDataMultiSignatureDto</h3>
+            <table>
+                <tr><th>欄位</th><th>說明</th></tr>
+                <tr><td>payload</td><td>Base64 encoded <code>Request&lt;UnsignedDataPayload4_1&gt;</code></td></tr>
+                <tr><td>payload.<strong>txType</strong></td><td>⭐ 決定路由路徑（見下表）</td></tr>
+                <tr><td>payload.txNo</td><td>API 交易唯一編號（用於 UpdateSignedDataResponseAsync）</td></tr>
+                <tr><td>signatures[]</td><td>多重數位簽章陣列</td></tr>
+            </table>
+            <h3 style="margin-top:10px">🔀 txType 路由規則</h3>
+            <table>
+                <tr><th>txType</th><th>路由目標</th><th>說明</th></tr>
+                <tr><td><span class="tag tag-g">01</span></td><td>OutGoingController 直接處理</td><td>退回</td></tr>
+                <tr><td><span class="tag tag-g">02</span></td><td>OutGoingController 直接處理</td><td>作廢</td></tr>
+                <tr><td><span class="tag tag-g">03</span></td><td>OutGoingController 直接處理</td><td>撤銷付款委託通知</td></tr>
+                <tr><td><span class="tag tag-g">04</span></td><td>OutGoingController 直接處理</td><td>取消撤銷付款委託通知</td></tr>
+                <tr><td><span class="tag tag-g">07</span></td><td>OutGoingController 直接處理</td><td>（含 prsnClrgD）</td></tr>
+                <tr><td><span class="tag tag-o">05</span></td><td>→ InGoingController 轉發</td><td>退票假處份通知</td></tr>
+                <tr><td><span class="tag tag-o">06</span></td><td>→ InGoingController 轉發</td><td>交易結果通知</td></tr>
+                <tr><td><span class="tag tag-o">10</span></td><td>→ InGoingController 轉發</td><td>本所代為操作重行提示</td></tr>
+                <tr><td><span class="tag tag-o">11</span></td><td>→ InGoingController 轉發</td><td>本所代為操作退回</td></tr>
+                <tr><td><span class="tag tag-o">12</span></td><td>→ InGoingController 轉發</td><td>本所代為操作作廢</td></tr>
+            </table>
+            <h3 style="margin-top:10px">📦 UnsignedDataPayload4_1</h3>
+            <table>
+                <tr><th>欄位</th><th>說明</th></tr>
+                <tr><td>org_seqNo</td><td>原交易系統識別碼（txType 01/02/06 必要，10碼）</td></tr>
+                <tr><td>checkInfo4_1</td><td>票據資訊（checkD / checkType / checkNo / drwrAcctNo / payingBkCod）</td></tr>
+                <tr><td>checkstatus</td><td>票據狀態（寫入 checkstatus3）</td></tr>
+                <tr><td>refundInfo</td><td>押標金返還資料（txType 01/11 退回押標金時必要）</td></tr>
+                <tr><td>comment</td><td>附言欄（預設 "N/A"，0–80 碼）</td></tr>
+            </table>
+        </div>
+
+        <div class="info-box">
+            <h3>📤 輸出 — SignedData4_1ResponseMsg (extends SignedDataResponseMsgBase)</h3>
+            <table>
+                <tr><th>欄位</th><th>說明</th></tr>
+                <tr><td>rCode</td><td>結果代碼</td></tr>
+                <tr><td>rCodeDesc</td><td>結果說明</td></tr>
+                <tr><td colspan="2"><em>⚠️ 無額外欄位（Base 繼承）</em></td></tr>
+            </table>
+            <h3 style="margin-top:10px">🔴 錯誤代碼</h3>
+            <table>
+                <tr><th>rCode</th><th>觸發位置</th><th>說明</th></tr>
+                <tr><td><span class="tag tag-r">0101</span></td><td>checkNo 為 null 或空白</td><td>Invalid check information</td></tr>
+                <tr><td><span class="tag tag-r">0125</span></td><td>DbUpdateConcurrencyException</td><td>資料庫並發更新衝突</td></tr>
+                <tr><td><span class="tag tag-r">0131</span></td><td>Exception / DB update 失敗</td><td>System Error</td></tr>
+            </table>
+            <h3 style="margin-top:10px">💾 CheckInfoDB 更新欄位</h3>
+            <table>
+                <tr><th>欄位</th><th>值</th><th>說明</th></tr>
+                <tr><td>txType3_1</td><td>request.txType</td><td>操作類型代碼</td></tr>
+                <tr><td>checkstatus</td><td><strong>"06"</strong></td><td>固定設為 06（確認通知）</td></tr>
+                <tr><td>checkstatus3</td><td>checkinfo.checkstatus</td><td>票交所傳入的票據狀態</td></tr>
+            </table>
+            <div class="route-box">
+                🔀 <strong>轉發路由（OutGoingController 特有）：</strong><br>
+                txType <strong>NOT IN (01,02,03,04,07)</strong> 時：<br>
+                <code>HttpClient.PostAsJsonAsync("https://localhost:7320/ECHECK_API/V1/msg/noticeInfo/outgoing")</code><br>
+                → 成功時直接回傳 InGoingController 的結果給票交所<br>
+                → 此路徑 <strong>不再執行</strong> HandleMessageAsync 及後續流程
+            </div>
+            <div class="highlight-box">
+                ⭐ <strong>與其他 API 的關鍵差異：</strong><br>
+                • 無 Redis、無 SendPayloadXXSave1Async、無 SFTP<br>
+                • 直接查詢並更新 <code>CheckInfoDBs</code>（不只是 log）<br>
+                • txType 路由：部分轉發到 InGoingController (port 7320)<br>
+                • DbUpdateConcurrencyException → rCode <strong>0125</strong>（其他 API 無此碼）<br>
+                • 雙控制器均存在同名方法（OutGoing + InGoing）
+            </div>
+        </div>
+
+        <div class="info-box">
+            <h3>🔗 端點 &amp; 流程特性</h3>
+            <table>
+                <tr><th>項目</th><th>值</th></tr>
+                <tr><td>入口端點 (OutGoing)</td><td>POST /ECHECK_API/V1/msg/msgECheck</td></tr>
+                <tr><td>轉發端點 (InGoing)</td><td>POST /ECHECK_API/V1/msg/noticeInfo/outgoing</td></tr>
+                <tr><td>轉發目標 Port</td><td>localhost:<strong>7320</strong></td></tr>
+                <tr><td>方向</td><td><span class="tag tag-o">票交所 → 銀行</span> (Incoming)</td></tr>
+                <tr><td>Multi-Signature</td><td>✅ <code>ToGeneric&lt;&gt;()</code> Base64 decode</td></tr>
+                <tr><td>Redis</td><td>❌ 無</td></tr>
+                <tr><td>Helper 鏈</td><td>❌ 無 SendPayloadXXSave1Async</td></tr>
+                <tr><td>SFTP</td><td>❌ 無</td></tr>
+                <tr><td>CheckInfoDB 查詢</td><td>✅ FirstAsync（5欄位複合查詢）</td></tr>
+                <tr><td>CheckInfoDB 更新</td><td>✅ txType3_1 / checkstatus / checkstatus3</td></tr>
+                <tr><td>DbContext</td><td>Identity_DbContextOut (OutGoing)</td></tr>
+                <tr><td>txNo 更新</td><td>payload.txNo（非空字串）</td></tr>
+            </table>
+            <div class="legend" style="margin-top:10px">
+                <div class="leg-item"><div class="leg-dot" style="background:#bf360c"></div> Center 發起</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#2e7d32"></div> 正常回傳</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#e65100"></div> txType 路由轉發</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#880e4f"></div> Inner Process</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#00695c"></div> DB 讀寫</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#c62828"></div> 錯誤路徑</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        window.addEventListener('load', () => {
+            const svg = document.getElementById('arrow-svg');
+            const wrap = document.getElementById('dfd');
+            const wRect = wrap.getBoundingClientRect();
+
+            function mid(el) {
+                const r = el.getBoundingClientRect();
+                return {
+                    x: r.left - wRect.left + r.width / 2,
+                    y: r.top - wRect.top + r.height / 2,
+                    top: r.top - wRect.top,
+                    bottom: r.bottom - wRect.top,
+                    left: r.left - wRect.left,
+                    right: r.right - wRect.left,
+                };
+            }
+
+            function arrow(fromEl, toEl, color, marker, bend = 80, dashed = false) {
+                const f = mid(fromEl), t = mid(toEl);
+                const sign = (t.x >= f.x) ? 1 : -1;
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d',
+                    `M${f.x},${f.y} C${f.x + bend * sign},${f.y} ${t.x - bend * sign},${t.y} ${t.x},${t.y}`);
+                p.setAttribute('stroke', color);
+                p.setAttribute('stroke-width', '1.8');
+                p.setAttribute('fill', 'none');
+                p.setAttribute('marker-end', `url(#${marker})`);
+                if (dashed) p.setAttribute('stroke-dasharray', '5,3');
+                svg.appendChild(p);
+            }
+
+            function vArrow(fromEl, toEl, color, marker, dashed = false) {
+                const f = mid(fromEl), t = mid(toEl);
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d', `M${f.x},${f.bottom} L${t.x},${t.top}`);
+                p.setAttribute('stroke', color);
+                p.setAttribute('stroke-width', '1.8');
+                p.setAttribute('fill', 'none');
+                p.setAttribute('marker-end', `url(#${marker})`);
+                if (dashed) p.setAttribute('stroke-dasharray', '5,3');
+                svg.appendChild(p);
+            }
+
+            function label(fromEl, toEl, text, color) {
+                const f = mid(fromEl), t = mid(toEl);
+                const lx = (f.x + t.x) / 2;
+                const ly = (f.y + t.y) / 2 - 8;
+                const e = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                e.setAttribute('x', lx); e.setAttribute('y', ly);
+                e.setAttribute('font-size', '9');
+                e.setAttribute('fill', color);
+                e.setAttribute('text-anchor', 'middle');
+                e.textContent = text;
+                svg.appendChild(e);
+            }
+
+            // ── Center 垂直流 ──
+            vArrow(document.getElementById('n-center-start'), document.getElementById('n-center-post'), '#bf360c', 'mo');
+            vArrow(document.getElementById('n-center-recv-ok'), document.getElementById('n-center-recv-err'), '#c62828', 'mr');
+            vArrow(document.getElementById('n-center-recv-err'), document.getElementById('n-center-end'), '#c62828', 'mr');
+
+            // ── Center → OutGoing ──
+            arrow(document.getElementById('n-center-post'), document.getElementById('n-out-entry'), '#bf360c', 'mo', 70);
+            label(document.getElementById('n-center-post'), document.getElementById('n-out-entry'), 'HTTP POST /msgECheck', '#bf360c');
+
+            // ── OutGoing 垂直流 ──
+            vArrow(document.getElementById('n-out-entry'), document.getElementById('n-out-togeneric'), '#880e4f', 'mp');
+            vArrow(document.getElementById('n-out-togeneric'), document.getElementById('n-out-chk-txtype'), '#e65100', 'mo');
+            vArrow(document.getElementById('n-out-chk-txtype'), document.getElementById('n-out-forward'), '#e65100', 'mo');
+            vArrow(document.getElementById('n-out-chk-txtype'), document.getElementById('n-out-handle'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-out-handle'), document.getElementById('n-out-chk-success'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-out-chk-success'), document.getElementById('n-out-update'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-out-update'), document.getElementById('n-out-chk-update'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-out-chk-update'), document.getElementById('n-out-ok'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-out-chk-success'), document.getElementById('n-out-err-fail'), '#c62828', 'mr');
+            vArrow(document.getElementById('n-out-chk-update'), document.getElementById('n-out-err-upd'), '#c62828', 'mr');
+
+            // ── OutGoing → InGoing (forward) ──
+            arrow(document.getElementById('n-out-forward'), document.getElementById('n-in-entry'), '#e65100', 'mo', 75);
+            label(document.getElementById('n-out-forward'), document.getElementById('n-in-entry'), 'POST :7320', '#e65100');
+
+            // ── InGoing 垂直流 ──
+            vArrow(document.getElementById('n-in-entry'), document.getElementById('n-in-togeneric'), '#880e4f', 'mp');
+            vArrow(document.getElementById('n-in-togeneric'), document.getElementById('n-in-handle'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-in-handle'), document.getElementById('n-in-processfunc'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-in-processfunc'), document.getElementById('n-in-ok'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-in-ok'), document.getElementById('n-in-err'), '#c62828', 'mr');
+
+            // ── OutGoing forward → ConfirmAlter01 ──
+            arrow(document.getElementById('n-out-handle'), document.getElementById('n-create-resp'), '#880e4f', 'mp', 80);
+            label(document.getElementById('n-out-handle'), document.getElementById('n-create-resp'), 'processFunc →', '#880e4f');
+
+            // ── InGoing → ConfirmAlter01 ──
+            arrow(document.getElementById('n-in-processfunc'), document.getElementById('n-create-resp'), '#e65100', 'mo', 60);
+
+            // ── ConfirmAlter01 垂直流 ──
+            vArrow(document.getElementById('n-create-resp'), document.getElementById('n-chk-checkno'), '#880e4f', 'mp');
+            vArrow(document.getElementById('n-chk-checkno'), document.getElementById('n-db-query'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-db-query'), document.getElementById('n-db-update-inner'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-db-update-inner'), document.getElementById('n-save-changes'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-save-changes'), document.getElementById('n-inner-ok'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-checkno'), document.getElementById('n-inner-err-0101'), '#c62828', 'mr');
+            vArrow(document.getElementById('n-save-changes'), document.getElementById('n-inner-err-0125'), '#c62828', 'mr');
+            vArrow(document.getElementById('n-inner-err-0125'), document.getElementById('n-inner-err-0131'), '#c62828', 'mr');
+
+            // ── ConfirmAlter01 → CheckInfoDBs ──
+            arrow(document.getElementById('n-db-query'), document.getElementById('n-db-checkinfo'), '#00695c', 'mc', 60);
+            label(document.getElementById('n-db-query'), document.getElementById('n-db-checkinfo'), 'FirstAsync + Update', '#00695c');
+
+            // ── HandleMessageAsync → DB log ──
+            arrow(document.getElementById('n-out-handle'), document.getElementById('n-db-log-out'), '#00695c', 'mc', 55);
+            label(document.getElementById('n-out-handle'), document.getElementById('n-db-log-out'), 'DB log', '#00695c');
+            arrow(document.getElementById('n-in-handle'), document.getElementById('n-db-log-in'), '#00695c', 'mc', 55);
+
+            // ── UpdateSignedDataResponseAsync → DB ──
+            arrow(document.getElementById('n-out-update'), document.getElementById('n-db-update-resp'), '#00695c', 'mc', 55);
+            label(document.getElementById('n-out-update'), document.getElementById('n-db-update-resp'), 'payload.txNo', '#00695c');
+
+            // ── ConfirmAlter01 result → OutGoing ──
+            arrow(document.getElementById('n-inner-ok'), document.getElementById('n-out-chk-success'), '#546e7a', 'mret', 85, true);
+            arrow(document.getElementById('n-inner-err-0101'), document.getElementById('n-out-chk-success'), '#c62828', 'mr', 85, true);
+            arrow(document.getElementById('n-inner-err-0125'), document.getElementById('n-out-chk-success'), '#c62828', 'mr', 85, true);
+            arrow(document.getElementById('n-inner-err-0131'), document.getElementById('n-out-chk-success'), '#c62828', 'mr', 85, true);
+
+            // ── InGoing result → OutGoing (forward return) ──
+            arrow(document.getElementById('n-in-ok'), document.getElementById('n-out-forward'), '#546e7a', 'mret', 70, true);
+            label(document.getElementById('n-in-ok'), document.getElementById('n-out-forward'), 'result', '#546e7a');
+
+            // ── OutGoing → Center return ──
+            arrow(document.getElementById('n-out-ok'), document.getElementById('n-center-recv-ok'), '#2e7d32', 'mg', 90, true);
+            label(document.getElementById('n-out-ok'), document.getElementById('n-center-recv-ok'), '200 OK', '#2e7d32');
+            arrow(document.getElementById('n-out-err-fail'), document.getElementById('n-center-recv-err'), '#c62828', 'mr', 90, true);
+            arrow(document.getElementById('n-out-err-upd'), document.getElementById('n-center-recv-err'), '#c62828', 'mr', 90, true);
+            arrow(document.getElementById('n-out-forward'), document.getElementById('n-center-recv-ok'), '#2e7d32', 'mg', 90, true);
+        });
+    </script>
+</body>
+</html>

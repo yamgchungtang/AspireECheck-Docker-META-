@@ -1,0 +1,41 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <OpenApiReference Include="OpenAPIs\swagger.json">
+      <SourceUri>https://localhost:7320/swagger/v1/swagger.json</SourceUri>
+    </OpenApiReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\NIECheckCommon\NIECheckCommon\NIECheckCommon.csproj" />
+  </ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\AspireECheck.ServiceDefaults\AspireECheck.ServiceDefaults.csproj" />
+	</ItemGroup>
+	
+  <ItemGroup>
+    <PackageReference Include="Telerik.UI.for.Blazor">
+      <Version>13.3.0</Version>
+    </PackageReference>
+    <ProjectReference Include="..\BlazorNICheck.Client\BlazorNICheck.Client.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.7" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Client" Version="10.0.7">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="NLog" Version="6.1.2" />
+    <PackageReference Include="NSwag.ApiDescription.Client" Version="14.7.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Components\Template\" />
+  </ItemGroup>
+
+	
+</Project>

@@ -1,0 +1,68 @@
+﻿Now redeploy:
+
+docker compose --env-file .env up -d
+
+(run from inside aspire-output, same folder).
+
+////////////////////////////////////////////////////////
+export to standalone pc
+
+
+Step 1 — On this (internet-connected) build machine: export everything to tar files
+powershell
+cd "C:\DockerWorks\AspireECheck (Docker)\AspireECheck (73)\AspireECheck\AspireECheck.AppHost\aspire-output"
+
+docker save -o app-images.tar `
+  apiservice:latest `
+  apitestclientblazor:latest `
+  blazornicheck:latest `
+  niadminv1-api:latest `
+  nibank-api:latest `
+  niecheck-api:latest `
+  webfrontend:latest
+
+docker save -o base-images.tar `
+  docker.io/library/redis:8.6 `
+  mcr.microsoft.com/dotnet/nightly/aspire-dashboard:13.6
+
+This produces two .tar files (your 7 app images will likely total a few hundred MB to a couple GB depending on base .NET runtime layers; the two base images add more).
+
+Step 2 — Also package Docker Desktop itself if it isn't already installed on the target PC
+
+If the target PC doesn't have Docker Desktop, download its installer here (on this connected machine) and
+carry it over too — Docker Desktop's own installer needs internet to fetch unless you use the full offline installer package.
+There's no way around installing a container runtime on the target machine first.
+
+Step 3 — Copy everything to the offline PC
+
+Via USB drive or an internal network share (this doesn't require internet, just LAN or physical media):
+
+app-images.tar
+base-images.tar
+The whole aspire-output folder (docker-compose.yaml, .env, .env.Development)
+
+
+Step 4 — On the offline PC: load the images
+powershell
+docker load -i app-images.tar
+docker load -i base-images.tar
+docker images
+
+Confirm all 9 images show up with the same tags as on the build machine (docker images should list apiservice:latest, redis:8.6, etc.).
+
+Step 5 — Bring it up, same command as always
+powershell
+cd aspire-output
+docker compose --env-file .env up -d
+
+Since every image docker-compose.yaml references now already exists locally, Compose's default pull policy (missing — only pull if not present) means it never attempts to reach any registry. It just builds the network and starts the containers, identically to what you've been doing here.
+
+
+///////////////////////// get dashboard token
+cd aspire-output
+docker compose logs docker-compose-dashboard --tail=80 > dashboard.log 2>&1
+
+94244487bc43bbc1b1d987383c7a949f
+
+
+http://localhost:64949/swagger/index.html

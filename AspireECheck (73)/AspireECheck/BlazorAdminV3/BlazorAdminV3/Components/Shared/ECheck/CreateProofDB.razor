@@ -1,0 +1,213 @@
+﻿@using BlazorAdminV3.Services
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Mvc
+@using NIECheckCommon.Models
+@using Telerik.Blazor.Components
+@inject CheckQueryOutGoingService QueryService
+@inject ILogger<CreateProofDB> Logger
+
+
+<TelerikDialog @bind-Visible="@isApproveDialogVisible" Title="新增單據憑證" Width="560px">
+    <DialogContent>
+        <div class="row g-3">
+            <div class="col-12">
+                <label class="form-label fw-bold">單據名稱</label>
+                <TelerikTextBox @bind-Value="@approveProofName" Width="100%" />
+            </div>
+            <div class="col-12">
+                <label class="form-label fw-bold">單據號碼</label>
+                <TelerikTextBox @bind-Value="@approveProofNumber" Width="100%" />
+            </div>
+            <div class="col-12">
+                <label class="form-label fw-bold">單據日期</label>
+                <TelerikDatePicker @bind-Value="@approveProofDate" Format="yyyyMMdd" Width="100%" />
+            </div>
+            <div class="col-12">
+                <label class="form-label fw-bold">附件檔案（可多選）</label>
+                <InputFile OnChange="@OnApproveFilesSelected" multiple />
+                <small class="text-muted d-block mt-1">已選擇 @approveAttachFiles.Count 個檔案</small>
+            </div>
+        </div>
+    </DialogContent>
+    <DialogButtons>
+        <TelerikButton OnClick="@CancelApproveDialog">取消</TelerikButton>
+        <TelerikButton OnClick="@ConfirmApproveDialog" ThemeColor="@ThemeConstants.Button.ThemeColor.Success">確認</TelerikButton>
+    </DialogButtons>
+</TelerikDialog>
+
+<TelerikNotification @ref="@NotificationRef" Class="MyTelerikNotification"></TelerikNotification>
+<style>
+    .MyTelerikNotification .k-notification-container .k-notification {
+        width: 300px;
+        height: 150px;
+        font-size: 1.5em;
+        @*  text-align: center;
+        align-items: center; *@
+        align-self: start;
+    }
+</style>
+@code {
+    // [Parameter]
+    // public CheckInfoDB? approveTargetAccount { get; set; } = default!;
+
+    [Parameter]
+    public bool isApproveDialogVisible { get; set; }
+
+    [Parameter]
+    public EventCallback<ProofDB> OnProofCreated { get; set; }
+
+    public ProofDB? TargetProof { get; set; } = default!;
+
+    private TelerikNotification? NotificationRef;
+
+    @*  private bool isApproveDialogVisible; *@
+    private string approveProofName = "證明";  //  string.Empty;
+    private string approveProofNumber = "0001"; //string.Empty;
+    private DateTime? approveProofDate = DateTime.Today;
+
+    private List<ProofAttachFileDB> approveAttachFiles = new();
+    private const long MaxUploadSize = 10 * 1024 * 1024; // 10MB / file
+
+    private async Task OnApproveFilesSelected(InputFileChangeEventArgs e)
+    {
+        var selectedFiles = e.GetMultipleFiles(10);
+        var newAttachFiles = new List<ProofAttachFileDB>();
+        var order = 0;
+
+        foreach (var file in selectedFiles)
+        {
+            try
+            {
+                if (file.Size > MaxUploadSize)
+                {
+                    ShowNotification("附件過大", $"{file.Name} 超過 {MaxUploadSize / 1024 / 1024}MB，已略過", "error");
+                    continue;
+                }
+
+                await using var stream = file.OpenReadStream(MaxUploadSize);
+                var dataUrl = await DataUrlHelper.ToDataUrlAsync(stream, file.Name, file.ContentType);
+
+                order++;
+                newAttachFiles.Add(new ProofAttachFileDB
+                {
+                    FileContent = dataUrl,
+                    FileOrder = order,
+                    CreateDateTime = DateTimeOffset.UtcNow
+                });
+            }
+            catch (IOException ex)
+            {
+                Logger.LogError(ex, "檔案讀取失敗: {FileName}, Size={Size}", file.Name, file.Size);
+                ShowNotification("附件錯誤", $"{file.Name} 讀取失敗（可能超過限制或連線中斷）", "error");
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "讀取附件失敗: {FileName}", file.Name);
+                ShowNotification("附件錯誤", $"{file.Name} 讀取失敗", "error");
+            }
+        }
+
+        approveAttachFiles = newAttachFiles;
+        await InvokeAsync(StateHasChanged);
+    }
+  
+    private void CancelApproveDialog()
+    {
+        isApproveDialogVisible = false;
+        // approveTargetAccount = null;
+        TargetProof = null;
+        approveProofName = string.Empty;
+        approveProofNumber = string.Empty;
+        approveProofDate = DateTime.Today;
+        approveAttachFiles.Clear();
+    }
+
+    private static string GetAttachFileHref(string? fileContent)
+    {
+        if (string.IsNullOrWhiteSpace(fileContent))
+            return "about:blank";
+
+        // 新資料：已是 data URL
+        if (fileContent.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            return fileContent;
+
+        // 舊資料：只有 Base64
+        return $"data:application/octet-stream;base64,{fileContent}";
+    }
+    private void ShowNotification(string title, string message, string type)
+    {
+        if (NotificationRef != null)
+        {
+            NotificationRef.Show(new NotificationModel
+            {
+                Text = $"{title} : {message}",
+                ThemeColor = type == "success" ? "success" : type == "error" ? "error" : "info",
+                CloseAfter = 4000
+            });
+        }
+    }
+
+    private static void EnsureRefundInfoNotNull(CheckInfoDB model)
+    {
+        // model.refundInfo ??= new RefundInfo
+        // {
+        //     ReFund = false,
+        //     Bidders = "REDACTED_CONFIGURE_LOCALLY",
+        //     BiddersAccount = "0000000000000000"
+        // };
+
+        model.refundInfoDB ??= new RefundInfoDB
+        {
+            ReFund = false,
+            Bidders = "REDACTED_CONFIGURE_LOCALLY",
+            BiddersAccount = "0000000000000000",
+            RefundInfoDate = DateTimeOffset.Now
+        };
+    }
+
+
+    private async Task ConfirmApproveDialog()
+    {
+        if (string.IsNullOrWhiteSpace(approveProofName) ||
+            string.IsNullOrWhiteSpace(approveProofNumber) ||
+            !approveProofDate.HasValue)
+        {
+            ShowNotification("驗證錯誤", "請完整輸入單據名稱、單據號碼、單據日期", "error");
+            return;
+        }
+
+        var newProof = new ProofDB
+        {
+            ProofName = approveProofName.Trim(),
+            ProofNumber = approveProofNumber.Trim(),
+            ProofDate = approveProofDate.Value.ToString("yyyyMMdd"),
+            CheckInfoDBId = 0,
+            listAttachFiles = approveAttachFiles
+                .Select(x => new ProofAttachFileDB
+                {
+                    FileContent = x.FileContent,
+                    FileOrder = x.FileOrder,
+                    CreateDateTime = x.CreateDateTime
+                })
+                .ToList()
+        };
+
+        TargetProof = newProof;
+
+        if (OnProofCreated.HasDelegate)
+        {
+            await OnProofCreated.InvokeAsync(newProof);
+        }
+
+        ShowNotification("新增成功", $"已建立單據與 {newProof.listAttachFiles?.Count ?? 0} 個附件", "success");
+        isApproveDialogVisible = false;
+        approveAttachFiles.Clear();
+    }
+  
+
+
+
+
+
+
+}

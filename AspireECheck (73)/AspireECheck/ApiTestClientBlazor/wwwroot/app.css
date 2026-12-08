@@ -1,0 +1,72 @@
+﻿html, body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Microsoft JhengHei', 'Segoe UI', Helvetica, Arial, sans-serif;
+}
+
+a, .btn-link {
+    color: #0071c1;
+}
+
+.top-row {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    background-color: #f5f5f5;
+}
+
+.content {
+    overflow-y: auto;
+}
+
+#blazor-error-ui {
+    background: lightyellow;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+}
+
+/* 查詢條件格線版面的共用類別 - 原本每個頁面（DrawerAction/InGoingQuery/OutGoingQuery/PayeeAction.razor）
+   都把同一套 "display:grid; grid-template-columns: 120px 220px 120px 220px 120px 220px; ..."
+   寫在自己的 inline style 裡，每次要調整都要改 4 個地方。改用這個共用類別後，這裡的 @media
+   斷點就能一次套用到全部 4 個頁面，並搭配格線內控件改用 Width="100%"（取代原本的
+   Width="180px"），讓控件能填滿自己所在的格線欄位。 */
+.filter-grid {
+    display: grid;
+    grid-template-columns: 120px 220px 120px 220px 120px 220px;
+    gap: 8px 12px;
+    align-items: center;
+}
+
+/* 平板寬度（iPad 直向等）：原本橫排的 3 組 label/控件改為縱向排列，每列只留
+   label 欄＋控件欄兩格。 */
+@media (max-width: 900px) {
+    .filter-grid {
+        grid-template-columns: 120px 1fr;
+    }
+}
+
+/* 手機寬度：連 label 欄都不再和控件同列，每個 label/控件各自獨占一行，避免
+   120px 的 label 欄在 ~380px 寬的螢幕上擠壓控件，導致難以輸入。 */
+@media (max-width: 480px) {
+    .filter-grid {
+        grid-template-columns: 1fr;
+        gap: 2px 0;
+    }
+
+    .filter-grid label {
+        margin-top: 8px;
+    }
+}

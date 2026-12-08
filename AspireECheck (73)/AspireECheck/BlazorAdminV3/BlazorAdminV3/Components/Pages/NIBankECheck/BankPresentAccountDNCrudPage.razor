@@ -1,0 +1,154 @@
+﻿@page "/BankPresentAccountDNCrudPage"
+@rendermode InteractiveServer
+@using BlazorAdminV3.Common
+@using BlazorAdminV3.Models
+@using BlazorAdminV3.Components.Shared.ECheck
+@using BlazorAdminV3.Services
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject DictionaryService QueryService
+@using Telerik.SvgIcons
+
+@* @inject IBankAccountService AccountService *@
+
+<div class="card mt-3">
+    <div class="card-header d-flex justify-content-between align-items-center bg-light">
+        <h3 class="margin:0;">🏦 綑綁提示人帳號管理頁面</h3>
+
+        <div>
+            <TelerikButton Icon="@SvgIcon.Redo"
+                           ThemeColor="secondary"
+                           OnClick="@ReloadData"
+                           Class="me-2">
+                重新讀取
+            </TelerikButton>
+
+            <TelerikButton Icon="@SvgIcon.Save"
+                           ThemeColor="primary"
+                           OnClick="@SaveChanges">
+                儲存變更
+            </TelerikButton>
+        </div>
+    </div>
+
+    <div class="card-body">
+        @if (IsLoading)
+        {
+            <div class="text-center p-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 text-muted">資料載入中...</p>
+            </div>
+        }
+        else
+        {
+            <BankPresentAccountDNCrud @bind-Items="@AccountList" />
+        }
+    </div>
+</div>
+
+@code {
+    private List<BankPresentAccountDN> AccountList { get; set; } = new();
+    private bool IsLoading { get; set; } = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // await LoadDataFromServer();
+    }
+
+    private BlazorAppContext blazorAppContext = new();
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+
+            var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+            if (result.Success == false)
+            {
+                blazorAppContext = new BlazorAppContext();
+                await ProtectedSessionStore.SetAsync("BlazorAppContext", JsonConvert.SerializeObject(blazorAppContext));
+            }
+            else
+            {
+                blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+
+               
+            }
+
+            await LoadDataFromServer();
+            // 如需基於取得的 session 更新 UI，呼叫 StateHasChanged
+            StateHasChanged();
+        }
+        catch (InvalidOperationException)
+        {
+            // 如果仍發生 JS interop 在不允許時被呼叫，可忽略或記錄
+            // 例如：prerendered 模式沒有開啟互動或錯誤環境
+        }
+        catch (Exception ex)
+        {
+            // 非必要時簡短處理或記 log
+            // Console.Error.WriteLine(ex);
+        }
+    }
+    private async Task LoadDataFromServer()
+    {
+        IsLoading = true;
+        try
+        {
+            // Simulate API latency
+            await Task.Delay(500);
+            var res = await QueryService.GetBankPresentAccountDN<BankPresentAccountDN>(blazorAppContext.UserName);
+            AccountList = res;
+            // TODO: Replace this with your actual database/API call:
+            // AccountList = await AccountService.GetAccountsAsync();
+            // AccountList = new List<BankPresentAccountDN>
+            // {
+            //     new() { BankBranchId = "2001234", BankAccountNumber = "12345678" },
+            //     new() { BankBranchId = "7005678", BankAccountNumber = "9876543210" },
+            //     new() { BankBranchId = "3009999", BankAccountNumber = "5544332211" }
+            // };
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task ReloadData()
+    {
+        // Re-fetch data, wiping out any unsaved changes local to the grid
+        await LoadDataFromServer();
+
+        // Optional: Add a notification toast here to let the user know it reloaded
+    }
+
+    private async Task SaveChanges()
+    {
+        IsLoading = true;
+        try
+        {
+            // Simulate API saving latency
+            await Task.Delay(800);
+            await QueryService.ClearBankAccountDN<BankPresentAccountDN>(blazorAppContext.UserName);
+            await QueryService.AddBankAccountDNList<BankPresentAccountDN>(AccountList, blazorAppContext.UserName);
+            // AccountList automatically has all the updates made by the child component grid!
+            // TODO: Send the updated list back to your database/API:
+            // await AccountService.SaveAccountsAsync(AccountList);
+
+            // Optional: Show success alert or toast
+            Console.WriteLine($"Successfully saved {AccountList.Count} accounts to database.");
+        }
+        catch (Exception ex)
+        {
+            // Handle save errors
+            Console.WriteLine($"Error saving changes: {ex.Message}");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+}
+

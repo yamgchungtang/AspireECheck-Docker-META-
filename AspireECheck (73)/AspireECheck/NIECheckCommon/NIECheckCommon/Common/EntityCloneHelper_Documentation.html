@@ -1,0 +1,620 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EntityCloneHelper - 實體深度複製工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; 
+            line-height: 1.6; 
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            padding: 15px;
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            border-radius: 10px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        header { 
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); 
+            color: white; 
+            padding: 30px; 
+            text-align: center; 
+        }
+        header h1 { font-size: 2em; margin-bottom: 5px; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+        .subtitle { opacity: 0.95; font-size: 1.1em; }
+        .meta { 
+            background: #f8f9fa; 
+            padding: 15px 30px; 
+            border-bottom: 3px solid #fa709a;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .meta-item { display: flex; gap: 8px; }
+        .meta-label { font-weight: bold; color: #d63384; }
+        .content { padding: 30px; }
+        h2 { 
+            color: #d63384; 
+            border-bottom: 2px solid #fa709a; 
+            padding-bottom: 8px; 
+            margin: 30px 0 15px 0; 
+        }
+        h3 { color: #fa709a; margin: 20px 0 10px 0; font-size: 1.2em; }
+        .method { 
+            background: #fff5f8; 
+            border-left: 4px solid #d63384; 
+            padding: 15px; 
+            margin: 15px 0; 
+            border-radius: 4px; 
+        }
+        .method:hover { box-shadow: 0 2px 8px rgba(214,51,132,0.2); }
+        .badge { 
+            display: inline-block; 
+            padding: 3px 8px; 
+            border-radius: 4px; 
+            font-size: 0.8em; 
+            margin-right: 5px; 
+            font-weight: 600;
+        }
+        .badge-static { background: #d1ecf1; color: #0c5460; }
+        .badge-generic { background: #d4edda; color: #155724; }
+        .badge-reflection { background: #fff3cd; color: #856404; }
+        code { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 2px 6px; 
+            border-radius: 3px; 
+            font-family: 'Consolas', monospace; 
+        }
+        pre { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 15px; 
+            border-radius: 5px; 
+            overflow-x: auto; 
+            margin: 10px 0; 
+            font-size: 0.9em;
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin: 15px 0; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        thead { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white; }
+        th, td { padding: 10px; text-align: left; }
+        td { border-bottom: 1px solid #e0e0e0; }
+        tbody tr:hover { background: #fff5f8; }
+        .alert { 
+            padding: 12px 15px; 
+            border-radius: 5px; 
+            margin: 15px 0; 
+            border-left: 4px solid;
+        }
+        .alert-info { background: #d1ecf1; border-color: #17a2b8; color: #0c5460; }
+        .alert-success { background: #d4edda; border-color: #28a745; color: #155724; }
+        .alert-warning { background: #fff3cd; border-color: #ffc107; color: #856404; }
+        .alert-danger { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+        footer { 
+            background: #2d2d2d; 
+            color: white; 
+            text-align: center; 
+            padding: 20px; 
+            margin-top: 30px; 
+        }
+        .toc { 
+            background: #fff5f8; 
+            border-radius: 6px; 
+            padding: 15px; 
+            margin-bottom: 20px; 
+            border: 2px solid #fa709a;
+        }
+        .toc ul { list-style: none; }
+        .toc li { padding: 5px 0; }
+        .toc a { color: #d63384; text-decoration: none; }
+        .toc a:hover { color: #fa709a; text-decoration: underline; }
+        .flow-diagram {
+            background: #f8f9fa;
+            border: 2px solid #fa709a;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .flow-step {
+            background: white;
+            border: 2px solid #d63384;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 10px 0;
+            text-align: center;
+        }
+        .arrow {
+            text-align: center;
+            color: #d63384;
+            font-size: 1.5em;
+            margin: 5px 0;
+        }
+        .example-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        .example-card h3 { color: white; margin-top: 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔄 EntityCloneHelper</h1>
+            <p class="subtitle">Entity Framework 實體深度複製工具</p>
+            <p style="margin-top: 8px; font-size: 0.9em;">NIECheckCommon v1.0 | .NET 9.0</p>
+        </header>
+
+        <div class="meta">
+            <div class="meta-item">
+                <span class="meta-label">命名空間:</span>
+                <code>NIECheckCommon.Common</code>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">類別:</span>
+                <span>靜態工具類別</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">公開方法:</span>
+                <span>1 個 (DeepCloneForInsert)</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">依賴:</span>
+                <code>JsonCloner, System.Reflection</code>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- TOC -->
+            <div class="toc">
+                <h3 style="color: #d63384; margin-top: 0;">📑 快速導航</h3>
+                <ul>
+                    <li><a href="#overview">📋 類別概述</a></li>
+                    <li><a href="#method">🔧 DeepCloneForInsert 方法</a></li>
+                    <li><a href="#flow">🔄 處理流程</a></li>
+                    <li><a href="#examples">💡 使用範例</a></li>
+                    <li><a href="#scenarios">🎯 使用場景</a></li>
+                    <li><a href="#warnings">⚠️ 注意事項</a></li>
+                </ul>
+            </div>
+
+            <!-- Overview -->
+            <h2 id="overview">📋 類別概述</h2>
+            <p><strong>EntityCloneHelper</strong> 是專為 Entity Framework 設計的實體複製工具，解決了「複製現有資料作為新記錄插入」的常見需求。</p>
+            
+            <div class="alert alert-success">
+                <strong>✅ 核心功能：</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ 深度複製實體物件（包含所有導覽屬性和集合）</li>
+                    <li>✅ 自動重置 Id 屬性為預設值（避免主鍵衝突）</li>
+                    <li>✅ 自動重置 RowRevision/RowVersion（避免並行控制錯誤）</li>
+                    <li>✅ 自動重置外鍵欄位（避免參照舊的父實體）</li>
+                    <li>✅ 遞迴處理集合和導覽屬性</li>
+                    <li>✅ 使用 JsonCloner 確保完全獨立的複製</li>
+                </ul>
+            </div>
+
+            <h3>解決的問題</h3>
+            <table>
+                <thead>
+                    <tr><th>問題</th><th>傳統做法</th><th>EntityCloneHelper</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>主鍵衝突</td>
+                        <td>手動設 Id = 0</td>
+                        <td>✅ 自動重置所有 Id</td>
+                    </tr>
+                    <tr>
+                        <td>RowVersion 衝突</td>
+                        <td>手動設 RowVersion = null</td>
+                        <td>✅ 自動重置 RowRevision</td>
+                    </tr>
+                    <tr>
+                        <td>外鍵參照錯誤</td>
+                        <td>手動重置每個 FK</td>
+                        <td>✅ 自動重置常見 FK</td>
+                    </tr>
+                    <tr>
+                        <td>子集合處理</td>
+                        <td>手動遍歷每個集合</td>
+                        <td>✅ 遞迴自動處理</td>
+                    </tr>
+                    <tr>
+                        <td>導覽屬性</td>
+                        <td>容易遺漏</td>
+                        <td>✅ 自動掃描處理</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Main Method -->
+            <h2 id="method">🔧 DeepCloneForInsert 方法</h2>
+
+            <div class="method">
+                <h3>DeepCloneForInsert&lt;T&gt;(T source)</h3>
+                <p>
+                    <span class="badge badge-static">靜態</span> 
+                    <span class="badge badge-generic">泛型</span>
+                    <span class="badge badge-reflection">反射</span>
+                </p>
+                
+                <h4>方法簽名</h4>
+                <pre>public static T DeepCloneForInsert&lt;T&gt;(T source)</pre>
+
+                <h4>參數</h4>
+                <table>
+                    <thead>
+                        <tr><th>參數</th><th>型別</th><th>說明</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>source</code></td>
+                            <td><code>T</code></td>
+                            <td>要複製的來源實體（不可為 null）</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4>回傳值</h4>
+                <p><code>T</code> - 複製後的新實體，所有識別欄位已重置為預設值</p>
+
+                <h4>例外</h4>
+                <ul>
+                    <li><code>ArgumentNullException</code> - 當 source 為 null 時拋出</li>
+                </ul>
+
+                <h4>自動重置的欄位</h4>
+                <table>
+                    <thead>
+                        <tr><th>欄位名稱</th><th>重置為</th><th>說明</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>Id</code> (int, long, short)</td>
+                            <td><code>0</code></td>
+                            <td>主鍵欄位</td>
+                        </tr>
+                        <tr>
+                            <td><code>Id</code> (string)</td>
+                            <td><code>null</code></td>
+                            <td>字串主鍵</td>
+                        </tr>
+                        <tr>
+                            <td><code>RowRevision</code></td>
+                            <td><code>null</code></td>
+                            <td>並行控制欄位</td>
+                        </tr>
+                        <tr>
+                            <td><code>{ParentType}Id</code></td>
+                            <td><code>0</code> 或 <code>null</code></td>
+                            <td>外鍵欄位（如 OrderId, CheckInfoDBId）</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Flow Diagram -->
+            <h2 id="flow">🔄 處理流程</h2>
+            <div class="flow-diagram">
+                <div class="flow-step">
+                    <strong>1️⃣ 深度複製</strong><br>
+                    使用 JsonCloner.DeepCopy&lt;T&gt;(source)
+                </div>
+                <div class="arrow">⬇️</div>
+                <div class="flow-step">
+                    <strong>2️⃣ 重置主鍵</strong><br>
+                    將 Id 屬性設為 0 或 null
+                </div>
+                <div class="arrow">⬇️</div>
+                <div class="flow-step">
+                    <strong>3️⃣ 重置並行控制</strong><br>
+                    將 RowRevision 設為 null
+                </div>
+                <div class="arrow">⬇️</div>
+                <div class="flow-step">
+                    <strong>4️⃣ 掃描屬性</strong><br>
+                    遍歷所有公開屬性
+                </div>
+                <div class="arrow">⬇️</div>
+                <div class="flow-step">
+                    <strong>5️⃣ 處理集合</strong><br>
+                    對 IEnumerable 中每個元素遞迴執行 1-6
+                </div>
+                <div class="arrow">⬇️</div>
+                <div class="flow-step">
+                    <strong>6️⃣ 重置外鍵</strong><br>
+                    將 {ParentType}Id 和 CheckInfoDBId 設為 0 或 null
+                </div>
+                <div class="arrow">⬇️</div>
+                <div class="flow-step" style="background: #d4edda; border-color: #28a745;">
+                    <strong>✅ 完成</strong><br>
+                    回傳可用於 Insert 的新實體
+                </div>
+            </div>
+
+            <!-- Examples -->
+            <h2 id="examples">💡 使用範例</h2>
+
+            <div class="example-card">
+                <h3>範例 1: 複製簡單實體</h3>
+                <pre style="background: #2d2d2d; padding: 15px; border-radius: 5px; margin-top: 10px;">// 原始產品
+var original = new Product 
+{ 
+    Id = 1, 
+    Name = "Product A", 
+    Price = 100,
+    RowRevision = new byte[] { 1, 2, 3 }
+};
+
+// 深度複製
+var clone = EntityCloneHelper.DeepCloneForInsert(original);
+
+// 結果
+// clone.Id = 0 ✓
+// clone.Name = "Product A" ✓
+// clone.Price = 100 ✓
+// clone.RowRevision = null ✓
+
+// 可以直接插入
+_context.Products.Add(clone);
+await _context.SaveChangesAsync();</pre>
+            </div>
+
+            <div class="example-card">
+                <h3>範例 2: 複製包含集合的實體</h3>
+                <pre style="background: #2d2d2d; padding: 15px; border-radius: 5px; margin-top: 10px;">// 原始訂單（包含訂單項目）
+var order = new Order
+{
+    Id = 5,
+    OrderDate = DateTime.Now,
+    CustomerName = "Alice",
+    OrderItems = new List&lt;OrderItem&gt;
+    {
+        new OrderItem { Id = 10, OrderId = 5, ProductName = "Item A", Quantity = 2 },
+        new OrderItem { Id = 11, OrderId = 5, ProductName = "Item B", Quantity = 3 }
+    }
+};
+
+// 深度複製
+var clonedOrder = EntityCloneHelper.DeepCloneForInsert(order);
+
+// 結果
+// clonedOrder.Id = 0 ✓
+// clonedOrder.OrderDate = (保留)
+// clonedOrder.CustomerName = "Alice" ✓
+// clonedOrder.OrderItems[0].Id = 0 ✓
+// clonedOrder.OrderItems[0].OrderId = 0 ✓ (外鍵已重置)
+// clonedOrder.OrderItems[1].Id = 0 ✓
+// clonedOrder.OrderItems[1].OrderId = 0 ✓
+
+// 可以直接插入（所有關聯實體都會正確處理）
+_context.Orders.Add(clonedOrder);
+await _context.SaveChangesAsync();</pre>
+            </div>
+
+            <div class="example-card">
+                <h3>範例 3: 複製多層級導覽屬性</h3>
+                <pre style="background: #2d2d2d; padding: 15px; border-radius: 5px; margin-top: 10px;">// 複雜實體結構
+var customer = await _context.Customers
+    .Include(c => c.Orders)
+        .ThenInclude(o => o.OrderItems)
+    .FirstAsync();
+
+// customer.Id = 1
+// customer.Orders[0].Id = 10, CustomerId = 1
+// customer.Orders[0].OrderItems[0].Id = 20, OrderId = 10
+
+// 深度複製
+var newCustomer = EntityCloneHelper.DeepCloneForInsert(customer);
+
+// 所有 Id 和外鍵都已重置
+// newCustomer.Id = 0
+// newCustomer.Orders[0].Id = 0
+// newCustomer.Orders[0].CustomerId = 0 ✓ (外鍵重置)
+// newCustomer.Orders[0].OrderItems[0].Id = 0
+// newCustomer.Orders[0].OrderItems[0].OrderId = 0 ✓ (外鍵重置)
+
+// 修改特定欄位
+newCustomer.Email = "newemail@example.com";
+newCustomer.CustomerName = "New Name";
+
+// 插入（所有關聯會自動正確建立）
+_context.Customers.Add(newCustomer);
+await _context.SaveChangesAsync();</pre>
+            </div>
+
+            <div class="example-card">
+                <h3>範例 4: 批次複製（建立測試資料）</h3>
+                <pre style="background: #2d2d2d; padding: 15px; border-radius: 5px; margin-top: 10px;">// 從一筆範本建立 10 筆測試資料
+var template = new Product 
+{ 
+    Id = 1, 
+    CategoryId = 5,
+    Price = 100, 
+    IsActive = true 
+};
+
+var testData = Enumerable.Range(1, 10)
+    .Select(i =>
+    {
+        var clone = EntityCloneHelper.DeepCloneForInsert(template);
+        clone.Name = $"Test Product {i}";
+        clone.SKU = $"SKU-{i:D4}";
+        return clone;
+    })
+    .ToList();
+
+// 所有複製品的 Id 都是 0
+_context.Products.AddRange(testData);
+await _context.SaveChangesAsync();
+// 插入後每個產品會獲得新的 Id</pre>
+            </div>
+
+            <!-- Scenarios -->
+            <h2 id="scenarios">🎯 使用場景</h2>
+            <table>
+                <thead>
+                    <tr><th>場景</th><th>說明</th><th>程式碼範例</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>複製訂單</strong></td>
+                        <td>客戶想重複上次的訂單</td>
+                        <td><code>var newOrder = EntityCloneHelper.DeepCloneForInsert(lastOrder);</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>建立草稿</strong></td>
+                        <td>從現有文件建立草稿</td>
+                        <td><code>var draft = EntityCloneHelper.DeepCloneForInsert(published);<br>draft.Status = "Draft";</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>測試資料</strong></td>
+                        <td>從範本批次建立測試資料</td>
+                        <td><code>var clones = Enumerable.Range(1, 100)<br>  .Select(i => DeepCloneForInsert(template))</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>備份還原</strong></td>
+                        <td>將歷史記錄還原為新記錄</td>
+                        <td><code>var restored = EntityCloneHelper.DeepCloneForInsert(backup);</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>多租戶複製</strong></td>
+                        <td>將一個租戶的資料複製給另一個</td>
+                        <td><code>var clone = DeepCloneForInsert(sourceTenantData);<br>clone.TenantId = targetTenantId;</code></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Warnings -->
+            <h2 id="warnings">⚠️ 注意事項</h2>
+
+            <div class="alert alert-warning">
+                <strong>1. 效能考量</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>⚠️ 使用 JSON 序列化和反射，對大型物件圖可能較慢</li>
+                    <li>⚠️ 不適合在迴圈中對大量實體使用</li>
+                    <li>💡 建議：批次操作時考慮使用 SQL Bulk Insert</li>
+                </ul>
+            </div>
+
+            <div class="alert alert-danger">
+                <strong>2. 外鍵候選名稱</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>⚠️ 只自動重置 <code>{ParentTypeName}Id</code> 和 <code>CheckInfoDBId</code></li>
+                    <li>⚠️ 自訂外鍵名稱需要手動處理</li>
+                    <li>💡 範例: <code>clone.CustomForeignKey = 0;</code></li>
+                </ul>
+            </div>
+
+            <div class="alert alert-warning">
+                <strong>3. 不支援的場景</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>❌ Guid 主鍵（不會自動產生新的 Guid）</li>
+                    <li>❌ 複合主鍵（需要手動處理）</li>
+                    <li>❌ 自訂並行控制欄位（只處理 RowRevision）</li>
+                    <li>❌ 循環參照（會導致 JSON 序列化錯誤）</li>
+                </ul>
+            </div>
+
+            <div class="alert alert-info">
+                <strong>4. 最佳實踐</strong>
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ 複製後立即修改需要改變的欄位</li>
+                    <li>✅ 使用 Include/ThenInclude 確保導覽屬性已載入</li>
+                    <li>✅ 在交易中處理複製和插入操作</li>
+                    <li>✅ 記錄複製操作供稽核追蹤</li>
+                </ul>
+            </div>
+
+            <!-- Technical Details -->
+            <h2>🔧 技術細節</h2>
+
+            <h3>依賴關係</h3>
+            <table>
+                <thead>
+                    <tr><th>依賴</th><th>用途</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>JsonCloner.DeepCopy&lt;T&gt;</code></td>
+                        <td>執行深度複製（使用 JSON 序列化）</td>
+                    </tr>
+                    <tr>
+                        <td><code>System.Reflection</code></td>
+                        <td>掃描和修改屬性值</td>
+                    </tr>
+                    <tr>
+                        <td><code>System.Collections</code></td>
+                        <td>處理集合類型</td>
+                    </tr>
+                    <tr>
+                        <td><code>Activator.CreateInstance</code></td>
+                        <td>建立型別預設值</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>處理的型別</h3>
+            <table>
+                <thead>
+                    <tr><th>型別</th><th>處理方式</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>基本型別 (int, string, etc.)</td><td>保留原值</td></tr>
+                    <tr><td>Id 屬性</td><td>重置為 0 或 null</td></tr>
+                    <tr><td>RowRevision 屬性</td><td>設為 null</td></tr>
+                    <tr><td>外鍵屬性</td><td>重置為 0 或 null</td></tr>
+                    <tr><td>集合 (IEnumerable)</td><td>遞迴處理每個元素</td></tr>
+                    <tr><td>導覽屬性</td><td>遞迴處理</td></tr>
+                    <tr><td>索引屬性</td><td>跳過</td></tr>
+                </tbody>
+            </table>
+
+            <!-- Quick Reference -->
+            <h2>📚 快速參考</h2>
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; font-family: 'Consolas', monospace;">
+                <pre style="background: transparent; padding: 0; margin: 0;">// 💡 快速使用指南
+
+// 1. 簡單實體
+var clone = EntityCloneHelper.DeepCloneForInsert(original);
+
+// 2. 包含導覽屬性
+var order = _context.Orders.Include(o => o.Items).First();
+var newOrder = EntityCloneHelper.DeepCloneForInsert(order);
+
+// 3. 修改特定欄位後插入
+var clone = EntityCloneHelper.DeepCloneForInsert(template);
+clone.Name = "New Name";
+_context.Add(clone);
+await _context.SaveChangesAsync();
+
+// 4. 批次複製
+var clones = templates.Select(t => 
+    EntityCloneHelper.DeepCloneForInsert(t)
+).ToList();</pre>
+            </div>
+        </div>
+
+        <footer>
+            <p><strong>🔄 NIECheckCommon.Common.EntityCloneHelper</strong></p>
+            <p>Entity Framework 實體深度複製工具 | .NET 9.0</p>
+            <p style="margin-top: 10px; opacity: 0.8;">文件產生時間: 2026-01-09 | 版本 1.0</p>
+            <p style="font-size: 0.9em; margin-top: 5px;">© NIECheckCommon - GitHub Copilot 自動生成</p>
+        </footer>
+    </div>
+</body>
+</html>

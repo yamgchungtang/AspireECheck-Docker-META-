@@ -1,0 +1,87 @@
+﻿@page "/home"
+
+@rendermode InteractiveServer
+
+@using System.Net;
+@using System.Net.Http;
+@using System.Net.Http.Headers
+@using BlazorAdminV3.Common
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@inject IHttpClientFactory httpClientFactory
+@inject IHttpContextAccessor httpContextAccessor
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject NavigationManager NavigationManager
+
+<div class="demo-section" style="height:100%; display: flex; align-items: center; justify-content: center;">
+    @if (ValidLogin)
+    {
+        <div class="text-center">
+            <h1 class="display-4">歡迎進入電子支票平台臨櫃服務系統</h1>
+	        <br />
+	        <br />
+	        <br />
+            <h4>請點選左方功能選單列表以繼續...</h4>
+        </div>
+    }
+    else
+    {
+        <div class="demo-alert demo-alert-success" role="alert">
+            <TelerikLoader Visible="true"
+                            Size="@ThemeConstants.Loader.Size.Small"
+                            ThemeColor="@ThemeConstants.Loader.ThemeColor.Primary"
+                            Type="@LoaderType.Pulsing" />
+            &nbsp;
+            @labelStr
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private DialogFactory Dialogs { get; set; }
+    //----------//----------//----------//----------//----------//
+    private swagger1Client _client;
+    //----------
+    private BlazorAppContext blazorAppContext;
+    //----------
+    public bool ValidLogin { get; set; } = true;
+    //----------
+    public string labelStr = "請稍後...";
+
+
+    //-相關事件-
+    protected override async Task OnInitializedAsync()
+    {
+        bool b = httpContextAccessor.HttpContext.Response.HasStarted;
+        //----------
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+
+
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+
+        if (blazorAppContext != null)
+        {
+            if (string.IsNullOrEmpty(blazorAppContext.Token) == true) //20231102_David
+            {
+                ValidLogin = false;
+
+                await ProtectedSessionStore.DeleteAsync("BlazorAppContext");
+                await Task.Delay(2500); // simulate actual long running async operation
+
+                await Dialogs.AlertAsync("你尚未登入客戶 軟/硬 體維護系統(或太久未操作遭系統登出)，請重新登入...");
+
+                NavigationManager.NavigateTo(NavigationManager.BaseUri + "logout", forceLoad: true);
+            }
+        }
+        else
+        {
+            ValidLogin = false;
+
+            await Task.Delay(5000); // simulate actual long running async operation
+
+            await Dialogs.AlertAsync("你尚未登入客戶 軟/硬 體維護系統(或太久未操作遭系統登出)，請重新登入...");
+
+            NavigationManager.NavigateTo(NavigationManager.BaseUri + "logout", forceLoad: true);
+        }
+    }
+}

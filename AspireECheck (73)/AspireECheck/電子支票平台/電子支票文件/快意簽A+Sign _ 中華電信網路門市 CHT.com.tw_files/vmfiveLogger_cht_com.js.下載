@@ -1,0 +1,711 @@
+
+          window.vmfiveLogger = window.vmfiveLogger || {};
+
+          // Logger settings
+          // 如果有需要綁定 floodlight pixel 的轉換事件，可以在這邊增加
+          vmfiveLogger.CONVERSION_LIST = Object.freeze({
+          });
+
+          // 設定 tracking base url
+          vmfiveLogger.PIXEL_TRACKING_BASE = 'https://pt0.vm5apis.com';
+
+          // 設定 logger config
+          vmfiveLogger.CONFIG = Object.freeze({
+            'inventoryCompany': '中華個家行動',
+            'contentCatNielsen': '',
+            'provider': '-',
+            'loggerName': '中華個家行動',
+            'loggerVer': '20260826',
+            // 'heartbeatInterval': 3, // seconds
+            'heartbeatInterval': 0, // disabled
+            'landingSessionExpiryPeriod': 90*24*60*60, // seconds
+            'adisonSessionExpiryPeriod': 90*24*60*60, // seconds
+            'landing_timestamp': Date.now(),
+            'base_tracking_url': vmfiveLogger.PIXEL_TRACKING_BASE + '/api/v2/pixel',
+            'meta_pixel_id': '',
+            'floodlight_pixel': [
+              {'floodlight_pixel_id': 'DC-11009166', 'floodlight_pixel_send_to': 'DC-11009166/invmedia/logge0+standard'}, //成果
+              {'floodlight_pixel_id': 'DC-10559160', 'floodlight_pixel_send_to': 'DC-10559160/invmedia/logge0+standard'}, //一帆
+            ],
+            'ga4_property_id': 'G-EM5W1Z3KWB',
+            'custom_event': '[{"eventType":"click","eventName":"click-按鈕點擊","id":"click_button_apply","eventDetails":{},"tagLocation":"https://www.cht.com.tw/home/campaign/5gnewstar 頁面上所有「立即申請」按鈕"},{"eventType":"conversion","eventName":"conversion-預約／申請成功","id":"action_submitSuccess_c0hc","eventDetails":{},"tagLocation":"eshop.cht.com.tw/mobile/personal/mobile/finish\neshop.cht.com.tw/web/personal/mobile/finish\neshop.cht.com.tw/Ace/MobileNEW/Finish\neshop.cht.com.tw/Ace/MobileNP/Finish\neshop.cht.com.tw/Ace/Device/Finish"}]',
+            'smart_code_id': ''
+          });
+
+          vmfiveLogger.URL_QUERY_KEY_VM5_AD_REQUEST_ID = 'vmfive_request_id';
+          // vmfiveLogger.URL_QUERY_KEY_VM5_CLICK_ID = 'vm5clid';
+
+          vmfiveLogger.init = function(config) {
+            if (vmfiveLogger.inited) {
+              return;
+            }
+            vmfiveLogger.inited = true;
+
+            config = config ? config : {};
+            vmfiveLogger.config = Object.assign(vmfiveLogger.CONFIG, config);
+
+            Promise.all([
+              addScript({
+                type: 'text/javascript',
+                async: null,
+
+                id: 'vm5ad-js-sdk',
+                src: 'https://vawpro.vm5apis.com/man.js',
+                'data-mode': 'fast',
+
+              }, ""),
+              addScript({
+                type: 'text/javascript',
+                src: 'https://man.vm5apis.com/dist/raf.js',
+                'data-mode': 'fast',
+              }, ""),
+            ]).then(function () {
+              initToolkitIframe();
+            }).then(function () {
+              // Log logs before being initialized.
+              if (vmfiveLogger.logList.length > 0) {
+                vmfiveLogger.logList.forEach(function (item) {
+                  vmfiveLogger.log(item.name, item.config);
+                });
+              }
+            });
+
+            // init meta pixel
+            if (this.config.meta_pixel_id) {
+              !function(f,b,e,v,n,t,s)
+              {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+              n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+              if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+              n.queue=[];t=b.createElement(e);t.async=!0;
+              t.src=v;s=b.getElementsByTagName(e)[0];
+              s.parentNode.insertBefore(t,s)}(window, document,'script',
+              'https://connect.facebook.net/en_US/fbevents.js');
+              fbq('init', this.config.meta_pixel_id);
+              fbq('trackSingleCustom', this.config.meta_pixel_id, 'PageView');
+            }
+
+            // init floodlight pixel
+            if (this.config.floodlight_pixel_id) {
+              this.config.floodlight_pixel.forEach((pixel) => {
+                !function(w,d,n,s,t,p){if(w.gtag)return;;t=d.createElement(n);t.async=!0;t.src=s;p=d.getElementsByTagName(n)[0];p.parentNode.insertBefore(t,p)}(window,document,'script', `https://www.googletagmanager.com/gtag/js?id=${pixel.floodlight_pixel_id}`);
+              });
+              window.dataLayer = window.dataLayer || [];
+              window.gtag = function(){window.dataLayer.push(arguments);}
+              gtag('js', new Date());
+              this.config.floodlight_pixel.forEach((pixel) => {
+                gtag('config', pixel.floodlight_pixel_id);
+              });
+            }
+
+            // init GA4 property
+            if (this.config.ga4_property_id) {
+              !function(w,d,n,s,t,p){if(w.gtag)return;;t=d.createElement(n);t.async=!0;t.src=s;p=d.getElementsByTagName(n)[0];p.parentNode.insertBefore(t,p)}(window,document,'script', `https://www.googletagmanager.com/gtag/js?id=${this.config.ga4_property_id}`);
+              window.dataLayer = window.dataLayer || [];
+              window.gtag = function(){window.dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', this.config.ga4_property_id);
+            }
+
+            // init smart code
+            let smartCodeId = this.config.smart_code_id;
+            if (this.config.smart_code_id) {
+              addScript({
+                type: 'text/javascript',
+                async: null,
+                id: 'smart-code',
+                src: 'https://pac-sdk.vm5apis.com/production/smart-code/SMARTCODE.js',
+                'data-mode': 'fast',
+              }).then(() => {
+                (function() { localStorage.debug = 'SMARTCODESDK:*'; SMARTCODE.init({smartCodeID: smartCodeId});})();
+              });
+            }
+
+            vmfiveLogger.logList = [];
+            vmfiveLogger.debug = window.location.href.indexOf('enable-log') > -1;
+            vmfiveLogger.logMessage = function (msg) {
+              // NOTE This is for DEBUG
+              if (vmfiveLogger.debug) {
+                function isObject (item) {
+                  return (typeof item === "object" && !Array.isArray(item) && item !== null);
+                }
+
+                console.log("VMFIVE_LOG: " + (isObject(msg) ? JSON.stringify(msg) : msg));
+              }
+            };
+
+            vmfiveLogger.getBrowserId = function () {
+              let {
+                oldWebBrowserId, oldWebBrowserIdForCookie,
+                oldWebBrowserIdTimestamp, oldWebBrowserIdForCookieTimestamp,
+              } = getBrowserIdsFromLocalStorageAndCookie();
+              // Try to Choose WebbrowserId from candidates
+              oldWebBrowserIdTimestamp = oldWebBrowserIdTimestamp ? oldWebBrowserIdTimestamp : 0;
+              oldWebBrowserIdForCookieTimestamp = oldWebBrowserIdForCookieTimestamp ? oldWebBrowserIdForCookieTimestamp : 0;
+              if (oldWebBrowserIdForCookie && oldWebBrowserIdForCookie !== '' && oldWebBrowserIdForCookieTimestamp <= oldWebBrowserIdTimestamp) {
+                window.VM5AD_BROWSER_ID = oldWebBrowserIdForCookie;
+              } else if (oldWebBrowserId && oldWebBrowserId !== '') {
+                window.VM5AD_BROWSER_ID = oldWebBrowserId;
+              }
+
+              let browserId = window.VM5AD_BROWSER_ID;
+
+              return browserId;
+            };
+            vmfiveLogger.getRequestId = function () {
+              // find AdRequestId from window href
+              let requestId = this.getParameterByName(vmfiveLogger.URL_QUERY_KEY_VM5_AD_REQUEST_ID, window.location.href);
+
+              // find AdRequestId from document referer
+              // (for the second page of landing page, but failed to get the AdRequestId in landing page
+              if (requestId === null) {
+                requestId = this.getParameterByName(vmfiveLogger.URL_QUERY_KEY_VM5_AD_REQUEST_ID, document.location.referer);
+              }
+
+              if (requestId === null) {
+                if (localStorage) {
+                  let stored = localStorage.getItem('VM5AD_LAST_REQUEST_ID');
+                  // let storedTime = localStorage.getItem('VM5AD_LAST_LANDING_TIMESTAMP');
+                  if (stored && stored !== '') {
+                    requestId = stored;
+                  }
+                }
+              } else {
+                if (localStorage) {
+                  localStorage.setItem('VM5AD_LAST_REQUEST_ID', requestId);
+                  // localStorage.setItem('VM5AD_LAST_LANDING_TIMESTAMP', Date.now().toString());
+                }
+              }
+
+              return requestId;
+            };
+
+            function addScript(attribute, text) {
+              return new Promise(function(resolve, reject) {
+
+                  let script = document.createElement('script');
+                  for (let attr in attribute) {
+                      if (!attribute.hasOwnProperty(attr)) continue;
+                      let value = attribute[attr];
+                      if (value) {
+                        script.setAttribute(attr, value);
+                      }
+                  }
+                  script.innerHTML = text;
+                  script.onload = resolve;
+                  script.onerror = reject;
+
+                  document.head.appendChild(script);
+              });
+            }
+            function initHeartbeat() {
+              let heartbeatInterval = vmfiveLogger.config.heartbeatInterval;
+              if (typeof heartbeatInterval !== "number") return;
+              if (heartbeatInterval <= 0) return;
+
+              let totalLiveTime = 0;
+
+              let maxVisibleInterval = 400;
+              let lastSeen = 0;
+              raf(function tick() {
+                lastSeen = Date.now();
+
+                raf(tick);
+              });
+
+              vmfiveLogger.heartbeatTimer = setInterval(function () {
+                let visibleInterval = Date.now() - lastSeen;
+                if (visibleInterval > maxVisibleInterval) {
+                  vmfiveLogger.logMessage('[vmfiveLogger] ' + 'INVISIBLE Interval:' + visibleInterval);
+                  return;
+                }
+
+                totalLiveTime += heartbeatInterval;
+
+                vmfiveLogger.log('heartbeat', {
+                  eventValue: totalLiveTime
+                });
+              }, vmfiveLogger.config.heartbeatInterval * 1000);
+            }
+            function initToolkitIframe() {
+                let toolkitIframe = document.createElement('iframe');
+                toolkitIframe.height = 0;
+                toolkitIframe.width = 0;
+                toolkitIframe.style.display = 'none';
+                toolkitIframe.src = 'https://man.vm5apis.com/dist/persistentID.html';
+                let handler = function (event) {
+
+                    vmfiveLogger.logMessage('[vmfiveLogger] ' + event.data);
+                    if (event.data.event === 'iframeReady') {
+                        // Send data by pixel APIs
+                        Promise.resolve().then(()=>{
+                          if (window.fetch) {
+                            return Promise.resolve();
+                          }
+                          return self.addScript({
+                            src: '//man.vm5apis.com/dist/unfetch/4.0.1/dist/unfetch.umd.js',
+                          });
+                        }).then(()=>{
+                          return fetch('https://iptoweather.vm5apis.com/addr.json');
+                        }).then(response=>{
+                          return response.json();
+                        }).then((result)=>{
+                          let ipAddrJsonResponseJsonObject = result;
+
+                          let {
+                            oldWebBrowserId, oldWebBrowserIdForCookie,
+                            oldWebBrowserIdTimestamp, oldWebBrowserIdForCookieTimestamp,
+                          } = getBrowserIdsFromLocalStorageAndCookie();
+
+                          let totalInfo = {
+                            browser_id: vmfiveLogger.getBrowserId(),
+                            browser_id_shared: event.data.VM5AD_BROWSER_ID,
+                            browser_id_timestamp_shared: event.data.VM5AD_BROWSER_ID_TIMESTAMP,
+                            browser_id_cookie_shared: event.data.VM5AD_BROWSER_ID_COOKIE,
+                            browser_id_cookie_timestamp_shared: event.data.VM5AD_BROWSER_ID_COOKIE_TIMESTAMP,
+                            browser_id_local: oldWebBrowserId,
+                            browser_id_timestamp_local: oldWebBrowserIdTimestamp,
+                            browser_id_cookie_local: oldWebBrowserIdForCookie,
+                            browser_id_cookie_timestamp_local: oldWebBrowserIdForCookieTimestamp,
+                            referrer: document.referrer,
+                            request_source: window.location.href,
+                            user_agent: window.navigator.userAgent,
+                            platform: window.navigator.platform,
+                            language: window.navigator.language,
+                            ip: ipAddrJsonResponseJsonObject.addr,
+                          };
+                          let url = `${vmfiveLogger.PIXEL_TRACKING_BASE}/api/v2/pixel?event=id_sync&provider=-&webBrowserId=${totalInfo.browser_id}&eventDetails=${encodeURIComponent(JSON.stringify(totalInfo))}`;
+
+                          // Do fetch() (HTTP GET)
+                          fetch(url);
+
+                          if (self.toolkitIframeCreatedCallback && typeof(self.toolkitIframeCreatedCallback) === 'function') {
+                            self.toolkitIframeCreatedCallback();
+                          }
+                        })
+
+                        window.removeEventListener("message", handler);
+                        if ((! CookieUtils.getItem('VM5AD_BROWSER_ID_COOKIE_TIMESTAMP')) || event.data.VM5AD_BROWSER_ID_COOKIE_TIMESTAMP && event.data.VM5AD_BROWSER_ID_COOKIE_TIMESTAMP < CookieUtils.getItem('VM5AD_BROWSER_ID_COOKIE_TIMESTAMP')) {
+                          CookieUtils.setItem('VM5AD_BROWSER_ID_COOKIE', event.data.VM5AD_BROWSER_ID_COOKIE, Infinity, "/");
+                          CookieUtils.setItem('VM5AD_BROWSER_ID_COOKIE_TIMESTAMP', event.data.VM5AD_BROWSER_ID_COOKIE_TIMESTAMP, Infinity, "/");
+                        }
+
+                        vmfiveLogger.logMessage('[vmfiveLogger] ' + `GET ${CookieUtils.getItem('VM5AD_BROWSER_ID_COOKIE')}`);
+                        if (localStorage) {
+                            if ((! localStorage.getItem('VM5AD_BROWSER_ID_TIMESTAMP')) || event.data.VM5AD_BROWSER_ID_TIMESTAMP && event.data.VM5AD_BROWSER_ID_TIMESTAMP < localStorage.getItem('VM5AD_BROWSER_ID_TIMESTAMP')) {
+                              localStorage.setItem('VM5AD_BROWSER_ID', event.data.VM5AD_BROWSER_ID)
+                              localStorage.setItem('VM5AD_BROWSER_ID_TIMESTAMP', event.data.VM5AD_BROWSER_ID_TIMESTAMP)
+                            }
+
+                            vmfiveLogger.logMessage('[vmfiveLogger] ' + `GET ${localStorage.getItem('VM5AD_BROWSER_ID')}`);
+                        }
+                    }
+                };
+                window.addEventListener("message", handler);
+
+                if (document.readyState === 'loading') {
+                  window.addEventListener('DOMContentLoaded', function () {
+                    document.body.appendChild(toolkitIframe);
+                  });
+                } else {
+                  document.body.appendChild(toolkitIframe);
+                };
+            }
+
+            function getBrowserIdsFromLocalStorageAndCookie() {
+              // Try Get WebbrowserId from CookieUtils
+              let oldWebBrowserId, oldWebBrowserIdForCookie;
+              let oldWebBrowserIdTimestamp, oldWebBrowserIdForCookieTimestamp;
+              try {
+                oldWebBrowserIdForCookie = CookieUtils.getItem('VM5AD_BROWSER_ID_COOKIE');
+                oldWebBrowserIdForCookieTimestamp = CookieUtils.getItem('VM5AD_BROWSER_ID_COOKIE_TIMESTAMP');
+                vmfiveLogger.logMessage('[vmfiveLogger] ' + 'INNER: CookieUtils.getItem(\'VM5AD_BROWSER_ID_COOKIE\')=' + oldWebBrowserIdForCookie);
+                vmfiveLogger.logMessage('[vmfiveLogger] ' + 'INNER: CookieUtils.getItem(\'VM5AD_BROWSER_ID_COOKIE_TIMESTAMP\')=' + oldWebBrowserIdForCookieTimestamp);
+              } catch (e) {
+                vmfiveLogger.logMessage('[vmfiveLogger] ' + 'INNER: CookieUtils does not exist');
+                console.trace(e);
+              }
+              // Try Get WebbrowserId from localStorage
+              try {
+                oldWebBrowserId = localStorage.getItem('VM5AD_BROWSER_ID');
+                oldWebBrowserIdTimestamp = localStorage.getItem('VM5AD_BROWSER_ID_TIMESTAMP');
+                vmfiveLogger.logMessage('[vmfiveLogger] ' + 'INNER: localStorage.getItem(\'VM5AD_BROWSER_ID\')=' + oldWebBrowserId);
+                vmfiveLogger.logMessage('[vmfiveLogger] ' + 'INNER: localStorage.getItem(\'VM5AD_BROWSER_ID_TIMESTAMP\')=' + oldWebBrowserIdTimestamp);
+              } catch (e) {
+                vmfiveLogger.logMessage('[vmfiveLogger] ' + 'INNER: localStorage does not exist');
+                console.trace(e);
+              }
+              // Try to Choose WebbrowserId from candidates
+              oldWebBrowserIdTimestamp = oldWebBrowserIdTimestamp ? oldWebBrowserIdTimestamp : 0;
+              oldWebBrowserIdForCookieTimestamp = oldWebBrowserIdForCookieTimestamp ? oldWebBrowserIdForCookieTimestamp : 0;
+
+              return  {
+                oldWebBrowserId, oldWebBrowserIdForCookie,
+                oldWebBrowserIdTimestamp, oldWebBrowserIdForCookieTimestamp,
+              };
+            }
+
+            function startLandingProcess() {
+              vmfiveLogger.log('landing');
+              initHeartbeat();
+            }
+
+            if (document.readyState === 'complete') {
+              vmfiveLogger.log('DOMContentLoaded');
+              startLandingProcess();
+            } else {
+              window.addEventListener('load', function () {
+                startLandingProcess();
+              });
+              if (document.readyState === 'interactive') {
+                vmfiveLogger.log('DOMContentLoaded');
+              } else {
+                window.addEventListener('DOMContentLoaded', function () {
+                  vmfiveLogger.log('DOMContentLoaded');
+                })
+              }
+            }
+          };
+
+          vmfiveLogger.log = function(name, config) {
+            function doTracking(trackingObj) {
+              function doBeaconTracking() {
+                let url = vmfiveLogger.config['base_tracking_url'];
+                return navigator.sendBeacon(url, new Blob([JSON.stringify(trackingObj, null, 2)], {type: 'text/plain'}));
+              }
+
+              function doXmlHttpRequestTracking() {
+                let url = vmfiveLogger.config['base_tracking_url'];
+                Object.keys(trackingObj).forEach(function (key, index) {
+                  url += ((index == 0) ? (!(url.indexOf('?') > -1) ? '?' : '') : '&') + key+'=' + encodeURIComponent(trackingObj[key]);
+                });
+
+                vmfiveLogger.logMessage('[vmfiveLogger] tracking url: ' + url);
+
+                let http = new XMLHttpRequest();
+
+                http.open('GET', url);
+                http.send();
+
+                http.onload = function() {
+                    // Do whatever with response
+                    // logMessage('[vmfiveLogger] ' + http.responseText)
+                }
+              }
+
+              if (navigator && navigator.sendBeacon && typeof(navigator.sendBeacon) === 'function' && doBeaconTracking()) {
+                return;
+              }
+              vmfiveLogger.logMessage('[vmfiveLogger] ' + 'no ');
+              doXmlHttpRequestTracking();
+            }
+
+            config = config ? config : {};
+            config['eventDetails'] = config['eventDetails'] ? config['eventDetails'] : {};
+
+            let data = vmfiveLogger.getAllData();
+            if (data.webBrowserId) {
+              // TODO Send Tracking Events
+              vmfiveLogger.logMessage('[vmfiveLogger] ' + 'EVENT ' + name);
+
+              data.event = name;
+              data['inventoryCompany'] = vmfiveLogger.config['inventoryCompany'];
+              data['contentCatNielsen'] = vmfiveLogger.config['contentCatNielsen'];
+              data['provider'] = vmfiveLogger.config['provider'];
+              data['loggerName'] = vmfiveLogger.config['loggerName'];
+              data['loggerVer'] = vmfiveLogger.config['loggerVer'];
+              config['eventDetails'].landingSessionId = data.landingSessionId;
+              config['eventDetails'].adisonSessionId = data.adisonSessionId;
+
+              vmfiveLogger.logMessage('[vmfiveLogger] data: ' + data);
+
+              let trackingObj = {
+                ...{
+                  'event': name,
+                  'eventValue': config['eventValue'] ? config['eventValue'] : null,
+                  'eventSubtype': config['eventSubtype'] ? config['eventSubtype'] : null,
+                  'eventDetails': JSON.stringify(config['eventDetails'])
+                },
+                ...data
+              }
+              vmfiveLogger.logMessage('[vmfiveLogger] trackingObj: ' + JSON.stringify(trackingObj));
+
+              doTracking(trackingObj);
+
+              if (typeof(fbq) == 'function' && name != 'heartbeat') {
+                fbq('trackSingleCustom', this.config.meta_pixel_id, name, {...data, ...config, ...{'FromVMFiveAds': this.getRequestId() != null}});
+              }
+
+              if (typeof(gtag) == 'function' && name != 'heartbeat') {
+                this.config.floodlight_pixel.forEach((pixel) => {
+                  gtag('event', 'conversion', {
+                    'allow_custom_scripts': true,
+                    'u1': data['loggerName'],
+                    'u2': data['loggerVer'],
+                    'u3': name,
+                    'u4': JSON.stringify(config),
+                    'u5': this.getRequestId() != null,
+                    'send_to': pixel.floodlight_pixel_send_to
+                  });
+                });
+
+                // 如果有 action 或 click 開頭的，發對應的 floodlight pixel
+                if ((name.indexOf('action:') == 0 || name.indexOf('click:') == 0) && vmfiveLogger.CONVERSION_LIST && vmfiveLogger.CONVERSION_LIST[name]) {
+                  gtag('event', 'conversion', {
+                    'allow_custom_scripts': true,
+                    'send_to': vmfiveLogger.CONVERSION_LIST[name]
+                  });
+                }
+              }
+            }
+            else {
+              vmfiveLogger.logList.push({
+                name: name,
+                config: config,
+              });
+            }
+
+            // 以目前的使用，所有發 log 情境都代表這個頁面是 active 的，所以直接延長 landing session
+            this.renewLandingSession(data.webBrowserId, Date.now());
+          };
+
+          vmfiveLogger.getAllData = function () {
+            function JustifiedHostURL() {
+              function isInSafeFrame() {
+                return window.$sf && window.$sf.ext &&
+                  window.$sf.ext.supports && typeof window.$sf.ext.supports === 'function' &&
+                  typeof window.$sf.ext.supports() === 'object';
+              }
+              function isInAmpAd() {
+                return window.context && window.context.location && window.context.location.href;
+              }
+              if (isInSafeFrame()) {
+                return new URL(document.referrer);
+              }
+              if (isInAmpAd()) {
+                return new URL(window.context.location.href);
+              }
+
+              return undefined;
+            }
+
+            let data = {};
+            data.webBrowserId = vmfiveLogger.getBrowserId();
+            data.webRef = document.referrer;
+            data.webPage = window.location.href;
+            // data.webHeaderUserAgent = window.navigator.userAgent;
+            data.hostURL = encodeURIComponent(window.location.href);
+            data.requestId = this.getRequestId();
+            data.landingId = this.getLandingId(data.webBrowserId, vmfiveLogger.config['landing_timestamp']);
+            data.landingSessionId = this.getLandingSessionId(data.webBrowserId, vmfiveLogger.config['landing_timestamp']);
+            data.adisonSessionId = this.getAdisonSessionId(data.webBrowserId, vmfiveLogger.config['landing_timestamp']);
+
+            return data;
+          };
+
+          vmfiveLogger.getParameterByName = function (name, url) {
+            if (!url) url = window.location.href;
+            name = name.replace(/[\[\]]/g, "\\$&");
+            const regex = new RegExp("[?&]" + name + "(=([^&#]*)|&|#|$)")
+            let results = regex.exec(url);
+            if (!results) return null;
+            if (!results[2]) return '';
+            return decodeURIComponent(results[2].split('+').join(' '));
+        }
+
+          // Landing Session 相關資訊，透過 GA 的 utm 參數切 session
+          vmfiveLogger.getLandingId = function (webBrowserId, landingTimestamp) {
+            if (typeof window.vmfiveLandingId == 'undefined' && webBrowserId) {
+              window.vmfiveLandingId = webBrowserId + landingTimestamp;
+            }
+            return window.vmfiveLandingId;
+          }
+
+          vmfiveLogger.getLandingSessionInfo = function (webBrowserId, landingTimestamp) {
+            let landingSession = null;
+            let landingSessionInfo = null;
+
+            // if the expiry period is not a valid number, update landing session
+            let landingSessionExpiryPeriod = vmfiveLogger.config.landingSessionExpiryPeriod;
+            if (typeof landingSessionExpiryPeriod !== "number") {
+              landingSessionExpiryPeriod = 0;
+            }
+            if (landingSessionExpiryPeriod > 0) {
+              landingSession = CookieUtils.getItem("vmfive_landing_session_info");
+            }
+
+            if (landingSession) {
+              try {
+                landingSessionInfo = JSON.parse(landingSession);
+              } catch(e) {
+                landingSessionInfo = null;
+              }
+            }
+
+            // 只要有 utm_source 就更新 landing session
+            if (!landingSessionInfo || !landingSessionInfo.id || this.getRequestId() !== null || this.getUtmSource() !== null) {
+              landingSessionInfo = {
+                id: this.getLandingId(webBrowserId, vmfiveLogger.config['landing_timestamp']),
+                requestId: this.getRequestId(),
+                utm_source: this.getUtmSource(),
+              };
+
+              CookieUtils.setItem("vmfive_landing_session_info", JSON.stringify(landingSessionInfo), landingSessionExpiryPeriod, "/");
+              // console.log("update landing session info", landingSessionInfo);
+            }
+
+            return landingSessionInfo;
+          }
+
+          vmfiveLogger.getLandingSessionId = function (webBrowserId, landingTimestamp) {
+            return this.getLandingSessionInfo(webBrowserId, landingTimestamp).id;
+          }
+
+          vmfiveLogger.renewLandingSession = function (webBrowserId, landingTimestamp) {
+            let landingSessionInfo = this.getLandingSessionInfo(webBrowserId, landingTimestamp);
+            let landingSessionExpiryPeriod = vmfiveLogger.config.landingSessionExpiryPeriod;
+            CookieUtils.setItem("vmfive_landing_session_info", JSON.stringify(landingSessionInfo), landingSessionExpiryPeriod, "/");
+          }
+
+          vmfiveLogger.getUtmSource = function () {
+            if (!window.vmfiveUtmSource) {
+              window.vmfiveUtmSource = this.getParameterByName('utm_source', window.location.href);
+            }
+            return window.vmfiveUtmSource;
+          }
+
+
+          // Adison Session 相關資訊，透過我們自定義的 query parameters 來切 session
+          vmfiveLogger.getAdisonSessionInfo = function (webBrowserId, landingTimestamp) {
+            let adisonSession = null;
+            let adisonSessionInfo = null;
+
+            // if the expiry period is not a valid number, update landing session
+            let adisonSessionExpiryPeriod = vmfiveLogger.config.adisonSessionExpiryPeriod;
+            if (typeof adisonSessionExpiryPeriod !== "number") {
+              adisonSessionExpiryPeriod = 0;
+            }
+            if (adisonSessionExpiryPeriod > 0) {
+              adisonSession = CookieUtils.getItem("adison_session_info");
+            }
+
+            if (adisonSession) {
+              try {
+                adisonSessionInfo = JSON.parse(adisonSession);
+              } catch(e) {
+                adisonSessionInfo = null;
+              }
+            }
+
+            if (!adisonSessionInfo || !adisonSessionInfo.id || this.getAdisonSource() !== null || this.getAdisonContent() !== null) {
+              adisonSessionInfo = {
+                id: this.getLandingId(webBrowserId, vmfiveLogger.config['landing_timestamp']),
+              };
+
+              CookieUtils.setItem("adison_session_info", JSON.stringify(adisonSessionInfo), adisonSessionExpiryPeriod, "/");
+            }
+
+            return adisonSessionInfo;
+          }
+
+          vmfiveLogger.getAdisonSessionId = function (webBrowserId, landingTimestamp) {
+            return this.getAdisonSessionInfo(webBrowserId, landingTimestamp).id;
+          }
+
+          vmfiveLogger.getAdisonSource = function () {
+            if (!window.adisonSource) {
+              window.adisonSource = this.getParameterByName('adison_source', window.location.href);
+            }
+            return window.adisonSource;
+          }
+
+          vmfiveLogger.getAdisonContent = function () {
+            if (!window.adisonContent) {
+              window.adisonContent = this.getParameterByName('adison_content', window.location.href);
+            }
+            return window.adisonContent;
+          }
+
+          class CookieUtils {
+
+            constructor() {
+              ;
+            }
+
+            static isForbiddenDomain() {
+              let domain = window.location.href
+              for (let forbidden of [
+                "admob.com",
+                "adsensecustomsearchads.com",
+                "adwords.com",
+                "doubleclick.net",
+                "google.",
+                "googleadservices.com",
+                "googleapis.com",
+                "googlesyndication.com",
+                "googletagmanager.com",
+                "googletagservices.com",
+                "googletraveladservices.com",
+                "googleusercontent.com",
+                "google-analytics.com",
+                "gstatic.com",
+                "urchin.com",
+                "youtube.com",
+                "ytimg.com",
+              ]) {
+                if (domain.indexOf(forbidden) > -1) {
+                  return true
+                }
+              }
+            }
+
+            static getItem(sKey) {
+              if (!sKey) { return null; }
+              return decodeURIComponent(document.cookie.replace(new RegExp("(?:(?:^|.*;)\\s*" + encodeURIComponent(sKey).replace(/[\-\.\+\*]/g, "\\$&") + "\\s*\\=\\s*([^;]*).*$)|^.*$"), "$1")) || null;
+            }
+            static setItem(sKey, sValue, vEnd, sPath, sDomain, bSecure, SameSite='Lax') {
+              if (this.isForbiddenDomain()) {
+                logMessage("isForbiddenDomain")
+                return false;
+              }
+              if (!sKey || /^(?:expires|max\-age|path|domain|secure)$/i.test(sKey)) { return false; }
+              var sExpires = "";
+              if (vEnd) {
+                switch (vEnd.constructor) {
+                  case Number:
+                    sExpires = vEnd === Infinity ? "; expires=Fri, 31 Dec 9999 23:59:59 GMT" : "; max-age=" + vEnd;
+                    break;
+                  case String:
+                    sExpires = "; expires=" + vEnd;
+                    break;
+                  case Date:
+                    sExpires = "; expires=" + vEnd.toUTCString();
+                    break;
+                }
+              }
+              document.cookie = encodeURIComponent(sKey) + "=" + encodeURIComponent(sValue) + sExpires + (sDomain ? "; domain=" + sDomain : "") + (sPath ? "; path=" + sPath : "") + (SameSite ? "; SameSite=" + SameSite : "") + (bSecure ? "; secure" : "");
+              return true;
+            }
+            static removeItem(sKey, sPath, sDomain) {
+              if (this.isForbiddenDomain()) {
+                logMessage("isForbiddenDomain")
+                return false;
+              }
+              if (!this.hasItem(sKey)) { return false; }
+              document.cookie = encodeURIComponent(sKey) + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT" + (sDomain ? "; domain=" + sDomain : "") + (sPath ? "; path=" + sPath : "");
+              return true;
+            }
+            static hasItem(sKey) {
+              if (!sKey) { return false; }
+              return (new RegExp("(?:^|;\\s*)" + encodeURIComponent(sKey).replace(/[\-\.\+\*]/g, "\\$&") + "\\s*\\=")).test(document.cookie);
+            }
+            static keys() {
+              var aKeys = document.cookie.replace(/((?:^|\s*;)[^\=]+)(?=;|$)|^\s*|\s*(?:\=[^;]*)?(?:\1|$)/g, "").split(/\s*(?:\=[^;]*)?;\s*/);
+              for (var nLen = aKeys.length, nIdx = 0; nIdx < nLen; nIdx++) { aKeys[nIdx] = decodeURIComponent(aKeys[nIdx]); }
+              return aKeys;
+            }
+
+          }
+
+          // NOTE Init the SDK
+          vmfiveLogger.init();
+      

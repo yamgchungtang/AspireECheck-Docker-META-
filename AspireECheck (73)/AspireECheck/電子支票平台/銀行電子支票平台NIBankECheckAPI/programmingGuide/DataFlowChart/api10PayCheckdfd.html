@@ -1,0 +1,699 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>DFD — PaidCheck (API 10.0 提回付款通知)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f6fb;
+            padding: 18px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.25rem;
+            color: #1a3a5c;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: .85rem;
+            color: #555;
+            margin-bottom: 18px;
+        }
+
+        .dfd-wrap {
+            position: relative;
+            display: flex;
+            flex-direction: row;
+            gap: 0;
+            border: 2px solid #b0bec5;
+            border-radius: 10px;
+            overflow: visible;
+            background: #fff;
+            min-height: 780px;
+        }
+
+        .lane {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 8px 20px;
+            min-width: 155px;
+            flex: 1;
+            border-right: 1.5px dashed #cfd8dc;
+            position: relative;
+        }
+
+            .lane:last-child {
+                border-right: none;
+            }
+
+        .lane-title {
+            font-size: .72rem;
+            font-weight: 700;
+            text-align: center;
+            padding: 5px 6px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            width: 100%;
+        }
+
+        /* lane colours */
+        .lt-center {
+            background: #fff3e0;
+            color: #bf360c;
+        }
+
+        .lt-ctrl {
+            background: #e8f5e9;
+            color: #1b5e20;
+        }
+
+        .lt-decode {
+            background: #fce4ec;
+            color: #880e4f;
+        }
+
+        .lt-sftp {
+            background: #e8eaf6;
+            color: #283593;
+        }
+
+        .lt-db {
+            background: #e0f7fa;
+            color: #006064;
+        }
+
+        /* nodes */
+        .node {
+            border-radius: 8px;
+            padding: 7px 9px;
+            font-size: .72rem;
+            text-align: center;
+            width: 136px;
+            margin: 6px 0;
+            position: relative;
+            z-index: 2;
+            line-height: 1.4;
+            box-shadow: 0 1px 3px rgba(0,0,0,.12);
+        }
+
+        .n-start {
+            background: #bf360c;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        .n-end {
+            background: #1b5e20;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        .n-action {
+            background: #e3f2fd;
+            color: #1a237e;
+            border: 1.5px solid #90caf9;
+        }
+
+        .n-check {
+            background: #fff9c4;
+            color: #5d4037;
+            border: 1.5px solid #f9a825;
+            clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+            padding: 14px 6px;
+            width: 124px;
+        }
+
+        .n-io {
+            background: #f1f8e9;
+            color: #33691e;
+            border: 1.5px solid #aed581;
+            transform: skewX(-8deg);
+        }
+
+            .n-io span {
+                display: inline-block;
+                transform: skewX(8deg);
+            }
+
+        .n-db {
+            background: #e0f7fa;
+            color: #004d40;
+            border: 1.5px solid #4dd0e1;
+            border-radius: 4px 4px 0 0;
+            border-bottom: 3px solid #00acc1;
+        }
+
+        .n-err {
+            background: #ffebee;
+            color: #b71c1c;
+            border: 1.5px dashed #ef9a9a;
+        }
+
+        .n-ok {
+            background: #e8f5e9;
+            color: #1b5e20;
+            border: 1.5px solid #a5d6a7;
+        }
+
+        .n-sftp {
+            background: #e8eaf6;
+            color: #283593;
+            border: 1.5px solid #9fa8da;
+        }
+
+        .n-decode {
+            background: #fce4ec;
+            color: #880e4f;
+            border: 1.5px solid #f48fb1;
+        }
+
+        .n-sig {
+            background: #f3e5f5;
+            color: #4a148c;
+            border: 1.5px solid #ce93d8;
+        }
+
+        .step-badge {
+            position: absolute;
+            top: -7px;
+            left: -7px;
+            background: #1565c0;
+            color: #fff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: .62rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #arrow-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+            z-index: 10;
+        }
+
+        /* info grid */
+        .info-grid {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin-top: 22px;
+        }
+
+        .info-box {
+            background: #fff;
+            border: 1px solid #cfd8dc;
+            border-radius: 8px;
+            padding: 14px;
+            flex: 1;
+            min-width: 290px;
+        }
+
+            .info-box h3 {
+                font-size: .82rem;
+                color: #1a3a5c;
+                margin-bottom: 8px;
+                border-bottom: 1px solid #e0e0e0;
+                padding-bottom: 4px;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .72rem;
+        }
+
+        th {
+            background: #e3f2fd;
+            color: #1a237e;
+            padding: 4px 6px;
+            text-align: left;
+        }
+
+        td {
+            padding: 4px 6px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: top;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .tag {
+            display: inline-block;
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-size: .65rem;
+            font-weight: 700;
+            margin-right: 2px;
+        }
+
+        .tag-r {
+            background: #ffcdd2;
+            color: #b71c1c;
+        }
+
+        .tag-g {
+            background: #c8e6c9;
+            color: #1b5e20;
+        }
+
+        .tag-b {
+            background: #bbdefb;
+            color: #0d47a1;
+        }
+
+        .tag-o {
+            background: #ffe0b2;
+            color: #e65100;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .leg-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: .7rem;
+        }
+
+        .leg-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        /* diff badge */
+        .diff-badge {
+            display: inline-block;
+            background: #ffe082;
+            color: #5d4037;
+            border: 1px solid #ffca28;
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-size: .62rem;
+            font-weight: 700;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>📊 資料流程圖 — PaidCheck <span class="diff-badge">API 10.0</span></h1>
+    <p class="subtitle">
+        「提回付款通知」 | POST /ECHECK_API/V1/msg/paidInfoReq |
+        票據交換所 → OutGoingController → SFTP → LocalDB
+    </p>
+
+    <!-- ═════════════════════ SWIMLANE DFD ═════════════════════ -->
+    <div class="dfd-wrap" id="dfd">
+
+        <svg id="arrow-svg">
+            <defs>
+                <marker id="mb" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1565c0" /></marker>
+                <marker id="mg" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#2e7d32" /></marker>
+                <marker id="mr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c62828" /></marker>
+                <marker id="mo" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#e65100" /></marker>
+                <marker id="mp" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#6a1b9a" /></marker>
+                <marker id="mc" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#00695c" /></marker>
+                <marker id="mind" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#283593" /></marker>
+                <marker id="mret" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#546e7a" /></marker>
+            </defs>
+        </svg>
+
+        <!-- ① 票據交換所 (Center) -->
+        <div class="lane" id="lane-center">
+            <div class="lane-title lt-center">① 票據交換所<br><small>Center (Initiator)</small></div>
+
+            <div class="node n-start" id="n-center-start">▶ 開始</div>
+
+            <div class="node n-io" id="n-center-post">
+                <span>HTTP POST<br>SignedDataMultiSignatureDto<br><small>payload(Base64)<br>+ signatures[]</small></span>
+            </div>
+
+            <div class="node n-ok" id="n-center-recv" style="margin-top:320px">
+                接收回應<br><small>SignedData10_1ResponseMsg</small>
+            </div>
+
+            <div class="node n-end" id="n-center-end">■ 結束</div>
+        </div>
+
+        <!-- ② OutGoingController -->
+        <div class="lane" id="lane-ctrl">
+            <div class="lane-title lt-ctrl">② OutGoingController<br><small>/ECHECK_API/V1/msg</small></div>
+
+            <div class="node n-action" id="n-entry" style="margin-top:44px">
+                <div class="step-badge">1</div>
+                [HttpPost]<br>PaidCheck<br><small>paidInfoReq</small>
+            </div>
+
+            <div class="node n-decode" id="n-togeneric">
+                <div class="step-badge">2</div>
+                ToGeneric&lt;&gt;<br><small>Base64 decode →<br>Request&lt;UnsignedData<br>Payload10_1&gt;</small>
+            </div>
+
+            <div class="node n-sig" id="n-handle">
+                <div class="step-badge">3</div>
+                HandleMessageAsync<br><small>JsonCloner.DeepClone<br>SignedDataMsgDBs log</small>
+            </div>
+
+            <div class="node n-action" id="n-paidcheck01">
+                <div class="step-badge">4</div>
+                processFunc →<br>PaidCheck01(req)
+            </div>
+
+            <div class="node n-check" id="n-chk-success">
+                <small>success<br>null?</small>
+            </div>
+
+            <div class="node n-action" id="n-update">
+                <div class="step-badge">9</div>
+                UpdateSignedData<br>ResponseAsync<br><small>(txNo, response)</small>
+            </div>
+
+            <div class="node n-check" id="n-chk-update">
+                <small>update<br>OK?</small>
+            </div>
+
+            <div class="node n-ok" id="n-ctrl-ok">
+                <div class="step-badge">10</div>
+                return Ok(response)<br><small>200</small>
+            </div>
+
+            <div class="node n-err" id="n-ctrl-err-null">
+                return BadRequest<br><small>success=null</small>
+            </div>
+
+            <div class="node n-err" id="n-ctrl-err-upd">
+                return BadRequest<br><small>rCode 0131<br>DB update fail</small>
+            </div>
+        </div>
+
+        <!-- ③ Decode / PaidCheck01 -->
+        <div class="lane" id="lane-decode">
+            <div class="lane-title lt-decode">③ PaidCheck01<br><small>Inner Process</small></div>
+
+            <div class="node n-action" id="n-extract" style="margin-top:190px">
+                <div class="step-badge">5</div>
+                解析 payload<br><small>request.transData<br>.userUnsignedData<br>→ CheckInfo10_1</small>
+            </div>
+
+            <div class="node n-sftp" id="n-sftp-call">
+                <div class="step-badge">6</div>
+                ReadStringFrom<br>SftpAsync<br><small>host: paidInfoFTP<br>port: 22<br>file: paidInfoFile</small>
+            </div>
+
+            <div class="node n-check" id="n-chk-sftp">
+                <small>SFTP<br>success?</small>
+            </div>
+
+            <div class="node n-action" id="n-automap">
+                <div class="step-badge">7</div>
+                AutoMapper<br><small>→ UnsignedData10DB<br>ReceiveDate=UtcNow<br>ProcessStatus="00"<br>content=file text</small>
+            </div>
+
+            <div class="node n-check" id="n-chk-db">
+                <small>DB save<br>OK?</small>
+            </div>
+
+            <div class="node n-ok" id="n-p01-ok">
+                return Ok(response)
+            </div>
+
+            <div class="node n-err" id="n-p01-err-sftp">
+                BadRequest<br><small>rCode 0176<br>SFTP fail</small>
+            </div>
+
+            <div class="node n-err" id="n-p01-err-db">
+                BadRequest<br><small>rCode 0176<br>DB save fail</small>
+            </div>
+
+            <div class="node n-err" id="n-p01-err-ex">
+                BadRequest<br><small>rCode 0131<br>Exception</small>
+            </div>
+        </div>
+
+        <!-- ④ SFTP Server -->
+        <div class="lane" id="lane-sftp">
+            <div class="lane-title lt-sftp">④ SFTP Server<br><small>paidInfoFTP:22</small></div>
+
+            <div class="node n-sftp" id="n-sftp-conn" style="margin-top:320px">
+                SSH 連線<br><small>CenterSFTP<br>Username / Password</small>
+            </div>
+
+            <div class="node n-sftp" id="n-sftp-dl">
+                下載檔案<br><small>paidInfoFile<br>(EC_xxxxxxxx_FILE001)</small>
+            </div>
+
+            <div class="node n-io" id="n-sftp-resp">
+                <span>回傳<br>content (UTF-8)</span>
+            </div>
+        </div>
+
+        <!-- ⑤ LocalDB -->
+        <div class="lane" id="lane-db">
+            <div class="lane-title lt-db">⑤ LocalDB<br><small>Identity_DbContext</small></div>
+
+            <div class="node n-db" id="n-db-log" style="margin-top:170px">
+                SignedDataMsgDBs<br><small>HandleMessageAsync<br>log (msgCode)</small>
+            </div>
+
+            <div class="node n-db" id="n-db-save" style="margin-top:200px">
+                <div class="step-badge">8</div>
+                UnsignedData10DBs<br><small>Add + SaveChanges<br>Id / ReceiveDate<br>content / ProcessStatus</small>
+            </div>
+
+            <div class="node n-db" id="n-db-update">
+                SignedDataMsgDBs<br><small>UpdateSignedData<br>ResponseAsync</small>
+            </div>
+        </div>
+
+    </div><!-- end dfd-wrap -->
+    <!-- ═════════════════════ INFO GRID ═════════════════════ -->
+    <div class="info-grid">
+
+        <div class="info-box">
+            <h3>📥 輸入 — SignedDataMultiSignatureDto</h3>
+            <table>
+                <tr><th>欄位</th><th>說明</th></tr>
+                <tr><td>payload</td><td>Base64 編碼的 <code>Request&lt;UnsignedDataPayload10_1&gt;</code> JSON</td></tr>
+                <tr><td>signatures[]</td><td>多重數位簽章陣列 (SignatureDto)</td></tr>
+            </table>
+            <h3 style="margin-top:10px">📦 UnsignedDataPayload10_1 (extends CheckInfo10_1)</h3>
+            <table>
+                <tr><th>欄位</th><th>長度</th><th>說明</th></tr>
+                <tr><td>paidInfoN</td><td>1–6</td><td>提回付款筆數</td></tr>
+                <tr><td>paidInfoTotal</td><td>1–14</td><td>提回付款總金額</td></tr>
+                <tr><td>paidInfoD</td><td>8</td><td>提回交換日 (YYYYMMDD)</td></tr>
+                <tr><td>paidBkCod</td><td>8</td><td>提回行代號 (2碼區+3碼行+3碼分行)</td></tr>
+                <tr><td>paidInfoFTP</td><td>7–15</td><td>SFTP 連結 IP</td></tr>
+                <tr><td>paidInfoFile</td><td>9</td><td>提回付款明細檔名 (EC_xxxxxxxx_FILE001)</td></tr>
+                <tr><td>paidInfoFileTime</td><td>25</td><td>明細檔時間戳記 (ISO 8601)</td></tr>
+                <tr><td>comment</td><td>1–80</td><td>備注 (選填)</td></tr>
+            </table>
+        </div>
+
+        <div class="info-box">
+            <h3>📤 輸出 — SignedData10_1ResponseMsg</h3>
+            <table>
+                <tr><th>欄位</th><th>說明</th></tr>
+                <tr><td>txNo</td><td>API 交易唯一編號 (UUID, max 36)</td></tr>
+                <tr><td>rCode</td><td>結果代碼 (Base 繼承)</td></tr>
+                <tr><td>rCodeDesc</td><td>結果說明 (Base 繼承)</td></tr>
+            </table>
+            <h3 style="margin-top:10px">🔴 錯誤代碼</h3>
+            <table>
+                <tr><th>rCode</th><th>觸發位置</th><th>說明</th></tr>
+                <tr><td>0176</td><td>SFTP 下載失敗<br>DB save 失敗</td><td>交易傳送資料有誤</td></tr>
+                <tr><td>0131</td><td>Exception<br>DB update 失敗</td><td>System Error</td></tr>
+            </table>
+            <h3 style="margin-top:10px">💾 DB 寫入 — UnsignedData10DB</h3>
+            <table>
+                <tr><th>欄位</th><th>說明</th></tr>
+                <tr><td>Id</td><td>自動編號 (設為 0 讓 EF 自增)</td></tr>
+                <tr><td>ReceiveDate</td><td>DateTimeOffset.UtcNow</td></tr>
+                <tr><td>content</td><td>SFTP 下載的檔案文字內容</td></tr>
+                <tr><td>ProcessStatus</td><td>"00" (已接收待處理)</td></tr>
+                <tr><td>+ CheckInfo10_1 欄位</td><td>AutoMapper 對應</td></tr>
+            </table>
+        </div>
+
+        <div class="info-box">
+            <h3>🔗 端點 &amp; 流程特性</h3>
+            <table>
+                <tr><th>項目</th><th>值</th></tr>
+                <tr><td>端點</td><td>POST /ECHECK_API/V1/msg/paidInfoReq</td></tr>
+                <tr><td>方向</td><td><span class="tag tag-o">票交所 → 銀行</span> (Incoming)</td></tr>
+                <tr><td>簽章</td><td>多重簽章 signatures[] (Multi-Signature)</td></tr>
+                <tr><td>Payload 編碼</td><td>Base64 → ToGeneric&lt;&gt;() 解碼</td></tr>
+                <tr><td>SFTP Port</td><td>22 (SSH)</td></tr>
+                <tr><td>SFTP 憑證</td><td>config["CenterSFTPUsername/Password"]</td></tr>
+                <tr><td>Redis</td><td>❌ 無</td></tr>
+                <tr><td>Helper 鏈</td><td>❌ 無 (SendPayloadXXSave1Async)</td></tr>
+                <tr><td>CheckInfoDB</td><td>❌ 無</td></tr>
+                <tr><td>DB Context</td><td>Identity_DbContext (InGoing)</td></tr>
+            </table>
+            <div class="legend" style="margin-top:10px">
+                <div class="leg-item"><div class="leg-dot" style="background:#bf360c"></div> Center 發起</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#2e7d32"></div> 正常回傳</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#880e4f"></div> Decode/Process</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#283593"></div> SFTP 操作</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#00695c"></div> DB 讀寫</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#c62828"></div> 錯誤路徑</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('load', () => {
+            const svg = document.getElementById('arrow-svg');
+            const wrap = document.getElementById('dfd');
+            const wRect = wrap.getBoundingClientRect();
+
+            function mid(el) {
+                const r = el.getBoundingClientRect();
+                return {
+                    x: r.left - wRect.left + r.width / 2,
+                    y: r.top - wRect.top + r.height / 2,
+                    top: r.top - wRect.top,
+                    bottom: r.bottom - wRect.top,
+                    left: r.left - wRect.left,
+                    right: r.right - wRect.left,
+                };
+            }
+
+            function arrow(fromEl, toEl, color, marker, bend = 80, dashed = false) {
+                const f = mid(fromEl), t = mid(toEl);
+                const sign = (t.x >= f.x) ? 1 : -1;
+                const cx1 = f.x + bend * sign;
+                const cy1 = f.y;
+                const cx2 = t.x - bend * sign;
+                const cy2 = t.y;
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d', `M${f.x},${f.y} C${cx1},${cy1} ${cx2},${cy2} ${t.x},${t.y}`);
+                p.setAttribute('stroke', color);
+                p.setAttribute('stroke-width', '1.8');
+                p.setAttribute('fill', 'none');
+                p.setAttribute('marker-end', `url(#${marker})`);
+                if (dashed) p.setAttribute('stroke-dasharray', '5,3');
+                svg.appendChild(p);
+            }
+
+            function vArrow(fromEl, toEl, color, marker, dashed = false) {
+                const f = mid(fromEl), t = mid(toEl);
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d', `M${f.x},${f.bottom} L${t.x},${t.top}`);
+                p.setAttribute('stroke', color);
+                p.setAttribute('stroke-width', '1.8');
+                p.setAttribute('fill', 'none');
+                p.setAttribute('marker-end', `url(#${marker})`);
+                if (dashed) p.setAttribute('stroke-dasharray', '5,3');
+                svg.appendChild(p);
+            }
+
+            function label(fromEl, toEl, text, color) {
+                const f = mid(fromEl), t = mid(toEl);
+                const lx = (f.x + t.x) / 2;
+                const ly = (f.y + t.y) / 2 - 7;
+                const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                txt.setAttribute('x', lx); txt.setAttribute('y', ly);
+                txt.setAttribute('font-size', '9'); txt.setAttribute('fill', color);
+                txt.setAttribute('text-anchor', 'middle');
+                txt.textContent = text;
+                svg.appendChild(txt);
+            }
+
+            // ── Center → Controller ──
+            vArrow(document.getElementById('n-center-start'), document.getElementById('n-center-post'), '#bf360c', 'mo');
+            arrow(document.getElementById('n-center-post'), document.getElementById('n-entry'), '#bf360c', 'mo', 80);
+            label(document.getElementById('n-center-post'), document.getElementById('n-entry'), 'HTTP POST (Multi-Sig)', '#bf360c');
+
+            // ── Controller internal ──
+            vArrow(document.getElementById('n-entry'), document.getElementById('n-togeneric'), '#880e4f', 'mp');
+            vArrow(document.getElementById('n-togeneric'), document.getElementById('n-handle'), '#880e4f', 'mp');
+            vArrow(document.getElementById('n-handle'), document.getElementById('n-paidcheck01'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-paidcheck01'), document.getElementById('n-chk-success'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-success'), document.getElementById('n-update'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-update'), document.getElementById('n-chk-update'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-update'), document.getElementById('n-ctrl-ok'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-success'), document.getElementById('n-ctrl-err-null'), '#c62828', 'mr');
+            vArrow(document.getElementById('n-chk-update'), document.getElementById('n-ctrl-err-upd'), '#c62828', 'mr');
+
+            // ── Controller → PaidCheck01 (inner) ──
+            arrow(document.getElementById('n-paidcheck01'), document.getElementById('n-extract'), '#880e4f', 'mp', 70);
+            label(document.getElementById('n-paidcheck01'), document.getElementById('n-extract'), 'processFunc →', '#880e4f');
+
+            // ── PaidCheck01 internal ──
+            vArrow(document.getElementById('n-extract'), document.getElementById('n-sftp-call'), '#283593', 'mind');
+            vArrow(document.getElementById('n-sftp-call'), document.getElementById('n-chk-sftp'), '#283593', 'mind');
+            vArrow(document.getElementById('n-chk-sftp'), document.getElementById('n-automap'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-automap'), document.getElementById('n-chk-db'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-db'), document.getElementById('n-p01-ok'), '#2e7d32', 'mg');
+            vArrow(document.getElementById('n-chk-sftp'), document.getElementById('n-p01-err-sftp'), '#c62828', 'mr');
+            vArrow(document.getElementById('n-chk-db'), document.getElementById('n-p01-err-db'), '#c62828', 'mr');
+            vArrow(document.getElementById('n-p01-err-ex'), document.getElementById('n-chk-success'), '#c62828', 'mr', true);
+
+            // ── PaidCheck01 → SFTP ──
+            arrow(document.getElementById('n-sftp-call'), document.getElementById('n-sftp-conn'), '#283593', 'mind', 70);
+            label(document.getElementById('n-sftp-call'), document.getElementById('n-sftp-conn'), 'SSH connect', '#283593');
+            vArrow(document.getElementById('n-sftp-conn'), document.getElementById('n-sftp-dl'), '#283593', 'mind');
+            vArrow(document.getElementById('n-sftp-dl'), document.getElementById('n-sftp-resp'), '#283593', 'mind');
+            arrow(document.getElementById('n-sftp-resp'), document.getElementById('n-chk-sftp'), '#546e7a', 'mret', 70, true);
+            label(document.getElementById('n-sftp-resp'), document.getElementById('n-chk-sftp'), 'content (UTF-8)', '#546e7a');
+
+            // ── PaidCheck01 → LocalDB ──
+            arrow(document.getElementById('n-automap'), document.getElementById('n-db-save'), '#00695c', 'mc', 60);
+            label(document.getElementById('n-automap'), document.getElementById('n-db-save'), 'Add+SaveChanges', '#00695c');
+
+            // ── HandleMessageAsync → LocalDB ──
+            arrow(document.getElementById('n-handle'), document.getElementById('n-db-log'), '#00695c', 'mc', 55);
+            label(document.getElementById('n-handle'), document.getElementById('n-db-log'), 'DB log', '#00695c');
+
+            // ── UpdateSignedDataResponseAsync → LocalDB ──
+            arrow(document.getElementById('n-update'), document.getElementById('n-db-update'), '#00695c', 'mc', 55);
+
+            // ── PaidCheck01 result → Controller ──
+            arrow(document.getElementById('n-p01-ok'), document.getElementById('n-chk-success'), '#546e7a', 'mret', 80, true);
+            arrow(document.getElementById('n-p01-err-sftp'), document.getElementById('n-chk-success'), '#c62828', 'mr', 80, true);
+            arrow(document.getElementById('n-p01-err-db'), document.getElementById('n-chk-success'), '#c62828', 'mr', 80, true);
+
+            // ── Controller → Center return ──
+            arrow(document.getElementById('n-ctrl-ok'), document.getElementById('n-center-recv'), '#2e7d32', 'mg', 90, true);
+            label(document.getElementById('n-ctrl-ok'), document.getElementById('n-center-recv'), '200 OK', '#2e7d32');
+            arrow(document.getElementById('n-ctrl-err-null'), document.getElementById('n-center-recv'), '#c62828', 'mr', 90, true);
+            arrow(document.getElementById('n-ctrl-err-upd'), document.getElementById('n-center-recv'), '#c62828', 'mr', 90, true);
+
+            // ── Center end ──
+            vArrow(document.getElementById('n-center-recv'), document.getElementById('n-center-end'), '#2e7d32', 'mg');
+        });
+    </script>
+</body>
+</html>

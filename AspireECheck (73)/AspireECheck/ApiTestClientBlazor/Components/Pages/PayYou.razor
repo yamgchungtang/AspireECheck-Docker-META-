@@ -1,0 +1,564 @@
+﻿@page "/pay-you"
+@implements IAsyncDisposable
+
+@using ApiTestClientBlazor.Services
+@inject NIBankECheckQueryService BankECheckService
+@inject CustodialSigningService SigningService
+@inject PasskeyService PasskeyService
+@inject IJSRuntime JS
+
+@* "Pay You" - per the user's own direction: use the client device camera to read a QR code (as
+   produced by "Pay Me", pay-me.razor) to get a UserSignedSignaturePayload in JSON (fields may be
+   empty), fill in the empty fields, then sign and send out a check.
+
+   DESIGN NOTE on "sign and send out a check" (resolved via AskUserQuestion with the user, since
+   SendCheck needs CheckInfo/UserUnsignedData fields - payingPlace/payingBkName/drwr/maskName/
+   comment/client_ip/etc - that are NOT part of UserSignedSignaturePayload and so are never in the
+   scanned QR at all): per the user's explicit choice ("Build a new simplified send flow" over
+   reusing ClientSign.razor's full step2/3/4 forms), this page does NOT show those fields as a
+   manual form at all. Instead SignAndSendAsync() below fills them in automatically, the same way
+   ClientSign.razor's own "第二步查詢"/RunLookupsAsync already *can* (QueryCheckAccountInfoAsync for
+   payingPlace/payingBkName/payingBkTel/drwr/drwrPlace, SendEnqueryAsync "API 8.0" for maskName) -
+   just run unconditionally instead of behind a manual "查詢" button, with comment/client_ip/proofs
+   left at ClientSign.razor's own existing defaults ("n/a"/"127.0.0.1"/none). If the scanned
+   drwrAcctNo has no usable registered drawer info, there is no sensible default to fall back to
+   (drwr/payingPlace/etc genuinely do not exist anywhere yet) and the flow stops with an error
+   telling the user to register/bind that account first - this is the one real limitation of
+   "simplified" versus the full manual flow.
+
+   QR scanning (resolved via AskUserQuestion: "ZXing.Net + minimal JS frame capture"): all decoding
+   happens in C# (Services/QrCodeHelper.cs via ZXing.Net); wwwroot/js/qrscan.js only starts the
+   camera and hands back raw video frames - no third-party JS QR-decoding library. A "paste JSON"
+   fallback box is also provided below the camera, purely so this page is usable/testable on a
+   device or environment with no camera (e.g. this feature could not be tested end-to-end with a
+   real camera from the environment this was built in) - it is not a replacement for the camera
+   flow the original request asked for. *@
+
+<h2>Pay You</h2>
+<p style="color:#666;">
+    掃描對方「Pay Me」頁面產生的 QR Code，取得對方已填寫的支票基本資訊與執票人(收款人)資訊（欄位可能留
+    空），補齊缺少的欄位後，<b>自動完成簽章並簽發支票送出</b> - 本頁採「簡化流程」，不會像「用戶端簽章」
+    頁面一樣另外顯示付款行/發票人登記資訊等欄位，而是自動查詢並代入（見下方「簽署並送出」的詳細說明）。
+</p>
+
+<h4>第一步：掃描 QR Code</h4>
+<div style="display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap;">
+    <div>
+        <video id="payYouVideo" autoplay playsinline muted style="width:320px; height:240px; background:#000; border:1px solid #ccc;"></video>
+        <canvas id="payYouCanvas" style="display:none;"></canvas>
+        <div style="margin-top:6px;">
+            @if (!IsScanning)
+            {
+                <TelerikButton ThemeColor="primary" OnClick="@StartScanAsync">開始掃描</TelerikButton>
+            }
+            else
+            {
+                <TelerikButton ThemeColor="error" OnClick="@StopScanAsync">停止掃描</TelerikButton>
+            }
+        </div>
+    </div>
+    <div style="min-width:280px;">
+        <b>或貼上 QR Code 內容 JSON（無鏡頭時的替代方案，測試用）：</b>
+        <TelerikTextArea @bind-Value="@PastedJson" Rows="4" Width="320px" Placeholder="貼上 UserSignedSignaturePayload 的 JSON 內容" />
+        <div style="margin-top:6px;">
+            <TelerikButton OnClick="@ParsePastedJson">解析 JSON</TelerikButton>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(ScanStatusMessage))
+{
+    <p style="color:@(IsScanError ? "#c00" : "#080")">@ScanStatusMessage</p>
+}
+
+@if (HasScannedPayload)
+{
+    <TelerikWindow @bind-Visible="@HasScannedPayload" Modal="false" Width="760px">
+    <WindowTitle>補齊欄位並送出</WindowTitle>
+    <WindowContent>
+    <table style="border-collapse:separate; width:720px;">
+        <tr>
+            <td style="width:220px; text-align:right; padding:4px;">支票號碼（checkNo，9 碼，如 AB1234567）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@ScanCheckNo" Width="200px" MaxLength="9" /></td>
+        </tr>
+        <tr>
+            <td style="width:220px; text-align:right; padding:4px;">發票日（checkD）：</td>
+            <td style="padding:4px;"><TelerikDatePicker @bind-Value="@ScanCheckD" Width="200px" /></td>
+        </tr>
+        <tr>
+            <td style="width:220px; text-align:right; padding:4px;">幣別（currCod）：</td>
+            <td style="padding:4px;"><b>TWD</b>（固定幣別，不可更改）</td>
+        </tr>
+        <tr>
+            <td style="width:220px; text-align:right; padding:4px;">金額（amt）：</td>
+            <td style="padding:4px;"><TelerikNumericTextBox @bind-Value="@ScanAmt" Min="1" Width="200px" /></td>
+        </tr>
+        <tr>
+            <td style="width:220px; text-align:right; padding:4px;">支票種類（checkType）：</td>
+            <td style="padding:4px;">
+                <TelerikDropDownList Data="@CheckTypeOptions" TextField="Name" ValueField="Code" @bind-Value="@ScanCheckType" Width="200px" />
+            </td>
+        </tr>
+        <tr>
+            <td style="width:220px; text-align:right; padding:4px;">付款行代號（payingBkCod，9 碼，<b>您自己的</b>付款行）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@ScanPayingBkCod" Width="200px" MaxLength="9" /></td>
+        </tr>
+        <tr>
+            <td style="width:220px; text-align:right; padding:4px;">發票人帳號（drwrAcctNo，<b>您自己的</b>支票存款帳號）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@ScanDrwrAcctNo" Width="200px" MaxLength="9" /></td>
+        </tr>
+        <tr>
+            <td style="width:220px; text-align:right; padding:4px;">提示行代號（payeeBkCod，9 碼，對方收款行）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@ScanPayeeBkCod" Width="200px" MaxLength="9" /></td>
+        </tr>
+        <tr>
+            <td style="width:220px; text-align:right; padding:4px;">執票人帳號（payeeAcctInfo，對方收款帳號）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@ScanPayeeAcctInfo" Width="200px" MaxLength="16" /></td>
+        </tr>
+        <tr>
+            <td style="width:220px; text-align:right; padding:4px;">執票人身分識別代碼（payeeNo）：</td>
+            <td style="padding:4px;">
+                <TelerikDropDownList Data="@PayeeNoOptions" TextField="Name" ValueField="Code" @bind-Value="@ScanPayeeNo" Width="200px" />
+            </td>
+        </tr>
+        <tr>
+            <td style="width:220px; text-align:right; padding:4px;">執票人身份資訊（payeeIdNo）：</td>
+            <td style="padding:4px;"><TelerikTextBox @bind-Value="@ScanPayeeIdNo" Width="320px" /></td>
+        </tr>
+    </table>
+
+    <div style="margin-top:12px;">
+        <TelerikButton ThemeColor="primary" Enabled="@(!IsProcessing)" OnClick="@SignAndSendAsync">簽署並送出</TelerikButton>
+    </div>
+
+    <p style="color:#666; font-size:12px; margin-top:4px;">
+        點選「簽署並送出」後，系統會自動依「付款行代號／發票人帳號」查詢您自己的付款(發票人)登記資訊、依
+        「提示行代號／執票人帳號」查詢對方的執票人遮罩戶名，並以預設值（附言 n/a、操作端 IP 127.0.0.1、
+        無附件單據）組成支票明細 - 不會另外顯示一次完整表單。若查無登記資訊，會顯示錯誤並中止。
+    </p>
+
+    @if (!string.IsNullOrEmpty(ProcessStatusMessage))
+    {
+        <p style="color:@(IsProcessError ? "#c00" : "#080")">@ProcessStatusMessage</p>
+    }
+    @if (!string.IsNullOrEmpty(ProcessRawResponse))
+    {
+        <details>
+            <summary style="cursor:pointer; color:#666;">原始回應（除錯用）</summary>
+            <div style="max-height:200px; overflow-y:auto; font-family:Consolas,monospace; white-space:pre-wrap; word-break:break-all;">@ProcessRawResponse</div>
+        </details>
+    }
+    </WindowContent>
+    <WindowActions>
+        <WindowAction Name="Close" />
+    </WindowActions>
+    </TelerikWindow>
+}
+
+@code {
+    // ---- 第一步：掃描/貼上 ----
+    private bool IsScanning { get; set; }
+    private bool IsScanError { get; set; }
+    private string ScanStatusMessage { get; set; } = "";
+    private string PastedJson { get; set; } = "";
+    private CancellationTokenSource? _scanCts;
+
+    private async Task StartScanAsync()
+    {
+        IsScanError = false;
+        ScanStatusMessage = "";
+        try
+        {
+            await JS.InvokeVoidAsync("qrScanStart", "payYouVideo");
+        }
+        catch (Exception ex)
+        {
+            IsScanError = true;
+            ScanStatusMessage = $"無法啟動相機：{ex.Message}（可能是裝置沒有鏡頭，或使用者拒絕了鏡頭存取權限 - 可改用右側「貼上 QR Code 內容 JSON」）。";
+            StateHasChanged();
+            return;
+        }
+
+        IsScanning = true;
+        ScanStatusMessage = "正在掃描，請將 QR Code 對準鏡頭...";
+        StateHasChanged();
+
+        _scanCts = new CancellationTokenSource();
+        _ = ScanLoopAsync(_scanCts.Token);
+    }
+
+    private async Task StopScanAsync()
+    {
+        _scanCts?.Cancel();
+        _scanCts = null;
+        try
+        {
+            await JS.InvokeVoidAsync("qrScanStop", "payYouVideo");
+        }
+        catch
+        {
+            // best-effort - if the JS side/circuit is already gone there is nothing left to clean up
+        }
+        IsScanning = false;
+        StateHasChanged();
+    }
+
+    // Polls qrScanCaptureFrame every ~400ms and tries to decode each frame server-side
+    // (QrCodeHelper.TryDecodeFromDataUrl, via ZXing.Net) until one succeeds or scanning is
+    // stopped/cancelled. Most frames will not contain a decodable code (camera still focusing,
+    // nothing in view yet) - that is the expected, normal case, not an error.
+    private async Task ScanLoopAsync(CancellationToken token)
+    {
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                string? frame = null;
+                try
+                {
+                    frame = await JS.InvokeAsync<string?>("qrScanCaptureFrame", token, "payYouVideo", "payYouCanvas");
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    IsScanError = true;
+                    ScanStatusMessage = $"讀取相機畫面失敗：{ex.Message}";
+                    break;
+                }
+
+                if (!string.IsNullOrEmpty(frame))
+                {
+                    var decoded = QrCodeHelper.TryDecodeFromDataUrl(frame);
+                    if (!string.IsNullOrEmpty(decoded))
+                    {
+                        await StopScanAsync();
+                        ApplyScannedJson(decoded);
+                        return;
+                    }
+                }
+
+                await Task.Delay(400, token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // StopScanAsync() was called - normal exit, nothing to report.
+        }
+    }
+
+    private void ParsePastedJson()
+    {
+        if (string.IsNullOrWhiteSpace(PastedJson))
+        {
+            IsScanError = true;
+            ScanStatusMessage = "請先貼上 QR Code 內容的 JSON 文字。";
+            StateHasChanged();
+            return;
+        }
+        ApplyScannedJson(PastedJson);
+    }
+
+    // ---- 第二步：補齊欄位（掃描/貼上結果 -> 可編輯欄位） ----
+    private bool HasScannedPayload { get; set; }
+    private string ScanCheckNo { get; set; } = "";
+    private DateTime? ScanCheckD { get; set; } = DateTime.Today; // 預設為今天，而非留空
+    private long? ScanAmt { get; set; }
+    private string ScanCheckType { get; set; } = "61";
+    private string ScanPayingBkCod { get; set; } = "";
+    private string ScanDrwrAcctNo { get; set; } = "";
+    private string ScanPayeeBkCod { get; set; } = "";
+    private string ScanPayeeAcctInfo { get; set; } = "";
+    private string ScanPayeeNo { get; set; } = "01";
+    private string ScanPayeeIdNo { get; set; } = "";
+
+    private class CodeNameOption
+    {
+        public string Code { get; set; } = "";
+        public string Name { get; set; } = "";
+    }
+
+    private static readonly List<CodeNameOption> CheckTypeOptions = new()
+    {
+        new() { Code = "61", Name = "61 電子支票" },
+        new() { Code = "62", Name = "62 電子本行支票" },
+    };
+
+    private static readonly List<CodeNameOption> PayeeNoOptions = new()
+    {
+        new() { Code = "01", Name = "01 企業戶統編" },
+        new() { Code = "02", Name = "02 手機" },
+        new() { Code = "03", Name = "03 戶名" },
+        new() { Code = "04", Name = "04 統編末4碼" },
+    };
+
+    private void ApplyScannedJson(string json)
+    {
+        IsScanError = false;
+        ScanStatusMessage = "";
+        HasScannedPayload = false;
+
+        ECheck.Models.API01.UserSignedSignaturePayload? payload;
+        try
+        {
+            payload = JsonConvert.DeserializeObject<ECheck.Models.API01.UserSignedSignaturePayload>(json);
+        }
+        catch (Exception ex)
+        {
+            IsScanError = true;
+            ScanStatusMessage = $"QR Code 內容不是有效的 JSON 格式：{ex.Message}";
+            StateHasChanged();
+            return;
+        }
+
+        if (payload is null)
+        {
+            IsScanError = true;
+            ScanStatusMessage = "QR Code 內容為空，無法解析。";
+            StateHasChanged();
+            return;
+        }
+
+        var missing = new List<string>();
+
+        ScanCheckNo = payload.checkBaseInfo?.checkNo ?? "";
+        if (string.IsNullOrWhiteSpace(ScanCheckNo)) missing.Add("支票號碼");
+
+        // QR 未帶發票日時，預設為今天（而非留空）- 依使用者指示；因此不再將「發票日」列入下方
+        // missing 清單（已有可用的預設值，不需使用者額外補齊）。
+        ScanCheckD = DateTime.TryParseExact(payload.checkBaseInfo?.checkD, "yyyyMMdd",
+            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsedD)
+            ? parsedD : DateTime.Today;
+
+        ScanAmt = (payload.checkBaseInfo?.amt ?? 0) > 0 ? payload.checkBaseInfo!.amt : null;
+        if (ScanAmt is null) missing.Add("金額");
+
+        ScanCheckType = string.IsNullOrWhiteSpace(payload.checkBaseInfo?.checkType) ? "61" : payload.checkBaseInfo!.checkType;
+
+        ScanPayingBkCod = payload.checkBaseInfo?.payingBkCod ?? "";
+        if (string.IsNullOrWhiteSpace(ScanPayingBkCod)) missing.Add("付款行代號（您自己的）");
+
+        ScanDrwrAcctNo = payload.checkBaseInfo?.drwrAcctNo ?? "";
+        if (string.IsNullOrWhiteSpace(ScanDrwrAcctNo)) missing.Add("發票人帳號（您自己的）");
+
+        ScanPayeeBkCod = payload.payeeInfo?.payeeBkCod ?? "";
+        if (string.IsNullOrWhiteSpace(ScanPayeeBkCod)) missing.Add("提示行代號");
+
+        ScanPayeeAcctInfo = payload.payeeInfo?.payeeAcctInfo ?? "";
+        if (string.IsNullOrWhiteSpace(ScanPayeeAcctInfo)) missing.Add("執票人帳號");
+
+        ScanPayeeNo = string.IsNullOrWhiteSpace(payload.payeeInfo?.payeeNo) ? "01" : payload.payeeInfo!.payeeNo;
+
+        ScanPayeeIdNo = payload.payeeInfo?.payeeIdNo ?? "";
+        if (string.IsNullOrWhiteSpace(ScanPayeeIdNo)) missing.Add("執票人身份資訊");
+
+        HasScannedPayload = true;
+        ScanStatusMessage = missing.Count > 0
+            ? $"已讀取 QR Code 內容。以下欄位對方未填寫，請補齊後再送出：{string.Join("、", missing)}。"
+            : "已讀取 QR Code 內容，欄位皆已填妥，請確認後送出。";
+
+        StateHasChanged();
+    }
+
+    // ---- 第三步：簽署並送出（簡化流程 - 見本檔最上方的 DESIGN NOTE） ----
+    private bool IsProcessing { get; set; }
+    private bool IsProcessError { get; set; }
+    private string ProcessStatusMessage { get; set; } = "";
+    private string? ProcessRawResponse { get; set; }
+
+    /// <summary>9 碼銀行代號轉為 BankInfoDBs/API08 查詢用的 7 碼代號 - 與 ClientSign.razor 自己的
+    /// ToBankInfoCode 做法一致（各頁各自保留一份私有複本，而非抽成共用方法，沿用既有慣例）。</summary>
+    private static string ToBankInfoCode(string rawCode)
+    {
+        rawCode = (rawCode ?? "").Trim();
+        return rawCode.Length == 9 ? rawCode.Substring(2) : rawCode;
+    }
+
+    private async Task SignAndSendAsync()
+    {
+        IsProcessError = false;
+        ProcessStatusMessage = "";
+        ProcessRawResponse = null;
+
+        if (string.IsNullOrWhiteSpace(ScanCheckNo) || !System.Text.RegularExpressions.Regex.IsMatch(ScanCheckNo.Trim().ToUpperInvariant(), "^[A-Z]{2}\\d{7}$"))
+        {
+            IsProcessError = true; ProcessStatusMessage = "支票號碼格式不符（需為 2 位英文字母 + 7 位數字，共 9 碼）。"; StateHasChanged(); return;
+        }
+        if (ScanCheckD is null)
+        {
+            IsProcessError = true; ProcessStatusMessage = "請選擇發票日。"; StateHasChanged(); return;
+        }
+        if (ScanAmt is null || ScanAmt <= 0)
+        {
+            IsProcessError = true; ProcessStatusMessage = "請輸入金額（須大於 0）。"; StateHasChanged(); return;
+        }
+        if (string.IsNullOrWhiteSpace(ScanPayingBkCod) || !System.Text.RegularExpressions.Regex.IsMatch(ScanPayingBkCod.Trim(), "^\\d{9}$"))
+        {
+            IsProcessError = true; ProcessStatusMessage = "付款行代號須為 9 碼數字。"; StateHasChanged(); return;
+        }
+        if (string.IsNullOrWhiteSpace(ScanDrwrAcctNo) || !System.Text.RegularExpressions.Regex.IsMatch(ScanDrwrAcctNo.Trim(), "^\\d{1,9}$"))
+        {
+            IsProcessError = true; ProcessStatusMessage = "發票人帳號須為 1~9 碼數字。"; StateHasChanged(); return;
+        }
+        if (string.IsNullOrWhiteSpace(ScanPayeeBkCod) || !System.Text.RegularExpressions.Regex.IsMatch(ScanPayeeBkCod.Trim(), "^\\d{9}$"))
+        {
+            IsProcessError = true; ProcessStatusMessage = "提示行代號須為 9 碼數字。"; StateHasChanged(); return;
+        }
+        if (string.IsNullOrWhiteSpace(ScanPayeeAcctInfo) || !System.Text.RegularExpressions.Regex.IsMatch(ScanPayeeAcctInfo.Trim(), "^\\d{1,16}$"))
+        {
+            IsProcessError = true; ProcessStatusMessage = "執票人帳號須為 1~16 碼數字。"; StateHasChanged(); return;
+        }
+        if (string.IsNullOrWhiteSpace(ScanPayeeIdNo))
+        {
+            IsProcessError = true; ProcessStatusMessage = "請輸入執票人身份資訊。"; StateHasChanged(); return;
+        }
+
+        IsProcessing = true;
+        StateHasChanged();
+
+        try
+        {
+            var payload = new ECheck.Models.API01.UserSignedSignaturePayload
+            {
+                checkBaseInfo = new ECheck.Models.API01.CheckBaseInfo
+                {
+                    checkNo = ScanCheckNo.Trim().ToUpperInvariant(),
+                    checkD = ScanCheckD.Value.ToString("yyyyMMdd"),
+                    currCod = "TWD",
+                    amt = ScanAmt.Value,
+                    checkType = ScanCheckType,
+                    payingBkCod = ScanPayingBkCod.Trim(),
+                    drwrAcctNo = ScanDrwrAcctNo.Trim(),
+                },
+                payeeInfo = new ECheck.Models.API01.PayeeInfo
+                {
+                    payeeBkCod = ScanPayeeBkCod.Trim(),
+                    payeeAcctInfo = ScanPayeeAcctInfo.Trim().PadLeft(16, '0'),
+                    payeeNo = ScanPayeeNo,
+                    payeeIdNo = ScanPayeeIdNo.Trim(),
+                },
+            };
+
+            // ---- 1. 第一步：GetBase64ToSign + 代管憑證簽章（全程僅限本人 - 與 ClientSign.razor 的
+            // GetBase64AndSignAsync 作法一致，含 Face ID/Touch ID/Windows Hello 的簽章前驗證）。 ----
+            var (toBeSign, _, toBeSignError) = await BankECheckService.GetBase64ToSignAsync(payload);
+            if (toBeSignError != null || string.IsNullOrEmpty(toBeSign))
+            {
+                IsProcessError = true;
+                ProcessStatusMessage = $"取得待簽章 Base64 失敗：{toBeSignError}";
+                return;
+            }
+
+            var (stepUpResult, stepUpIntentId, stepUpError) = await PasskeyService.RunStepUpSigningAsync(toBeSign);
+            if (stepUpResult == StepUpSignResult.Failed)
+            {
+                IsProcessError = true;
+                ProcessStatusMessage = stepUpError ?? "簽章前的身分驗證失敗。";
+                return;
+            }
+
+            var (signature, signError) = await SigningService.SignStringAsync(toBeSign, stepUpIntentId);
+            if (signError != null || string.IsNullOrEmpty(signature))
+            {
+                IsProcessError = true;
+                ProcessStatusMessage = $"以代管憑證簽章失敗：{signError}";
+                return;
+            }
+
+            // ---- 2. 自動查詢「您自己的」發票人登記資訊（取代 ClientSign.razor 第二步查詢的手動按鈕 -
+            // 本頁的「簡化流程」核心：沒有登記資訊就沒有合理預設值，無法代入，直接中止並提示。 ----
+            var (drawerInfos, _, drawerError) = await BankECheckService.QueryCheckAccountInfoAsync(ScanDrwrAcctNo.Trim());
+            if (drawerError != null)
+            {
+                IsProcessError = true;
+                ProcessStatusMessage = $"發票人資訊查詢失敗：{drawerError}";
+                return;
+            }
+            var drawerInfo = drawerInfos?.FirstOrDefault(d => !string.IsNullOrEmpty(d.payingBkCod));
+            if (drawerInfo is null)
+            {
+                IsProcessError = true;
+                ProcessStatusMessage = "查無此發票人帳號（您自己填的付款行代號／發票人帳號）的付款登記資訊 - " +
+                    "請先至「憑證代管簽章設定」完成支票帳戶綁定／登記後再試（本頁為簡化流程，不提供手動輸入這些欄位）。";
+                return;
+            }
+
+            // ---- 3. 自動查詢對方的執票人遮罩戶名（API 8.0）。 ----
+            var enqueryBody = new ECheck.Models.API08.UserUnsignedData
+            {
+                payeeBkCod = ToBankInfoCode(ScanPayeeBkCod),
+                payeeAcctInfo = ScanPayeeAcctInfo.Trim().PadLeft(16, '0'),
+                payeeNo = ScanPayeeNo,
+                payeeIdNo = ScanPayeeIdNo.Trim(),
+            };
+            var (enqueryResult, _, enqueryError) = await BankECheckService.SendEnqueryAsync(enqueryBody);
+            if (enqueryError != null || enqueryResult is null || enqueryResult.rCode != "0000" || string.IsNullOrEmpty(enqueryResult.maskName))
+            {
+                IsProcessError = true;
+                ProcessStatusMessage = $"執票人遮罩戶名查詢（API 8.0）失敗，本頁簡化流程無法在缺少 maskName 的情況下送出：" +
+                    (enqueryError ?? $"rCode={enqueryResult?.rCode} {enqueryResult?.rCodeDesc}");
+                return;
+            }
+
+            // ---- 4. 組出 CheckInfo/UserUnsignedData 並送出 - 其餘欄位採 ClientSign.razor 自己既有的
+            // 預設值（payeeOnly=false、comment="n/a"、client_ip="127.0.0.1"、無附件單據）。 ----
+            var checkInfo = new ECheck.Models.API01.CheckInfo
+            {
+                payeeOnly = false,
+                payingPlace = drawerInfo.payingPlace,
+                payingBkName = drawerInfo.payingBkName,
+                payingBkTel = drawerInfo.payingBkTel,
+                drwr = drawerInfo.drwr,
+                drwrPlace = drawerInfo.drwrPlace,
+                maskName = enqueryResult.maskName,
+                client_ip = "127.0.0.1",
+            };
+
+            var userUnsignedData = new ECheck.Models.API01.UserUnsignedData
+            {
+                checkInfo = checkInfo,
+                proofs = null,
+                comment = "n/a",
+                client_ip = "127.0.0.1",
+            };
+
+            var transData = new NIECheckCommon.Models.ECheckModelsG.TransData<ECheck.Models.API01.UserUnsignedData>
+            {
+                userSignedSignature = signature,
+                userUnsignedData = userUnsignedData,
+            };
+
+            var (result, rawBody, sendError) = await BankECheckService.SendCheckAsync(transData);
+            ProcessRawResponse = rawBody;
+
+            if (sendError != null)
+            {
+                IsProcessError = true;
+                ProcessStatusMessage = $"簽發支票失敗：{sendError}";
+            }
+            else if (result != null)
+            {
+                IsProcessError = result.rCode != "0000";
+                ProcessStatusMessage = $"rCode={result.rCode} {result.rCodeDesc}（對帳日期 {result.bizDate}，支票狀態 {result.checkStatus}）";
+            }
+            else
+            {
+                IsProcessError = true;
+                ProcessStatusMessage = "簽發支票：未取得有效回應。";
+            }
+        }
+        finally
+        {
+            IsProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _scanCts?.Cancel();
+        if (IsScanning)
+        {
+            try { await JS.InvokeVoidAsync("qrScanStop", "payYouVideo"); }
+            catch { /* circuit may already be gone - nothing to clean up */ }
+        }
+    }
+}

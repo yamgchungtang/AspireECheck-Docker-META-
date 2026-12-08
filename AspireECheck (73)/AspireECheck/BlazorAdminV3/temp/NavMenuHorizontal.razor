@@ -1,0 +1,171 @@
+﻿@rendermode InteractiveServer
+
+@using System.Linq
+@using System.Net.Http.Headers
+@using BlazorAdminV3.Common
+@inject IHttpClientFactory httpClientFactory
+@inject IHttpContextAccessor httpContextAccessor
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject NavigationManager MyNavigationManager
+
+<div style="display:flex;">
+    @if (ValidLogin)
+    {
+		<font size="4" style="color:#EA5A51; margin-top:3px;">
+			<b>功能選單：</b>
+		</font>
+		<TelerikMenu Data="@MenuItems" IconField="@(nameof(MenuItem.Icon))" Orientation="@orientationType" OnItemRender="CustomizeMenuItem" CloseOnClick="true">
+		</TelerikMenu>
+    }
+</div>
+<style>
+    /*20250109_David(START)*/
+    .k-menu-link-text {
+        color: #EA5A51;
+    }
+
+    .k-menu-item > .k-menu-link > .k-menu-expand-arrow {
+        color: #EA5A51;
+    }
+
+    .k-menu:not(.k-context-menu) > .k-separator {
+        border-color: #EA5A51;
+    }
+    /*20250109_David(END)*/
+</style>
+
+@code {
+    private swagger1Client _client;
+    //----------
+    private BlazorAppContext blazorAppContext;
+    //----------
+    public bool ValidLogin { get; set; } = false;
+    //----------
+    public List<MenuItem> MenuItems { get; set; }
+    //----------
+    MenuOrientation orientationType = MenuOrientation.Horizontal;
+	
+	
+    void CustomizeMenuItem(MenuItemRenderEventArgs args)
+    {
+        bool b = httpContextAccessor.HttpContext.Response.HasStarted;
+
+
+        if (b)
+        {
+            var item = args.Item as MenuItem;
+
+
+            //if (item.SectionId == null)
+                //args.Class = "custom-item";
+            //else
+                //args.Class = "popup-item";
+        }
+
+        // Customize the appearance of the rendered menu item
+        // You can access args properties (e.g., args.Text, args.Url)
+    }
+
+    void RemoveItem(MenuItem menuItem)
+    {
+        if (MenuItems.Count > 0)
+            MenuItems.Remove(menuItem);
+    }
+    //----------//----------//----------//----------//
+    void HandleMenuItemClick(MenuItem item)
+    {
+        // Handle menu item click logic
+        // You can access item properties (e.g., item.Text, item.Url)
+    }
+    //----------//----------//----------//----------//----------//
+    //-相關事件-
+    protected override async void OnInitialized()
+    {
+        bool b = httpContextAccessor.HttpContext.Response.HasStarted;
+        //----------
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+
+
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+
+        if (blazorAppContext != null)
+        {
+            if (!string.IsNullOrEmpty(blazorAppContext.Token)) //20231102_David
+            {
+                ValidLogin = true;
+                
+                using (var _httpClient = httpClientFactory.CreateClient())
+                {
+                    // at the time nav bar is called, login has n%ot done!!!
+                    //_httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token); //20250305_博士
+                    //----------//----------//----------//----------//----------//
+                    var _client1 = new swagger1Client(new MySetting().ApiUrl, _httpClient);
+                    //-----
+                    var q = _client1.GetMenuAsync("123");
+
+
+                    MenuItems = q.Result.ToList();
+
+                    if (MenuItems.Count > 0)
+                    {
+                        foreach (var menuItemIn in MenuItems)
+                        {
+                            if (menuItemIn.Text == "作業資料設定")
+                            {
+                                if (menuItemIn.Items.Count > 0)
+                                {
+                                    foreach (var menuSubItemIn in menuItemIn.Items)
+                                    {
+                                        if ((menuSubItemIn.Url == "user") || (menuSubItemIn.Url == "role"))
+                                        {
+                                            if (blazorAppContext.UserGroupArray.Length > 0)
+                                            {
+                                                bool flag = false;
+
+
+                                                for (int i = 0; i < blazorAppContext.UserGroupArray.Length; i++)
+                                                {
+                                                    if (blazorAppContext.UserGroupArray[i] == "uu")
+                                                    {
+                                                        flag = true;
+
+                                                        break;
+                                                    }
+                                                }
+
+                                                if (!flag)
+                                                    menuSubItemIn.Disabled = true;
+                                            }
+                                            else
+                                                menuSubItemIn.Disabled = true;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        base.OnInitialized();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadStateAsync();
+
+            StateHasChanged();
+        }
+    }
+    //----------//----------//----------//----------//
+    private async Task LoadStateAsync()
+    {
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+
+
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+    }
+}

@@ -1,0 +1,683 @@
+﻿@using System.Net.Http.Headers
+@using BlazorAdminV3.Common
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using NIECheckCommon.Common
+@using Newtonsoft.Json
+@using System.ComponentModel.DataAnnotations
+@using Telerik.Blazor
+@inject IHttpClientFactory httpClientFactory
+@inject IHttpContextAccessor httpContextAccessor
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject NavigationManager NavigationManager
+
+@using System.ComponentModel;
+@using System.Text.Json.Serialization;
+@using BlazorAdminV3.Components.Shared
+@using TelerikBlazorApp1
+@inject IConfiguration Configuration
+@inherits HomeButtonBase
+
+
+<TelerikRootComponent>
+    <div class="content-page-container ">
+        <div class="content-header">
+             <HomeButton @ref="homeButtonRef"
+                        OnGoHome="@GoHome"
+                        OnMediaSizeChanged="@HandleMediaSizeChanged" />
+        </div>
+
+        <div>
+            <select @bind="Orientation" style="width: 14em;">
+                @foreach (var item in OrientationLabels)
+                {
+                    <option value="@item.Key">@item.Value</option>
+                }
+            </select>
+        </div>
+
+    <hr />
+    </div>
+
+
+<div class="demo-section scrollable-form">
+    @if (ValidSubmit)
+    {
+        <div class="demo-alert demo-alert-success" role="alert">
+            The form was submitted successfully.
+        </div>
+    }
+    else
+    {
+         <div style="height: 500px; overflow-y: auto; border: 1px solid #ccc; padding: 1rem;">
+
+            <div class="col-md-3">
+                <label class="form-label fw-bold">
+                    <TelerikSvgIcon Icon="@SvgIcon.Barcode" Class="me-1" />
+                    支票號碼
+                </label>
+                <TelerikTextBox @bind-Value="@checkAccountNum"
+                                Placeholder="101222333"
+                                MaxLength="9"
+                                ShowClearButton="true"
+                                Width="100%" />
+                <small class="text-muted">前2碼+後7碼數字</small>
+
+                <TelerikButton Icon="@SvgIcon.Check"
+                                ButtonType="@ButtonType.Button"
+                                ThemeColor="primary"
+                                OnClick="@HandleOk">
+                    確定
+                </TelerikButton>
+            </div>
+
+
+
+
+            <!-- 移除 FormItems，直接在表單中手動定義欄位 -->
+            <TelerikForm Model="@InData" @key="targetType"
+             Orientation="@Orientation"
+             ValidationMessageType="@FormValidationMessageType.Inline"
+             Columns="@columnSize"
+             ColumnSpacing="12.8px"
+             OnValidSubmit="@HandleValidSubmit"
+             ButtonsLayout="@FormButtonsLayout.Center"
+             OnInvalidSubmit="@HandleInvalidSubmit">
+
+            <FormValidation>
+                <DataAnnotationsValidator></DataAnnotationsValidator>
+            </FormValidation>
+
+            <!-- 手動定義每個欄位 -->
+            <FormItems>
+                <!-- 下一個支票號碼 - 唯讀 -->
+                <FormItem Field="@nameof(__UserAddChecks.checkNo)" LabelText="下一個支票號碼" Enabled="false">
+                    <Template>
+                        <label class="k-label k-form-label">下一個支票號碼</label>
+                        <TelerikTextBox @bind-Value="@InData.checkNo"
+                                        ReadOnly="true"
+                                        Width="100%"
+                                        Class="readonly-field" />
+                    </Template>
+                </FormItem>
+
+                <!-- 支票帳號 - 唯讀 -->
+                <FormItem Field="@nameof(__UserAddChecks.payeeAcctInfo)" LabelText="支票帳號" Enabled="false">
+                    <Template>
+                        <label class="k-label k-form-label">支票帳號</label>
+                        <TelerikTextBox @bind-Value="@InData.payeeAcctInfo"
+                                        ReadOnly="true"
+                                        Width="100%"
+                                        Class="readonly-field" />
+                    </Template>
+                </FormItem>
+
+                <!-- 剩餘計數 - 唯讀 -->
+                <FormItem Field="@nameof(__UserAddChecks.availableCount)" LabelText="剩餘計數" Enabled="false">
+                    <Template>
+                        <label class="k-label k-form-label">剩餘計數</label>
+                        <input type="text" 
+                           value="@InData.availableCount.ToString()"
+                           readonly 
+                           class="k-textbox k-input k-input-md k-rounded-md k-input-solid readonly-field"
+                           style="width: 100%;" />
+                    </Template>
+                </FormItem>
+
+                <!-- 添加計數 - 可編輯 -->
+                <FormItem Field="@nameof(__UserAddChecks.addCount)" LabelText="添加計數" Enabled="true">
+                    <Template>
+                        <label class="k-label k-form-label">添加計數</label>
+                        <TelerikNumericTextBox @bind-Value="@InData.addCount"
+                                               Min="@((uint)0)"
+                                               Max="@((uint)10000)"
+                                               Format="N0"
+                                               Width="100%" />
+                        <TelerikValidationMessage For="@(() => InData.addCount)"></TelerikValidationMessage>
+                    </Template>
+                </FormItem>
+    </FormItems>
+
+    <FormButtons>
+        <TelerikButton Icon="@SvgIcon.Search" ButtonType="@ButtonType.Submit" ThemeColor="primary" Enabled="@isEditable">送出</TelerikButton>
+        <TelerikButton Icon="@SvgIcon.ApplyFormat" ButtonType="@ButtonType.Button" ThemeColor="primary" OnClick="@ClearButton" Enabled="@isEditable">清空</TelerikButton>
+        <TelerikButton Icon="@SvgIcon.ArrowRotateCw" ButtonType="@ButtonType.Button" ThemeColor="primary" OnClick="@ResetButton" Enabled="@isEditable">重設</TelerikButton>
+    </FormButtons>
+
+</TelerikForm>
+         </div>
+    }
+</div>
+
+</TelerikRootComponent>
+
+<!-- 保持原有的樣式 -->
+<style>
+    .form-group-wrapper {
+        border: 1px solid #000;
+        margin: .6em;
+        padding: .6em;
+        background: #ccf;
+    }
+
+    .form-item-wrapper {
+        border: 1px dashed blue;
+        margin: .4em;
+        padding: .4em;
+        background: #ffc;
+        font-size: 16px;
+    }
+
+    .form-item-wrapper:nth-child(even) {
+        background: #feb;
+        font-size: 16px;
+        margin: .4em;
+        padding: .4em;
+    }
+
+    .scrollable-form {
+        max-width: 100%;
+        height: 500px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-container {
+        flex-grow: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        background-color: #f9f9f9;
+    }
+
+    .form-buttons-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        margin-top: 20px;
+    }
+
+    .scrollable-pane {
+        height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 10px;
+    }
+
+    .inline-row {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    .inline-row .k-label {
+        margin-bottom: 0;
+    }
+
+    /* 唯讀欄位的視覺樣式 */
+    .k-textbox[readonly] {
+        background-color: #f5f5f5;
+        cursor: not-allowed;
+        opacity: 0.7;
+    }
+</style>
+
+@code {
+    [Parameter]
+    public EventCallback<bool> OnValidSubmitComplete { get; set; }
+
+    private string checkAccountNum { get; set; } = "101222333";
+
+    #region TimePicker
+    private DateTime DatePickerCheckD { get; set; } = DateTime.Today;
+    private DateTime TimePickerBrhrealdisplaytime { get; set; } = DateTime.Today.AddMonths(1);
+    private DateTime TimePickerBranchdotimetime { get; set; } = DateTime.Today.AddMonths(1);
+    private DateTime TimePickerDayenddisplaytime { get; set; } = DateTime.Today.AddMonths(1);
+    public DateTime MinDate = DateTime.Today.AddMonths(-1);
+    public DateTime MaxDate = DateTime.Today.AddMonths(12);
+    #endregion TimePicker
+
+    #region radio group CheckMode TicketMode
+    private string targetType { get; set; } = "1:企業";
+    private IEnumerable<string> targetTypeData { get; set; } = new List<string> { "1:企業", "2:個人" };
+
+    private string payeeOnly { get; set; } = "1:禁止";
+    private IEnumerable<string> payeeOnlyData { get; set; } = new List<string> { "1:禁止", "2:不禁止" };
+
+    private string payeeNo { get; set; } = "03:戶名";
+    private IEnumerable<string> payeeNoData { get; set; } = new List<string> { "01:統編", "02:手機號碼", "03:戶名", "04:統編未4" };
+    #endregion radio group
+
+    private bool isEnable { get; set; } = false;
+    private bool isEditable { get; set; } = true;
+    private int columnSize = 2;
+
+    private BlazorAppContext blazorAppContext = new();
+
+    // 移除未使用的欄位
+    // public UserSignedPayload InData__ { get; set; } = new();
+
+    public __UserAddChecks InData { get; set; } = new();
+
+    public FormValidationMessageType ValidationMessageType { get; set; } = FormValidationMessageType.Tooltip;
+    public List<FormValidationMessageType> ValidationMessageTypes { get; set; } = new List<FormValidationMessageType>()
+    {
+        FormValidationMessageType.None,
+        FormValidationMessageType.Inline,
+        FormValidationMessageType.Tooltip
+    };
+    
+    private async Task HandleOk()
+    {
+        var apiBaseUrl = Configuration["NIBankECheck"] ?? "https://localhost:7320";
+        using (var _httpClient = httpClientFactory.CreateClient())
+        {
+            _httpClient.BaseAddress = new Uri(apiBaseUrl);
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token ?? "");
+
+            string s = checkAccountNum;
+
+            var t = $"/api/CheckAccountInfoDBs/GetCheckAccountInfoByAccountCode/" + s;
+            var response = await _httpClient.GetAsync(t);
+            response.EnsureSuccessStatusCode();
+
+            var checkAccount = await response.Content.ReadFromJsonAsync<CheckAccountInfoDB>();
+            if (checkAccount != null)
+            {
+                InData.payeeAcctInfo = checkAccountNum;
+                InData.availableCount = (uint)checkAccount.AvailCheckCount;
+                InData.checkNo = (string.IsNullOrEmpty(checkAccount.CheckNoPrefix) ? "EK" : checkAccount.CheckNoPrefix)
+                    + (string.IsNullOrEmpty(checkAccount.CheckNoNow) ? "0000001" : checkAccount.CheckNoNow);
+
+                StateHasChanged();
+            }
+        }
+    }
+
+
+
+    #region submit
+    public bool ValidSubmit { get; set; } = false;
+
+    public async Task HandleValidSubmit()
+    {
+        var success = false;
+        try
+        {
+            var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+            if (result.Success == false)
+            {
+                blazorAppContext = new BlazorAppContext();
+                await ProtectedSessionStore.SetAsync("BlazorAppContext", JsonConvert.SerializeObject(blazorAppContext));
+            }
+            else 
+            {
+                blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Value ?? "{}") ?? new BlazorAppContext();
+            }
+
+            var apiBaseUrl = Configuration["NIBankECheck"] ?? "https://localhost:7320";
+            using (var _httpClient = httpClientFactory.CreateClient())
+            {
+                _httpClient.BaseAddress = new Uri(apiBaseUrl);
+                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token ?? "");
+
+                string s = checkAccountNum; ;
+                var t = $"/api/CheckAccountInfoDBs/GetCheckAccountInfoByAccountCode/" + s;
+                var response = await _httpClient.GetAsync(t);
+                response.EnsureSuccessStatusCode();
+                var checkAccount = await response.Content.ReadFromJsonAsync<CheckAccountInfoDB>();
+
+                if(checkAccount != null)
+                {
+                    if(string.IsNullOrEmpty(checkAccount.CheckNoNow))
+                    {
+                        InData.checkNo = "0000001";
+                        checkAccount.CheckNoNow = InData.checkNo;
+                    }
+                    else
+                    {
+                        InData.checkNo = checkAccount.CheckNoPrefix + checkAccount.CheckNoNow;
+                    }
+                    
+                    if (string.IsNullOrEmpty(checkAccount.CheckNoPrefix))
+                    {
+                        checkAccount.CheckNoPrefix = "EK";
+                        checkAccount.PayeeBkCod = string.IsNullOrEmpty(checkAccount.PayeeBkCod) ? "8080001" : checkAccount.PayeeBkCod;
+                        
+                        var ss = checkAccount.Id.ToString();
+                        var tt = $"/api/CheckAccountInfoDBs/PutCheckAccountInfoDB/" + ss;
+                        var response1 = await _httpClient.PutAsJsonAsync(tt, checkAccount);
+                        response1.EnsureSuccessStatusCode();
+                    }
+
+                    try
+                    {
+                        using var httpClient = httpClientFactory.CreateClient();
+                        string BaseUrl = Configuration["NIBankECheck"] ?? "https://localhost:7320";
+                        string url = $"{BaseUrl}/api/CheckAccountInfoDBs/AddMoreByAccountCode/{checkAccountNum}/{(int)InData.addCount}";
+                        HttpResponseMessage response2 = await httpClient.PostAsync(url, null);
+                        if (response2.IsSuccessStatusCode)
+                        {
+                            uint add = InData.addCount;
+                            InData.availableCount += add;
+                            StateHasChanged();
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Error: {response2.StatusCode}");
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // 記錄或處理錯誤
+                    }
+                }
+            }
+
+            await ProtectedSessionStore.SetAsync("AddCheckData", JsonConvert.SerializeObject(InData));
+
+            success = true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+            success = false;
+        }
+        finally
+        {
+            if (OnValidSubmitComplete.HasDelegate)
+            {
+                try
+                {
+                    await OnValidSubmitComplete.InvokeAsync(success);
+                }
+                catch
+                {
+                    // 忽略 callback 中的例外
+                }
+            }
+        }
+        StateHasChanged();
+        isEditable = true;
+    }
+
+    public async Task OnChangeHandler1()
+    {
+        await HandleValidSubmit();
+    }
+
+    async void HandleInvalidSubmit()
+    {
+        ValidSubmit = false;
+        await ProtectedSessionStore.DeleteAsync("BlazorAppContext");
+        NavigationManager.NavigateTo("/login");
+    }
+    #endregion submit
+    
+    private void ClearButton()
+    {
+        InData = new __UserAddChecks();
+        StateHasChanged();
+    }
+    
+    private async void ResetButton()
+    {
+        isEnable = false;
+        isEditable = true;
+        await OnInitializedAsync();
+        StateHasChanged();
+    }  
+
+    protected override async Task OnInitializedAsync()
+    {
+        using (var _httpClient = httpClientFactory.CreateClient())
+        {
+            base.OnInitialized();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+            if (result.Success == false)
+            {
+                blazorAppContext = new BlazorAppContext();
+                await ProtectedSessionStore.SetAsync("BlazorAppContext", JsonConvert.SerializeObject(blazorAppContext));
+            }
+            else
+            {
+                blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Value ?? "{}") ?? new BlazorAppContext();
+
+                var result1 = await ProtectedSessionStore.GetAsync<string>("AddCheckData");
+                if (result1.Success == true)
+                {
+                    InData = JsonConvert.DeserializeObject<__UserAddChecks>(result1.Value ?? "{}") ?? new __UserAddChecks();
+                }
+                else
+                {
+                    // InData.payeeAcctInfo = blazorAppContext.UserName ?? "";
+                }
+                
+                // var apiBaseUrl = Configuration["NIBankECheck"] ?? "https://localhost:7320";
+                // using (var _httpClient = httpClientFactory.CreateClient())
+                // {
+                //     _httpClient.BaseAddress = new Uri(apiBaseUrl);
+                //     _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token ?? "");
+                   
+                //     string s = blazorAppContext.UserName ?? "";
+
+                //     var t = $"/api/CheckAccountInfoDBs/GetCheckAccountInfoByAccountCode/" + s;
+                //     var response = await _httpClient.GetAsync(t);
+                //     response.EnsureSuccessStatusCode();
+
+                //     var checkAccount = await response.Content.ReadFromJsonAsync<CheckAccountInfoDB>();
+                //     if (checkAccount != null)
+                //     {
+                //         InData.availableCount = (uint)checkAccount.AvailCheckCount;
+                //         InData.checkNo = (string.IsNullOrEmpty(checkAccount.CheckNoPrefix) ? "EK" : checkAccount.CheckNoPrefix)
+                //             + (string.IsNullOrEmpty(checkAccount.CheckNoNow) ? "0000001" : checkAccount.CheckNoNow);
+                //     }
+                // }
+            }
+
+            StateHasChanged();
+        }
+        catch (InvalidOperationException)
+        {
+            // JS interop 在不允許時被呼叫
+        }
+        catch (Exception)
+        {
+            // 記錄或處理錯誤
+        }
+    }
+
+    private HomeButton? homeButtonRef;
+
+    private int currentMediaSize = 2;
+    
+    private Task HandleMediaSizeChanged(int newSize)
+    {
+        currentMediaSize = newSize;
+        columnSize = currentMediaSize == 1 ? 1 : (currentMediaSize == 3 ? 2 : 1);
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    // 使用 new 關鍵字隱藏基類方法
+    private new void GoHome()
+    {
+        NavigationManager.NavigateTo("/navigator");
+    }
+
+    public FormOrientation Orientation { get; set; }
+
+    private Dictionary<FormOrientation, string> OrientationLabels = new()
+    {
+        { FormOrientation.Horizontal, "並排(水平)" },
+        { FormOrientation.Vertical, "堆疊(垂直)" }
+    };
+
+    public class DropdownItem<T> where T : notnull
+    {
+        public required T Value { get; set; }
+        public string Text { get; set; } = string.Empty;
+    }
+
+    public class __UserAddChecks
+    {
+        [Display(Name = "下一個支票號碼")]
+        [StringLength(9, MinimumLength = 9)]
+        [Required]
+        public string checkNo { get; set; } = "EK0214895";
+
+        [StringLength(16, MinimumLength = 4)]
+        [Display(Name = "支票帳號")]
+        public string payeeAcctInfo { get; set; } = "";
+
+        [Display(Name = "剩餘計數")]
+        [Range(0, int.MaxValue, ErrorMessage = "剩餘計數必須大於或等於 0")]
+        public uint availableCount { get; set; } = 0;
+
+        
+        [Range(0, int.MaxValue, ErrorMessage = "添加計數必須大於或等於 0")]
+        [Display(Name = "添加計數")] 
+        public uint addCount { get; set; } = 0;
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

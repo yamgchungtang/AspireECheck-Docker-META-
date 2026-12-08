@@ -1,0 +1,85 @@
+﻿@using BlazorAdminV3.Common
+@using NIECheckCommon.Models
+
+@inject ProtectedSessionStorage ProtectedSessionStore
+
+<h3>通知信件</h3>
+
+<h3>支票已成功簽發。</h3>
+
+<div>
+
+     @if (@IsFillable)
+        {
+            <div style="max-height:400px; overflow-y:auto; margin-top:1.5rem;">
+            <h4>模擬已簽發支票的圖像</h4>
+                <!-- ✅ 嵌入即時預覽 -->
+                <CheckFormImageViewer CheckData="@checkFillingDataDTO"
+                                      ImageFormat="png"
+                                      DisplayMode="single"
+                                      SinglePageIndex="0"
+                                      AutoLoad="true"
+                                      ShowHeader="false"
+                                      ShowPageNumbers="false"
+                                      ShowImageActions="true"
+                                      ShowMetadata="false" />
+            </div>
+        }
+
+
+</div>
+
+@code {
+
+    [Parameter]
+    public EventCallback<bool> OnValidSubmitComplete { get; set; }
+    [Parameter]
+    public EventCallback<bool> OnPreviousButtonClick { get; set; }
+
+    private bool IsFillable = false;
+    private BlazorAppContext blazorAppContext = new();
+    public CheckFillingDataDTO checkFillingDataDTO { get; set; } = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+
+            var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+            if (result.Success == false)
+            {
+                blazorAppContext = new BlazorAppContext();
+                await ProtectedSessionStore.SetAsync("BlazorAppContext", JsonConvert.SerializeObject(blazorAppContext));
+            }
+            else
+            {
+                blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+
+                var checkFillingDataResult = await ProtectedSessionStore.GetAsync<CheckFillingDataDTO>("CheckFillingDataDTO");
+                if (checkFillingDataResult.Success)
+                {
+                    checkFillingDataDTO = checkFillingDataResult.Value;
+                    IsFillable = true;
+                }
+                else
+                {
+                    IsFillable = false;
+                }
+            }
+            // 如需基於取得的 session 更新 UI，呼叫 StateHasChanged
+            StateHasChanged();
+        }
+        catch (InvalidOperationException)
+        {
+            // 如果仍發生 JS interop 在不允許時被呼叫，可忽略或記錄
+            // 例如：prerendered 模式沒有開啟互動或錯誤環境
+        }
+        catch (Exception ex)
+        {
+            // 非必要時簡短處理或記 log
+            // Console.Error.WriteLine(ex);
+        }
+    }
+}

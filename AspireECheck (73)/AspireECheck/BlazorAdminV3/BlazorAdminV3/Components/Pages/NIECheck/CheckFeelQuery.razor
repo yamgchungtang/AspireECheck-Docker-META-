@@ -1,0 +1,327 @@
+@page "/checkquery/feel"
+@using BlazorAdminV3.Services
+@using NIECheckCommon.Models.ECheckModelsG.MapEx
+@using Telerik.Blazor.Components
+@inject CheckFeelQueryService FeelQueryService
+@inject ILogger<CheckFeelQuery> Logger
+
+<PageTitle>FEEL 運算式查詢</PageTitle>
+
+<div class="container-fluid py-4" style="height: calc(100vh - 100px); overflow-y: auto;">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="d-flex align-items-center">
+                <TelerikSvgIcon Icon="@SvgIcon.Search" Size="@ThemeConstants.SvgIcon.Size.Large" Class="me-2" />
+                FEEL 運算式查詢
+            </h2>
+            <p class="text-muted">
+                用 FEEL (Friendly Enough Expression Language) 布林運算式查詢 CheckDBEx，
+                變數名稱＝下方清單中的 JSON 屬性路徑。點一下變數或運算子即可插入運算式。
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- 變數清單 -->
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <TelerikSvgIcon Icon="@SvgIcon.Grid" Class="me-2" />
+                        變數 (CheckDBEx 屬性路徑)
+                    </h6>
+                </div>
+                <div class="card-body p-2" style="max-height: 560px; overflow-y: auto;">
+                    <TelerikTextBox @bind-Value="@variableFilter"
+                                    Placeholder="篩選變數..."
+                                    ShowClearButton="true"
+                                    Width="100%"
+                                    Class="mb-2" />
+
+                    @foreach (var group in FilteredGroups)
+                    {
+                        <div class="mb-2">
+                            <div class="fw-bold text-primary small border-bottom pb-1 mb-1">@group.Title</div>
+                            @foreach (var path in group.Paths)
+                            {
+                                <button type="button"
+                                        class="btn btn-outline-secondary btn-sm me-1 mb-1"
+                                        title="@path"
+                                        @onclick="@(() => InsertText(path))">
+                                    @path
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- 運算式編輯區 -->
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0">
+                        <TelerikSvgIcon Icon="@SvgIcon.FilterClear" Class="me-2" />
+                        FEEL 運算式
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        @foreach (var op in operatorButtons)
+                        {
+                            <button type="button"
+                                    class="btn btn-outline-primary btn-sm me-1 mb-1"
+                                    @onclick="@(() => InsertText(op))">
+                                @op
+                            </button>
+                        }
+                        <button type="button"
+                                class="btn btn-outline-danger btn-sm me-1 mb-1"
+                                @onclick="@ClearExpression">
+                            清除
+                        </button>
+                    </div>
+
+                    <TelerikTextArea @bind-Value="@feelExpression"
+                                     @ref="@feelTextAreaRef"
+                                     Rows="4"
+                                     Placeholder='例如: amt &gt; 1000 and checkStatus = "03"'
+                                     Width="100%" />
+
+                    <small class="text-muted d-block mt-1">
+                        巢狀屬性用點號串接，例如 userUnsignedData.checkInfo.amt。字串值請用雙引號括住。
+                    </small>
+
+                    <div class="d-flex justify-content-end mt-3">
+                        <TelerikButton OnClick="@HandleSearch"
+                                       Icon="@SvgIcon.Search"
+                                       ThemeColor="@ThemeConstants.Button.ThemeColor.Success"
+                                       Enabled="@(!isSearching && !string.IsNullOrWhiteSpace(feelExpression))">
+                            @if (isSearching)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                                <span>查詢中...</span>
+                            }
+                            else
+                            {
+                                <span>查詢</span>
+                            }
+                        </TelerikButton>
+                    </div>
+                </div>
+            </div>
+
+            <TelerikNotification @ref="@NotificationRef" Class="my-3"></TelerikNotification>
+
+            @if (hasSearched)
+            {
+                <div class="card shadow-sm">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="mb-0">
+                            <TelerikSvgIcon Icon="@SvgIcon.Grid" Class="me-2" />
+                            查詢結果 (共 @totalRecords 筆)
+                        </h6>
+                    </div>
+                    <div class="card-body p-0">
+                        <TelerikGrid Data="@GridData"
+                                     TItem="CheckDBEx"
+                                     Pageable="true"
+                                     PageSize="20"
+                                     Sortable="true"
+                                     FilterMode="@GridFilterMode.FilterMenu"
+                                     Resizable="true"
+                                     Height="500px">
+                            <GridColumns>
+                                <GridColumn Field="@nameof(CheckDBEx.Id)" Title="Id" Width="90px" />
+                                <GridColumn Field="@nameof(CheckDBEx.checkNo)" Title="支票號碼" Width="150px" />
+                                <GridColumn Field="@nameof(CheckDBEx.checkType)" Title="票據種類" Width="110px" />
+                                <GridColumn Field="@nameof(CheckDBEx.checkStatus)" Title="票據狀態" Width="120px" />
+                                <GridColumn Field="@nameof(CheckDBEx.paidstatus)" Title="兌付狀態" Width="120px" />
+                                <GridColumn Field="@nameof(CheckDBEx.payingBkCod)" Title="付款行代號" Width="130px" />
+                                <GridColumn Field="@nameof(CheckDBEx.drwrAcctNo)" Title="發票人帳號" Width="150px" />
+                                <GridColumn Field="@nameof(CheckDBEx.checkD)" Title="發票日" Width="110px" />
+                                <GridColumn Field="@nameof(CheckDBEx.currCod)" Title="幣別" Width="90px" />
+                                <GridColumn Field="@nameof(CheckDBEx.amt)" Title="金額" Width="140px" DisplayFormat="{0:N0}" />
+                                <GridColumn Field="@nameof(CheckDBEx.bizDate)" Title="營業日" Width="110px" />
+                                <GridColumn Field="@nameof(CheckDBEx.prsnClrgD)" Title="欲提示日期" Width="120px" />
+                            </GridColumns>
+                        </TelerikGrid>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private record VariableGroup(string Title, List<string> Paths);
+
+    // 取自 NIECheckCommon/Models/ECheckModelsG/CheckDBMapEx.cs 文件註解中列出的可用屬性路徑清單。
+    private static readonly List<VariableGroup> AllGroups = new()
+    {
+        new("基本資訊", new()
+        {
+            "paidstatus", "bizDate", "prsnClrgD", "checkStatus", "payingBkCod",
+            "drwrAcctNo", "checkNo", "checkD", "currCod", "amt", "checkType"
+        }),
+        new("userUnsignedData", new()
+        {
+            "userUnsignedData.memoList", "userUnsignedData.comment", "userUnsignedData.client_ip"
+        }),
+        new("userUnsignedData.checkInfo", new()
+        {
+            "userUnsignedData.checkInfo.payeeOnly", "userUnsignedData.checkInfo.payingPlace",
+            "userUnsignedData.checkInfo.payingBkName", "userUnsignedData.checkInfo.payingBkTel",
+            "userUnsignedData.checkInfo.drwr", "userUnsignedData.checkInfo.drwrPlace",
+            "userUnsignedData.checkInfo.maskName"
+        }),
+        new("userUnsignedData.bonds", new()
+        {
+            "userUnsignedData.bonds.tender", "userUnsignedData.bonds.tenderingCode",
+            "userUnsignedData.bonds.tenderingID", "userUnsignedData.bonds.tenderNo",
+            "userUnsignedData.bonds.bidders", "userUnsignedData.bonds.biddersName",
+            "userUnsignedData.bonds.biddersAccount", "userUnsignedData.bonds.applicationID",
+            "userUnsignedData.bonds.applicationName"
+        }),
+        new("userUnsignedData.bankCheck", new()
+        {
+            "userUnsignedData.bankCheck.applicationName", "userUnsignedData.bankCheck.applicationID",
+            "userUnsignedData.bankCheck.applicationPurpCod", "userUnsignedData.bankCheck.applicationPurpDesc"
+        }),
+        new("userSignedInfo", new()
+        {
+            "userSignedInfo.userSignedSignature", "userSignedInfo.userSigndValue",
+            "userSignedInfo.signedPayload.checkBaseInfo.checkNo", "userSignedInfo.signedPayload.checkBaseInfo.amt",
+            "userSignedInfo.signedPayload.payeeInfo.payeeBkCod", "userSignedInfo.signedPayload.payeeInfo.payeeAcctInfo",
+            "userSignedInfo.signedPayload.payeeInfo.payeeNo", "userSignedInfo.signedPayload.payeeInfo.payeeIdNo"
+        }),
+        new("endorseSignedInfo", new()
+        {
+            "endorseSignedInfo.userSignedSignature", "endorseSignedInfo.endorserSignedSignature",
+            "endorseSignedInfo.exUserSigndValue", "endorseSignedInfo.signedPayload.exUserSignValue",
+            "endorseSignedInfo.signedPayload.endorserInfo.endorserName", "endorseSignedInfo.signedPayload.endorserInfo.endorserBank",
+            "endorseSignedInfo.signedPayload.endorserInfo.endorserAcct", "endorseSignedInfo.signedPayload.endorserInfo.trnsfDate",
+            "endorseSignedInfo.signedPayload.endorseeInfo.endorseeBkCod", "endorseSignedInfo.signedPayload.endorseeInfo.endorseeAcctInfo",
+            "endorseSignedInfo.signedPayload.endorseeInfo.endorseeNo", "endorseSignedInfo.signedPayload.endorseeInfo.endorseeIdNo"
+        }),
+        new("depositCheckInfo", new()
+        {
+            "depositCheckInfo.userSignedSignature", "depositCheckInfo.endorserSignedSignature",
+            "depositCheckInfo.exUserSigndValue", "depositCheckInfo.checkBaseInfo.checkNo",
+            "depositCheckInfo.checkBaseInfo.amt", "depositCheckInfo.holderInfo.holderName",
+            "depositCheckInfo.holderInfo.holderNo", "depositCheckInfo.holderInfo.holderBkCod",
+            "depositCheckInfo.holderInfo.holderAcctNo"
+        }),
+        new("returnCheckInfo", new()
+        {
+            "returnCheckInfo.checkBaseInfo.checkNo", "returnCheckInfo.checkBaseInfo.amt",
+            "returnCheckInfo.returnInfo.returnBank", "returnCheckInfo.returnInfo.returnAcct"
+        }),
+    };
+
+    private static readonly string[] operatorButtons =
+    {
+        "=", "!=", "<", "<=", ">", ">=", "and", "or", "not", "(", ")", "\"\""
+    };
+
+    private string variableFilter = string.Empty;
+    private string feelExpression = string.Empty;
+    private TelerikTextArea? feelTextAreaRef;
+
+    private List<CheckDBEx> GridData = new();
+    private bool hasSearched = false;
+    private bool isSearching = false;
+    private int totalRecords = 0;
+    private TelerikNotification? NotificationRef;
+
+    private IEnumerable<VariableGroup> FilteredGroups =>
+        string.IsNullOrWhiteSpace(variableFilter)
+            ? AllGroups
+            : AllGroups
+                .Select(g => new VariableGroup(g.Title, g.Paths.Where(p => p.Contains(variableFilter, StringComparison.OrdinalIgnoreCase)).ToList()))
+                .Where(g => g.Paths.Count > 0);
+
+    private void InsertText(string text)
+    {
+        // 沒有做游標定位插入（需要 JS interop），簡化成直接附加到目前運算式尾端，
+        // 前後自動補一個空白，方便使用者連續點選變數/運算子組成運算式。
+        if (string.IsNullOrEmpty(feelExpression) || feelExpression.EndsWith(" ") || feelExpression.EndsWith("("))
+        {
+            feelExpression += text;
+        }
+        else
+        {
+            feelExpression += " " + text;
+        }
+
+        if (text is "(" or "\"\"")
+        {
+            // 括號/引號後面不加空白，方便馬上接著打內容
+        }
+        else
+        {
+            feelExpression += " ";
+        }
+    }
+
+    private void ClearExpression()
+    {
+        feelExpression = string.Empty;
+    }
+
+    private async Task HandleSearch()
+    {
+        if (string.IsNullOrWhiteSpace(feelExpression))
+            return;
+
+        isSearching = true;
+
+        try
+        {
+            var result = await FeelQueryService.QueryCheckFeelAsync(feelExpression.Trim());
+
+            if (FeelQueryService.LastError != null)
+            {
+                GridData = new List<CheckDBEx>();
+                totalRecords = 0;
+                hasSearched = true;
+                ShowNotification("查詢失敗", FeelQueryService.LastError, "error");
+                Logger.LogWarning("QueryCheckFeel failed: {Error}", FeelQueryService.LastError);
+            }
+            else
+            {
+                GridData = result;
+                totalRecords = GridData.Count;
+                hasSearched = true;
+                ShowNotification("查詢成功", $"共找到 {totalRecords} 筆資料", "success");
+                Logger.LogInformation("QueryCheckFeel successful. Found {Count} records", totalRecords);
+            }
+        }
+        catch (Exception ex)
+        {
+            GridData = new List<CheckDBEx>();
+            totalRecords = 0;
+            hasSearched = true;
+            ShowNotification("系統錯誤", ex.Message, "error");
+            Logger.LogError(ex, "Error during QueryCheckFeel");
+        }
+        finally
+        {
+            isSearching = false;
+        }
+    }
+
+    private void ShowNotification(string title, string message, string type)
+    {
+        if (NotificationRef != null)
+        {
+            NotificationRef.Show(new NotificationModel
+            {
+                Text = $"{title} : {message}",
+                ThemeColor = type == "success" ? "success" : type == "error" ? "error" : "info",
+                CloseAfter = 4000
+            });
+        }
+    }
+}

@@ -1,0 +1,780 @@
+﻿@using BlazorAdminV3.Services
+@using NIECheckCommon.Models
+@using BlazorAdminV3.Common
+@using static BlazorAdminV3.Components.Shared.ECheck.CheckImageViewer
+@using System.Net.Http.Headers
+@inject IHttpClientFactory HttpClientFactory  
+@inject IConfiguration Configuration
+@inject IJSRuntime JS
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject CheckQueryOutGoingService QueryService
+
+<div class="check-form-image-viewer @CssClass">
+    @if (ShowHeader)
+    {
+        <div class="viewer-header mb-3">
+            <h4>
+                <i class="bi bi-file-earmark-image"></i>
+                @Title
+            </h4>
+            <div class="btn-toolbar" role="toolbar">
+                <div class="btn-group me-2">
+                    <!-- PNG 格式選項 -->
+                    <input type="radio" class="btn-check" 
+                           name="@_formatRadioName" 
+                           id="@_formatPngId"
+                           value="png" 
+                           checked="@(ImageFormat == "png")" 
+                           @onchange="@(() => ImageFormat = "png")">
+                    <label class="btn btn-sm btn-outline-primary" for="@_formatPngId">PNG</label>
+
+                    <!-- JPG 格式選項 -->
+                    <input type="radio" class="btn-check" 
+                           name="@_formatRadioName" 
+                           id="@_formatJpgId"
+                           value="jpg" 
+                           checked="@(ImageFormat == "jpg")" 
+                           @onchange="@(() => ImageFormat = "jpg")">
+                    <label class="btn btn-sm btn-outline-primary" for="@_formatJpgId">JPG</label>
+                </div>
+
+                <div class="btn-group me-2">
+                    <button class="btn btn-sm btn-primary" @onclick="LoadImages" disabled="@IsLoading">
+                        @if (IsLoading)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1"></span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-arrow-clockwise me-1"></i>
+                        }
+                        @(IsLoading ? "載入中..." : "載入圖片")
+                    </button>
+
+                    @if (ImageDataUrls.Any())
+                    {
+                        <button class="btn btn-sm btn-success" @onclick="DownloadAll">
+                            <i class="bi bi-download"></i> 下載全部
+                        </button>
+                    }
+                </div>
+
+                @if (AllowPdfTemplateUpload)
+                {
+                    <div class="btn-group">
+                        <label class="btn btn-sm btn-outline-secondary" for="@_pdfUploadId">
+                            <i class="bi bi-upload"></i> 上傳範本
+                        </label>
+                        <InputFile id="@_pdfUploadId" OnChange="HandlePdfUpload" accept=".pdf" class="d-none" />
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <strong>錯誤:</strong> @ErrorMessage
+            <button type="button" class="btn-close" @onclick="ClearError"></button>
+        </div>
+    }
+
+    @if (IsLoading)
+    {
+        <div class="loading-container text-center p-5">
+            <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                <span class="visually-hidden">載入中...</span>
+            </div>
+            <p class="mt-3 text-muted">正在處理支票表單...</p>
+        </div>
+    }
+    else if (ImageDataUrls.Any())
+    {
+        <div class="@(DisplayMode == "grid" ? "row" : "")">
+            @foreach (var (dataUrl, index) in ImageDataUrls.Select((url, idx) => (url, idx)))
+            {
+                <div class="@GetImageContainerClass()">
+                    <div class="card @(index == 0 ? "border-primary" : "")">
+                        @if (ShowPageNumbers && ImageDataUrls.Count > 1)
+                        {
+                            <div class="card-header bg-light">
+                                <small class="text-muted">
+                                    <i class="bi bi-file-earmark"></i>
+                                    頁面 @(index + 1) / @TotalPages
+                                </small>
+                            </div>
+                        }
+                        <div class="card-body p-2">
+                            <!-- ✅ Data URL 直接綁定，無需額外處理 -->
+                            <img src="@dataUrl"
+                                 alt="支票表單 - @CheckData?.checkNo - 頁面 @(index + 1)"
+                                 class="img-fluid rounded @ImageCssClass"
+                                 style="@ImageStyle"
+                                 @onclick="@(() => OnImageClick.InvokeAsync(index))" />
+                        </div>
+                        @if (ShowImageActions)
+                        {
+                            <div class="card-footer bg-light p-2">
+                                <div class="btn-group btn-group-sm w-100">
+                                    <button class="btn btn-outline-success" @onclick="@(() => DownloadSingleImage(dataUrl, index))">
+                                        <i class="bi bi-download"></i> 下載
+                                    </button>
+                                    <button class="btn btn-outline-info" @onclick="@(() => CopyToClipboard(dataUrl))">
+                                        <i class="bi bi-clipboard"></i> 複製
+                                    </button>
+                                    @if (AllowPrint)
+                                    {
+                                        <button class="btn btn-outline-secondary" @onclick="@(() => PrintImage(dataUrl))">
+                                            <i class="bi bi-printer"></i> 列印
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (ShowMetadata)
+        {
+            <div class="metadata-panel mt-3">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-info-circle"></i> 圖片資訊
+                    </div>
+                    <div class="card-body">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-3">支票號碼:</dt>
+                            <dd class="col-sm-9">@CheckData?.checkNo</dd>
+
+                            <dt class="col-sm-3">總頁數:</dt>
+                            <dd class="col-sm-9">@TotalPages</dd>
+
+                            <dt class="col-sm-3">圖片格式:</dt>
+                            <dd class="col-sm-9">@ImageFormat.ToUpper()</dd>
+
+                            <dt class="col-sm-3">內容類型:</dt>
+                            <dd class="col-sm-9"><code>@ContentType</code></dd>
+
+                            <dt class="col-sm-3">產生時間:</dt>
+                            <dd class="col-sm-9">@GeneratedAt?.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+
+                            @if (TotalImageSize > 0)
+                            {
+                                <dt class="col-sm-3">總大小:</dt>
+                                <dd class="col-sm-9">@FormatFileSize(TotalImageSize)</dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        }
+        
+    }
+    else if (!IsLoading)
+    {
+        <div class="empty-state text-center p-5">
+            <i class="bi bi-image" style="font-size: 4rem; color: #ccc;"></i>
+            <p class="mt-3 text-muted">@EmptyMessage</p>
+            @if (AutoLoad == false)
+            {
+                <button class="btn btn-primary" @onclick="LoadImages">
+                    <i class="bi bi-arrow-clockwise me-2"></i>
+                    載入圖片
+                </button>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .check-form-image-viewer {
+        width: 100%;
+    }
+
+    .viewer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .loading-container {
+        min-height: 200px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .empty-state {
+        min-height: 200px;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+
+    .check-form-image-viewer img {
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+
+        .check-form-image-viewer img:hover {
+            transform: scale(1.02);
+        }
+
+    .metadata-panel code {
+        font-size: 0.875rem;
+        color: #0066cc;
+    }
+</style>
+
+@code {
+    // ========================================
+    // Parameters
+    // ========================================
+
+    /// <summary>
+    /// 支票填寫資料 (必要參數)
+    /// Check filling data (Required parameter)
+    /// </summary>
+    [Parameter, EditorRequired]
+    public CheckFillingDataDTO CheckData { get; set; } = default!;
+
+    /// <summary>
+    /// PDF 範本檔案內容 (選用，若未提供則使用預設範本)
+    /// PDF template file content (Optional, uses default template if not provided)
+    /// </summary>
+    [Parameter]
+    public byte[]? PdfTemplate { get; set; } = null;
+
+    /// <summary>
+    /// 圖片格式 (png 或 jpg，預設: png)
+    /// Image format (png or jpg, default: png)
+    /// </summary>
+    [Parameter]
+    public string ImageFormat { get; set; } = "png";
+
+    /// <summary>
+    /// 顯示模式 (grid: 網格, stack: 堆疊, single: 單頁)
+    /// Display mode (grid: grid layout, stack: stacked, single: single page)
+    /// </summary>
+    [Parameter]
+    public string DisplayMode { get; set; } = "grid";
+
+    /// <summary>
+    /// 單頁模式下顯示的頁碼 (0-based)
+    /// Page index to display in single mode (0-based)
+    /// </summary>
+    [Parameter]
+    public int SinglePageIndex { get; set; } = 0;
+
+    /// <summary>
+    /// 是否自動載入 (預設: true)
+    /// Auto load images on component initialization (default: true)
+    /// </summary>
+    [Parameter]
+    public bool AutoLoad { get; set; } = true;
+
+    /// <summary>
+    /// 是否顯示標題列 (預設: true)
+    /// Show header section (default: true)
+    /// </summary>
+    [Parameter]
+    public bool ShowHeader { get; set; } = true;
+
+    /// <summary>
+    /// 是否顯示頁碼 (預設: true)
+    /// Show page numbers (default: true)
+    /// </summary>
+    [Parameter]
+    public bool ShowPageNumbers { get; set; } = true;
+
+    /// <summary>
+    /// 是否顯示圖片操作按鈕 (預設: true)
+    /// Show image action buttons (default: true)
+    /// </summary>
+    [Parameter]
+    public bool ShowImageActions { get; set; } = true;
+
+    /// <summary>
+    /// 是否顯示中繼資料面板 (預設: false)
+    /// Show metadata panel (default: false)
+    /// </summary>
+    [Parameter]
+    public bool ShowMetadata { get; set; } = false;
+
+    /// <summary>
+    /// 是否允許上傳 PDF 範本 (預設: false)
+    /// Allow PDF template upload (default: false)
+    /// </summary>
+    [Parameter]
+    public bool AllowPdfTemplateUpload { get; set; } = false;
+
+    /// <summary>
+    /// 是否允許列印 (預設: true)
+    /// Allow printing (default: true)
+    /// </summary>
+    [Parameter]
+    public bool AllowPrint { get; set; } = true;
+
+    /// <summary>
+    /// 元件標題 (預設: "支票表單預覽")
+    /// Component title (default: "支票表單預覽")
+    /// </summary>
+    [Parameter]
+    public string Title { get; set; } = "支票表單預覽";
+
+    /// <summary>
+    /// 空白狀態訊息
+    /// Empty state message
+    /// </summary>
+    [Parameter]
+    public string EmptyMessage { get; set; } = "尚未載入圖片，請點擊按鈕載入";
+
+    /// <summary>
+    /// 自訂 CSS 類別
+    /// Custom CSS class
+    /// </summary>
+    [Parameter]
+    public string CssClass { get; set; } = "";
+
+    /// <summary>
+    /// 圖片自訂 CSS 類別
+    /// Image custom CSS class
+    /// </summary>
+    [Parameter]
+    public string ImageCssClass { get; set; } = "";
+
+    /// <summary>
+    /// 圖片自訂樣式
+    /// Image custom style
+    /// </summary>
+    [Parameter]
+    public string ImageStyle { get; set; } = "max-width: 100%; height: auto;";
+
+    /// <summary>
+    /// 圖片點擊事件
+    /// Image click event
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnImageClick { get; set; }
+
+    /// <summary>
+    /// 載入完成事件
+    /// Load completed event
+    /// </summary>
+    [Parameter]
+    public EventCallback<ImageLoadedEventArgs> OnImagesLoaded { get; set; }
+
+    /// <summary>
+    /// 錯誤發生事件
+    /// Error occurred event
+    /// </summary>
+    [Parameter]
+    public EventCallback<string> OnError { get; set; }
+
+    // ========================================
+    // Private Fields
+    // ========================================
+
+    private List<string> ImageDataUrls { get; set; } = new();
+    private bool IsLoading { get; set; }
+    private string? ErrorMessage { get; set; }
+    private int TotalPages { get; set; }
+    private string ContentType { get; set; } = "";
+    private DateTime? GeneratedAt { get; set; }
+    private long TotalImageSize { get; set; }
+
+    private readonly string _componentId = Guid.NewGuid().ToString("N")[..8];
+    private string _pdfUploadId = string.Empty;
+    private string _formatRadioName = string.Empty;
+    private string _formatPngId = string.Empty;
+    private string _formatJpgId = string.Empty;
+
+    // ========================================
+    // Lifecycle Methods
+    // ========================================
+
+    protected void  OnInitialized()
+    {
+        _pdfUploadId = $"pdf-upload-{_componentId}";
+        _formatRadioName = $"format-{_componentId}";
+        _formatPngId = $"format-png-{_componentId}";
+        _formatJpgId = $"format-jpg-{_componentId}";
+    }
+
+    private BlazorAppContext blazorAppContext = new();
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+
+        if (!firstRender) return;
+        // try
+        // {
+        //     var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+        //     if (result.Success == false)
+        //     {
+        //         blazorAppContext = new BlazorAppContext();
+        //         await ProtectedSessionStore.SetAsync("BlazorAppContext", JsonConvert.SerializeObject(blazorAppContext));
+        //     }
+        //     else
+        //     {
+        //         blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Value ?? "{}") ?? new BlazorAppContext();
+
+        //     }
+
+
+        //     StateHasChanged();
+        // }
+        // catch (InvalidOperationException)
+        // {
+        //     // JS interop 在不允許時被呼叫
+        // }
+        // catch (Exception)
+        // {
+        //     // 記錄或處理錯誤
+        // }
+    }
+
+    bool _hasLoaded = false;
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AutoLoad && CheckData != null && !ImageDataUrls.Any() && !_hasLoaded)
+        {
+            try
+            {
+                var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+                if (result.Success == false)
+                {
+                    blazorAppContext = new BlazorAppContext();
+                    ProtectedSessionStore.SetAsync("BlazorAppContext", JsonConvert.SerializeObject(blazorAppContext));
+                }
+                else
+                {
+                    blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Value ?? "{}") ?? new BlazorAppContext();
+
+                }
+
+            }
+            catch (InvalidOperationException ex)
+            {
+                // JS interop 在不允許時被呼叫
+            }
+            catch (Exception ex)
+            {
+                // 記錄或處理錯誤
+            }
+
+
+            _hasLoaded = true;
+            await LoadImages();
+        }
+    }
+
+    // ========================================
+    // Public Methods
+    // ========================================
+
+    /// <summary>
+    /// 載入支票圖片
+    /// Load check images
+    /// </summary>
+    public async Task LoadImages()
+    {
+        if (CheckData == null)
+        {
+            ErrorMessage = "CheckData 參數不可為 null";
+            await OnError.InvokeAsync(ErrorMessage);
+            return;
+        }
+
+        IsLoading = true;
+        ErrorMessage = null;
+        ImageDataUrls.Clear();
+        TotalImageSize = 0;
+
+        try
+        {
+            // ⭐ 使用 IHttpClientFactory 和 Configuration，就像 AddChecks.razor
+            var apiBaseUrl = Configuration["NIBankECheck"] ?? "https://localhost:7320";
+
+            using (var httpClient = HttpClientFactory.CreateClient())
+            {
+                // ⭐ 設置 BaseAddress
+                httpClient.BaseAddress = new Uri(apiBaseUrl);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", blazorAppContext.Token ?? "");
+
+                // 如果需要認證，可以添加 Authorization header
+                //httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                // 準備 FormFillingDTO
+                var formFillingDTO = new FormFillingDTO
+                {
+                    CheckFillingData = CheckData,
+                    bytePDF = PdfTemplate
+                };
+
+                HttpResponseMessage response;
+
+                if (DisplayMode == "single")
+                {
+                    //fill-check-form-image-dataurl
+                   //  var r = $"/api/OutGoing/FillCheckFormAsImageDataUrl?pageIndex={SinglePageIndex}&format={ImageFormat}";
+                   //  // 載入單頁 - 使用相對 URL
+                   //  response = await httpClient.PostAsJsonAsync(r
+                   //      /* $"/api/outgoing/fill-check-form-image-dataurl?pageIndex={SinglePageIndex}&format={ImageFormat}" */,
+                   //      formFillingDTO);
+
+
+                   //  response = await httpClient.PostAsJsonAsync(
+                   // $"api/outgoing/fill-check-form-images-dataurl?format={ImageFormat}",
+                   // formFillingDTO);
+
+                   //  if (response.IsSuccessStatusCode)
+                   //  {
+                   //      var result = await response.Content.ReadFromJsonAsync<SingleImageDataUrlResponse>();
+                   //      if (result != null)
+                   //      {
+                   //          ImageDataUrls = new List<string> { result.DataUrl };
+                   //          TotalPages = 1;
+                   //          ContentType = result.ContentType;
+                   //          GeneratedAt = result.GeneratedAt;
+                   //          TotalImageSize = result.ImageSize;
+                   //      }
+                   //  }
+
+                    var result = await QueryService.FillCheckFormAsImagesDataUrlAsync(formFillingDTO, ImageFormat, CancellationToken.None);
+                    if (result != null)
+                    {
+                        ImageDataUrls = result.Images;
+                        TotalPages = 1/* result.TotalPages */;
+                        ContentType = result.ContentType;
+                        GeneratedAt = result.GeneratedAt;
+                        TotalImageSize = ImageDataUrls[0].Length; ///* ImageDataUrls.Sum(url => url.Length */);
+                    }
+                }
+                else
+                {
+                    var result = await QueryService.FillCheckFormAsImagesDataUrlAsync(formFillingDTO, ImageFormat, CancellationToken.None);
+                    if (result != null)
+                    {
+                        ImageDataUrls = result.Images;
+                        TotalPages = result.TotalPages;
+                        ContentType = result.ContentType;
+                        GeneratedAt = result.GeneratedAt;
+                        TotalImageSize = ImageDataUrls.Sum(url => url.Length);
+                    }
+
+                    // // 載入所有頁面 - 使用相對 URL
+                    // response = await httpClient.PostAsJsonAsync(
+                    //     $"api/outgoing/fill-check-form-images-dataurl?format={ImageFormat}",
+                    //     formFillingDTO);
+
+                    // if (response.IsSuccessStatusCode)
+                    // {
+                    //     var result = await response.Content.ReadFromJsonAsync<MultipleImageDataUrlResponse>();
+                    //     if (result != null)
+                    //     {
+                    //         ImageDataUrls = result.Images;
+                    //         TotalPages = result.TotalPages;
+                    //         ContentType = result.ContentType;
+                    //         GeneratedAt = result.GeneratedAt;
+                    //         TotalImageSize = ImageDataUrls.Sum(url => url.Length);
+                    //     }
+                    // }
+                }
+
+                // if (!response.IsSuccessStatusCode)
+                // {
+                //     var error = await response.Content.ReadAsStringAsync();
+                //     ErrorMessage = $"載入失敗: {response.StatusCode} - {error}";
+                //     await OnError.InvokeAsync(ErrorMessage);
+                // }
+                // else
+                // {
+                //     await OnImagesLoaded.InvokeAsync(new ImageLoadedEventArgs
+                //     {
+                //         TotalPages = TotalPages,
+                //         Format = ImageFormat,
+                //         CheckNumber = CheckData.checkNo
+                //     });
+                // }
+            }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            ErrorMessage = $"HTTP 錯誤: {httpEx.StatusCode} - {httpEx.Message}";
+            await OnError.InvokeAsync(ErrorMessage);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"發生錯誤: {ex.Message}";
+            await OnError.InvokeAsync(ErrorMessage);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    /// <summary>
+    /// 重新載入圖片
+    /// </summary>
+    public async Task Refresh()
+    {
+        await LoadImages();
+    }
+
+    /// <summary>
+    /// 清除錯誤訊息
+    /// </summary>
+    public void ClearError()
+    {
+        ErrorMessage = null;
+    }
+
+    // ========================================
+    // Private Methods
+    // ========================================
+
+    private async Task DownloadSingleImage(string dataUrl, int pageIndex)
+    {
+        try
+        {
+            var base64Data = ExtractBase64FromDataUrl(dataUrl);
+            var fileName = $"Check_{CheckData?.checkNo}_Page{pageIndex + 1}.{ImageFormat}";
+
+            await JS.InvokeVoidAsync("downloadFile", fileName, base64Data, ContentType);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"下載失敗: {ex.Message}";
+        }
+    }
+
+    private async Task DownloadAll()
+    {
+        for (int i = 0; i < ImageDataUrls.Count; i++)
+        {
+            await DownloadSingleImage(ImageDataUrls[i], i);
+            await Task.Delay(100);
+        }
+    }
+
+    private async Task CopyToClipboard(string dataUrl)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", dataUrl);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"複製失敗: {ex.Message}";
+        }
+    }
+
+    private async Task PrintImage(string dataUrl)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("printImage", dataUrl);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"列印失敗: {ex.Message}";
+        }
+    }
+
+    private async Task HandlePdfUpload(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            var file = e.File;
+            if (file != null && file.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024); // 10MB
+                using var memoryStream = new MemoryStream();
+                await stream.CopyToAsync(memoryStream);
+                
+                PdfTemplate = memoryStream.ToArray();
+                
+                // 重新載入圖片使用新範本
+                await LoadImages();
+            }
+            else
+            {
+                ErrorMessage = "請選擇 PDF 檔案";
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"上傳失敗: {ex.Message}";
+        }
+    }
+
+    private string GetImageContainerClass()
+    {
+        return DisplayMode switch
+        {
+            "grid" => "col-md-6 col-lg-4 mb-3",
+            "stack" => "mb-3",
+            "single" => "w-100",
+            _ => "col-md-6 col-lg-4 mb-3"
+        };
+    }
+
+    private string ExtractBase64FromDataUrl(string dataUrl)
+    {
+        if (string.IsNullOrEmpty(dataUrl)) return string.Empty;
+        
+        var index = dataUrl.IndexOf(",");
+        return index >= 0 ? dataUrl.Substring(index + 1) : dataUrl;
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        double len = bytes;
+        int order = 0;
+        
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        
+        return $"{len:0.##} {sizes[order]}";
+    }
+
+    // ========================================
+    // Event Args Classes
+    // ========================================
+
+    public class ImageLoadedEventArgs
+    {
+        public int TotalPages { get; set; }
+        public string Format { get; set; } = "";
+        public string CheckNumber { get; set; } = "";
+    }
+
+    public class SingleImageDataUrlResponse
+    {
+        public string DataUrl { get; set; } = "";
+        public string ContentType { get; set; } = "";
+        public DateTime? GeneratedAt { get; set; }
+        public long ImageSize { get; set; }
+    }
+
+    public class MultipleImageDataUrlResponse
+    {
+        public List<string> Images { get; set; } = new();
+        public int TotalPages { get; set; }
+        public string ContentType { get; set; } = "";
+        public DateTime? GeneratedAt { get; set; }
+    }
+}

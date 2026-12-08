@@ -1,0 +1,75 @@
+// 取得視窗比例，產出CSS變數 --size
+var sizeVal = 1,
+  widSpan = [750, 1920],
+  widTol = [1.0, 1.0],
+  widSpanCount = widTol.length - 1;
+  function pushAndSort(newVal, array) {
+    var sortedArr = [].concat(array);
+    sortedArr.push(newVal);
+    return sortedArr.sort((a, b) => a - b);
+  }; 
+  function calcSize() {
+    var indexPos = pushAndSort(window.innerWidth, widSpan).indexOf(window.innerWidth),
+      widSpanIdx = indexPos >= widSpan.length ? widSpanCount : indexPos,
+      sizeVal = (window.innerWidth / widSpan[widSpanIdx]).toFixed(2) * widTol[widSpanIdx];
+    sizeVal = sizeVal > 1 ? 1 : sizeVal;
+    document.querySelector(':root').style.setProperty('--size', sizeVal.toFixed(2));
+  };
+  ['DOMContentLoaded', 'resize'].forEach(function(eventHandler) {
+    window.addEventListener(eventHandler, calcSize, false);
+  });
+
+var chtHeader, kvHeight, headerHeight;
+$(function() {
+  $(window).on('load resize', function() {
+    chtHeader = $('#header').height();
+    kvHeight = $('h1').height();
+    headerHeight = $('nav.menu').outerHeight();
+    $('.menu-placeholder').height(headerHeight + chtHeader);
+    document.querySelector(':root').style.setProperty('--cht-header', chtHeader + 'px');
+  })
+
+  // 釘住選單
+  $(window).on('load scroll', function(e){
+    if(e.currentTarget.scrollY - kvHeight > 0) {
+      $('.menu, .menu-placeholder').addClass('pinned');
+    } else {
+      $('.menu, .menu-placeholder').removeClass('pinned');
+    }
+  });
+
+  // 選單捲動
+  $('a[role="menuitem"]:not("[target]")', '.menu').on('click', function(e) {
+    e.preventDefault();
+    var target = $(this).attr('href');
+    var $scrollBody = (window.opera) ? (document.compatMode == 'CSS1Compat' ? $('html') : $('body')) : $('html, body');
+    var targetPos = $(target).offset().top - headerHeight;
+    $scrollBody.stop().animate({
+      scrollTop: targetPos,
+      duration: 3000,
+      easing: 'ease-out'
+    });
+  });
+
+  // 閱讀更多
+  $('.btn-readmore').on('click', function() {
+    $(this).parent('.btn-box').remove();
+    $('.more-articles').slideToggle(800, 'swing', null);
+  });
+  // $('.btn-readmore').click();
+
+  // 常見問題
+  $('h4', '.accordion').on('click', function() {
+    if(!$(this).is('.closed')) {
+      $(this).addClass('closed');
+      $(this).next('p, ol').slideUp('fast');
+    } else {
+      $(this).removeClass('closed');
+      $(this).next('p, ol').slideDown('fast');
+    }
+  })
+
+  //聯絡我們 Modally 彈窗
+  $('#contact').modally();
+})
+

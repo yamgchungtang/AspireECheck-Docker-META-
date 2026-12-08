@@ -1,0 +1,2335 @@
+﻿@page "/PresentConfirmBank"
+@using AutoMapper
+@using BlazorAdminV3.Services
+@using NIECheckCommon.Common
+@using NIECheckCommon.Common.NIECheckCommon.Common
+@using NIECheckCommon.Models
+@using NIECheckCommon.shared
+@using System.Text
+@using Telerik.Blazor.Components
+@using System.ComponentModel
+@* @using System.Linq.Dynamic.Core
+ *@@using Telerik.DataSource
+@inject CheckQueryInGoingService QueryService
+@inject ILogger<PresentConfirmBank> Logger
+@inject IConfiguration Configuration
+@inject IMapper Mapper
+
+<TelerikRootComponent>
+    <PageTitle>提示銀行提示支票核可</PageTitle>
+<!-- ⭐ 修改這裡：加上高度與 overflow-y 讓頁面可垂直滾動 -->
+<div class="container-fluid py-4" style="height: calc(100vh - 100px); overflow-y: auto;">
+  <!-- 頁面標題 -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="d-flex align-items-center">
+                <TelerikSvgIcon Icon="@SvgIcon.Search" Size="@ThemeConstants.SvgIcon.Size.Large" Class="me-2" />
+                    提示銀行提示支票核可
+            </h2>
+                <p class="text-muted">提示銀行提示支票核可</p>
+        </div>
+    </div>
+
+    <!-- 查詢條件區塊 -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">
+                <TelerikSvgIcon Icon="@SvgIcon.FilterClear" Class="me-2" />
+                查詢條件
+            </h5>
+        </div>
+        <div class="card-body">
+            <EditForm Model="@searchCriteria" OnValidSubmit="@HandleSearch">
+                <DataAnnotationsValidator />
+                
+                <!-- 新增：顯示所有驗證錯誤的摘要 -->
+                <ValidationSummary class="alert alert-danger" />
+                <div class="row g-3 align-items-end">
+                    <!-- 提示行代號 -->
+                    <div class="col-md-5">
+                        <label class="form-label fw-bold">
+                            <TelerikSvgIcon Icon="@SvgIcon.MapMarkerTarget" Class="me-1" />
+                            提示行代號
+                        </label>
+                        <TelerikTextBox @bind-Value="@searchCriteria.payeeBkCod"
+                                        Placeholder="例如: 0040011"
+                                        MaxLength="7"
+                                        Width="100%" />
+                        <ValidationMessage For="@(() => searchCriteria.payeeBkCod)" class="text-danger small" />
+                    </div>
+                    
+                    <!-- 欲提示日期 -->
+                    <div class="col-md-5">
+                        <label class="form-label fw-bold">
+                            提示日期
+                            <TelerikTooltip TargetSelector=".prsnclrgd-info" Position="TooltipPosition.Top">
+                                <Template Context="tooltipContext">
+                                    99999999 表示暫不提示
+                                </Template>
+                            </TelerikTooltip>
+                        </label>
+                        <TelerikTextBox @bind-Value="@searchCriteria.prsnClrgD"
+                                        Placeholder="99999999"
+                                        MaxLength="8"
+                                        Width="100%"
+                                        Class="prsnclrgd-info" />
+                        <small class="text-muted">99999999=暫不提示</small>
+                    </div>
+                    
+                    <!-- 预留空间或添加其他按钮 -->
+                    <div class="col-md-2">
+                        <!-- 可选：添加快速搜索按钮 -->
+                    </div>
+                </div>
+
+                <!-- 按鈕區 -->
+                <div class="d-flex flex-row align-items-center justify-content-end gap-2 mt-4" style="height: 40px;">
+    <TelerikButton OnClick="@ClearSearch"
+                   Icon="@SvgIcon.FilterClear"
+                   ThemeColor="@ThemeConstants.Button.ThemeColor.Base">
+        清除條件
+    </TelerikButton>
+    <TelerikButton ButtonType="@ButtonType.Submit"
+                   Icon="@SvgIcon.Search"
+                   ThemeColor="@ThemeConstants.Button.ThemeColor.Success"
+                   Enabled="@(!isSearching)">
+        @if (isSearching)
+        {
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            <span>查詢中...</span>
+        }
+        else
+        {
+            <span>查詢</span>
+        }
+    </TelerikButton>
+    <TelerikButton OnClick="@Preview"
+                   ButtonType="@ButtonType.Button"
+                   Icon="@SvgIcon.Mirror"
+                   ThemeColor="Light">
+                            預覽比較提示
+    </TelerikButton>
+</div>
+            </EditForm>
+           
+        </div>
+    </div>
+
+    <!-- 查詢結果訊息 -->
+    @* <TelerikNotification @ref="@NotificationRef" Class="my-3"></TelerikNotification> *@
+    <TelerikNotification @ref="@NotificationRef" Class="MyTelerikNotification"></TelerikNotification>
+
+    <!-- 查詢結果 Grid -->
+    @if (hasSearched)
+    {
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <TelerikSvgIcon Icon="@SvgIcon.Grid" Class="me-2" />
+                    查詢結果 (共 @totalRecords 筆)
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <TelerikGrid @ref="@GridRef"
+                             Data="@GridData"
+                             TItem="CheckInfoDB"
+                             Pageable="true"
+                             PageSize="20"
+                             Sortable="true"
+                             FilterMode="@GridFilterMode.FilterMenu"
+                             Resizable="true"
+                                 Reorderable="true" Groupable="true" Navigable="true"
+                             Height="600px"
+                             @bind-SelectedItems="@SelectedItems"
+                             SelectionMode="@GridSelectionMode.Multiple">
+                    <!-- 使用 DetailTemplate 標籤避免欄位初始化器問題 -->
+                    <DetailTemplate>
+                        @{
+                            var check = context as CheckInfoDB;
+                        }
+                        <div class="p-4 bg-light">
+                            <TelerikTabStrip>
+                                <!-- Tab 1: 基本資訊 -->
+                                <TabStripTab Title="基本資訊">
+                                    <Content>
+                                        @RenderBasicInfo(check!)
+                                    </Content>
+                                </TabStripTab>
+
+                                <!-- Tab 2: 執票人資訊 -->
+                                <TabStripTab Title="執票人資訊">
+                                    <Content>
+                                        @RenderPayeeInfo(check!)
+                                    </Content>
+                                </TabStripTab>
+
+                                <!-- Tab 3: 背書轉讓資訊 -->
+                                <TabStripTab Title="背書資訊">
+                                    <Content>
+                                        @RenderEndorsementInfo(check!)
+                                    </Content>
+                                </TabStripTab>
+
+                                <!-- Tab 4: 保證資訊 -->
+                                <TabStripTab Title="保證資訊">
+                                    <Content>
+                                        @RenderBondInfo(check!)
+                                    </Content>
+                                </TabStripTab>
+
+                                <!-- Tab 4.5: 單據憑證資料 -->
+                                <TabStripTab Title="單據憑證">
+                                    <Content>
+                                        @RenderProofInfo(check!)
+                                    </Content>
+                                </TabStripTab>
+
+                                <!-- Tab 5: 簽章資訊 -->
+                                <TabStripTab Title="簽章資訊">
+                                    <Content>
+                                        @RenderSignatureInfo(check!)
+                                    </Content>
+                                </TabStripTab>
+                                <!-- Tab 6: 附言欄 -->
+                                <TabStripTab Title="附言欄">
+                                <Content>
+                                     @RenderComment(check!)
+                                </Content>
+                                </TabStripTab>
+                            </TelerikTabStrip>
+                        </div>
+                    </DetailTemplate>
+
+                                     
+                    <GridToolBar>
+                        <div class="d-flex align-items-center gap-2 w-100">
+                            <!-- ✅ 全选按钮 -->
+                            <GridCommandButton OnClick="@SelectAllItems" 
+                                               Icon="@SvgIcon.CheckboxChecked"
+                                               ThemeColor="@ThemeConstants.Button.ThemeColor.Info">
+                                全選 (@GridData.Count 筆)
+                            </GridCommandButton>
+
+                            <!-- ✅ 清除选择按钮 -->
+                            <GridCommandButton OnClick="@ClearSelection" 
+                                               Icon="@SvgIcon.CheckboxNull"
+                                               ThemeColor="Light">
+                                清除選取
+                            </GridCommandButton>
+
+                            <!-- ✅ 处理过滤后数据按钮 -->
+                            <GridCommandButton OnClick="@PreviewFiltered" 
+                                               Icon="@SvgIcon.Filter"
+                                               ThemeColor="@ThemeConstants.Button.ThemeColor.Success">
+                                預覽過濾結果 (@GetFilteredCount() 筋)
+                            </GridCommandButton>
+
+                            <!-- ✅ Excel 导出按钮 -->
+                            <GridToolBarExcelExportTool>
+                                匯出 Excel
+                            </GridToolBarExcelExportTool>
+
+                            <!-- ✅ 分隔符 -->
+                            <div class="vr mx-2"></div>
+
+                            <!-- ✅ 显示已选取数量 -->
+                            <span class="text-muted">
+                                已選取: @SelectedItems.Count() 筆
+                            </span>
+
+                            <!-- ✅ Spacer - 推到右边 -->
+                            <div class="ms-auto"></div>
+                        </div>
+                    </GridToolBar>
+
+                    <GridColumns>
+                        <!-- Expand Column -->
+                        <GridCheckboxColumn Width="50px" SelectAll="true" />
+                            <!-- 支票號碼 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.checkNo)"
+                                    Title="支票號碼"
+                                    Width="140px">
+                            <Template>
+                                @{
+                                        var check = context as CheckInfoDB;
+                                    <span class="badge bg-success fs-6">@check!.checkNo</span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                        <!-- 發票人帳號 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.drwrAcctNo)"
+                                    Title="發票人帳號"
+                                    Width="100px">
+                            <Template>
+                                @{
+                                        var check = context as CheckInfoDB;
+                                    <span class="badge bg-info text-dark">@check!.drwrAcctNo</span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                        <!-- 付款行代號 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.payingBkCod)"
+                                    Title="付款行代號"
+                                    Width="120px">
+                        </GridColumn>
+
+                        <!-- 票據種類 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.checkType)"
+                                    Title="票據種類"
+                                    Width="100px">
+                            <Template>
+                               @{
+                                        var check = context as CheckInfoDB;
+                                    <span class="badge bg-secondary">
+                                        @(check!.checkType == "61" ? "電子支票" : check.checkType)
+                                    </span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                        <!-- 發票日 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.checkD)"
+                                    Title="發票日"
+                                    Width="110px">
+                            <Template>
+                                @{
+                                        var check = context as CheckInfoDB;
+                                    <span>@FormatDate(check!.checkD)</span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                        <!-- 金額 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.amt)"
+                                    Title="金額"
+                                    Width="150px"
+                                    DisplayFormat="{0:N0}">
+                            <Template>
+                                @{
+                                        var check = context as CheckInfoDB;
+                                    <span class="text-end d-block fw-bold text-success">
+                                        NT$ @check!.amt.ToString("N0")
+                                    </span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                        <!-- 票據狀態 -->
+                        <GridColumn Field="@nameof(CheckInfoDB.checkstatus)"
+                                    Title="票據狀態"
+                                    Width="120px">
+                            <Template>
+                                @{
+                                    var check = context as CheckInfoDB;
+                                    var statusClass = GetStatusBadgeClass(check!.checkstatus);
+                                    var statusText = GetStatusText(check.checkstatus);
+                                    <span class="badge @statusClass">@statusText</span>
+                                }
+                            </Template>
+                        </GridColumn>
+
+                        <!-- 發票人 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.drwr)"
+                                    Title="發票人"
+                                    Width="200px">
+                        </GridColumn>
+
+                        <!-- 提示行代號 -->
+                            <GridColumn Field="@nameof(CheckInfoDB.payeeBkCod)"
+                                    Title="提示行代號"
+                                    Width="90px">
+                        </GridColumn>
+
+                            <!-- 附言欄 -->
+                         <GridColumn Title="附言欄"
+                                    Width="150px">
+                            <Template>
+                                @{
+                                   var check = context as CheckInfoDB;
+                                    <span class="text-muted">@check!.comment</span>
+                                }
+                            </Template>
+                        </GridColumn>
+                    </GridColumns>
+                </TelerikGrid>
+            </div>
+        </div>
+
+        <!-- ✅ 移到 Grid 卡片外部 -->
+        <!-- 結果顯示區 -->
+        <div class="result-display mt-3">
+            @if (!string.IsNullOrEmpty(strResult))
+            {
+                <h5 style="color: #00ff00; margin-bottom: 0; padding-bottom: 4px;">📄 FTP 檔案內容(@ftpFullPath)</h5>
+                <TelerikGrid Data="@ParsedRecords"
+                             @ref="@GridRefParsedRecords"
+                             Pageable="true"
+                             PageSize="20"
+                             Sortable="true"
+                             Height="400px"
+                             Class="mt-1">
+                    <GridColumns>
+                        <GridColumn Field="@nameof(DisplayRecord.LineNumber)" Title="行號" Width="80px" />
+                        <GridColumn Field="@nameof(DisplayRecord.CheckNo)" Title="支票號碼" Width="120px" />
+                        <GridColumn Field="@nameof(DisplayRecord.Amount)" Title="金額" Width="120px" DisplayFormat="{0:N0}" />
+                        <GridColumn Field="@nameof(DisplayRecord.RawData)" Title="原始資料" />
+                    </GridColumns>
+                </TelerikGrid>
+            }
+            else
+            {
+                <p style="margin: 0; color: #00ff00;">無結果</p>
+            }
+        </div>
+
+        <!-- 錯誤顯示區 -->
+        <div class="error-display">
+            @if (!string.IsNullOrEmpty(strError))
+            {
+                <h5 style="color: #ffffff; margin-bottom: 0.5rem;">⚠️ 錯誤訊息</h5>
+                <pre style="margin: 0; color: #ffffff; white-space: pre-wrap; word-wrap: break-word;">@strError</pre>
+            }
+            else
+            {
+                <p style="margin: 0; color: #ffffff;">無錯誤</p>
+            }
+        </div>
+    }
+ 
+
+
+    <!-- ✅ 新增：資料比較視圖 -->
+    @if (ParsedRecords.Any() || FileRecords.Any())
+    {
+        <div class="card mt-3 shadow-sm border-primary">
+            <!-- 比較視圖卡片標題 -->
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center">
+        <!-- ✅ 修正：使用 Columns 替代不存在的 TableCompare -->
+        <TelerikSvgIcon Icon="@SvgIcon.Columns" Size="@ThemeConstants.SvgIcon.Size.Large" Class="me-2" />
+        <h5 class="mb-0">🔍 資料比對結果</h5>
+    </div>
+    <div class="d-flex gap-3">
+        <span class="badge bg-success">
+            相同: @ComparisonRecords.Count(x => x.IsMatched) 筆
+        </span>
+        <span class="badge bg-danger">
+            差異: @ComparisonRecords.Count(x => !x.IsMatched) 筆
+        </span>
+    </div>
+</div>
+
+            <div class="card-body p-3">
+                <TelerikTabStrip>
+                    <!-- Tab 1: 並排比較 -->
+                    <TabStripTab Title="並排比較">
+                        <Content>
+                            <div class="row g-3">
+                                <!-- 左側：從數據生成 -->
+                                <div class="col-md-6">
+                                    <div class="card h-100 border-success">
+                                        <div class="card-header bg-success bg-opacity-10">
+                                            <h6 class="mb-0 text-success">
+                                                <TelerikSvgIcon Icon="@SvgIcon.Grid" Class="me-2" />
+                                                從數據生成 (@ParsedRecords.Count 筆)
+                                            </h6>
+                                        </div>
+                                        <div class="card-body p-0">
+                                            <TelerikGrid Data="@ParsedRecords"
+                                                         Pageable="true"
+                                                         PageSize="10"
+                                                         Sortable="true"
+                                                         Height="400px">
+                                                <GridColumns>
+                                                    <GridColumn Field="@nameof(DisplayRecord.LineNumber)"
+                                                                Title="行號"
+                                                                Width="70px"
+                                                                TextAlign="@ColumnTextAlign.Center">
+                                                        <Template>
+                                                            @{
+                                                                var record = context as DisplayRecord;
+                                                                <span class="badge bg-primary">@record!.LineNumber</span>
+                                                            }
+                                                        </Template>
+                                                    </GridColumn>
+                                                    <GridColumn Field="@nameof(DisplayRecord.CheckNo)"
+                                                                Title="支票號碼"
+                                                                Width="120px">
+                                                        <Template>
+                                                            @{
+                                                                var record = context as DisplayRecord;
+                                                                <span class="badge bg-success">@record!.CheckNo</span>
+                                                            }
+                                                        </Template>
+                                                    </GridColumn>
+                                                    <GridColumn Field="@nameof(DisplayRecord.Amount)"
+                                                                Title="金額"
+                                                                Width="130px"
+                                                                DisplayFormat="{0:N0}">
+                                                        <Template>
+                                                            @{
+                                                                var record = context as DisplayRecord;
+                                                                <span class="fw-bold text-success">@record!.Amount.ToString("N0")</span>
+                                                            }
+                                                        </Template>
+                                                    </GridColumn>
+                                                    <GridColumn Field="@nameof(DisplayRecord.RawData)"
+                                                                Title="原始資料">
+                                                        <Template>
+                                                            @{
+                                                                var record = context as DisplayRecord;
+                                                                <code class="small">@record!.RawData</code>
+                                                            }
+                                                        </Template>
+                                                    </GridColumn>
+                                                </GridColumns>
+                                            </TelerikGrid>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 右側：從文件讀取 -->
+                                <div class="col-md-6">
+                                    <div class="card h-100 border-info">
+                                        <div class="card-header bg-info bg-opacity-10">
+                                            <h6 class="mb-0 text-info">
+                                                <TelerikSvgIcon Icon="@SvgIcon.FileAdd" Class="me-2" />
+                                                從文件讀取 (@FileRecords.Count 筆)
+                                            </h6>
+                                        </div>
+                                        <div class="card-body p-0">
+                                            <TelerikGrid Data="@FileRecords"
+                                                         Pageable="true"
+                                                         PageSize="10"
+                                                         Sortable="true"
+                                                         Height="400px">
+                                                <GridColumns>
+                                                    <GridColumn Field="@nameof(DisplayRecord.LineNumber)"
+                                                                Title="行號"
+                                                                Width="70px"
+                                                                TextAlign="@ColumnTextAlign.Center">
+                                                        <Template>
+                                                            @{
+                                                                var record = context as DisplayRecord;
+                                                                <span class="badge bg-primary">@record!.LineNumber</span>
+                                                            }
+                                                        </Template>
+                                                    </GridColumn>
+                                                    <GridColumn Field="@nameof(DisplayRecord.CheckNo)"
+                                                                Title="支票號碼"
+                                                                Width="120px">
+                                                        <Template>
+                                                            @{
+                                                                var record = context as DisplayRecord;
+                                                                <span class="badge bg-info">@record!.CheckNo</span>
+                                                            }
+                                                        </Template>
+                                                    </GridColumn>
+                                                    <GridColumn Field="@nameof(DisplayRecord.Amount)"
+                                                                Title="金額"
+                                                                Width="130px"
+                                                                DisplayFormat="{0:N0}">
+                                                        <Template>
+                                                            @{
+                                                                var record = context as DisplayRecord;
+                                                                <span class="fw-bold text-info">@record!.Amount.ToString("N0")</span>
+                                                            }
+                                                        </Template>
+                                                    </GridColumn>
+                                                    <GridColumn Field="@nameof(DisplayRecord.RawData)"
+                                                                Title="原始資料">
+                                                        <Template>
+                                                            @{
+                                                                var record = context as DisplayRecord;
+                                                                <code class="small">@record!.RawData</code>
+                                                            }
+                                                        </Template>
+                                                    </GridColumn>
+                                                </GridColumns>
+                                            </TelerikGrid>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </Content>
+                    </TabStripTab>
+
+                    <!-- Tab 2: 差異比對 -->
+                    <TabStripTab Title="差異比對">
+                        <Content>
+                            <TelerikGrid Data="@ComparisonRecords"
+                                         Pageable="true"
+                                         PageSize="20"
+                                         Sortable="true"
+                                         FilterMode="@GridFilterMode.FilterMenu"
+                                         Height="500px">
+                                <GridColumns>
+                                    <GridColumn Field="@nameof(ComparisonResult.LineNumber)"
+                                                Title="行號"
+                                                Width="70px"
+                                                TextAlign="@ColumnTextAlign.Center">
+                                        <Template>
+                                            @{
+                                                var comp = context as ComparisonResult;
+                                                <span class="badge bg-secondary">@comp!.LineNumber</span>
+                                            }
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ComparisonResult.CheckNo)"
+                                                Title="支票號碼"
+                                                Width="120px">
+                                        <Template>
+                                            @{
+                                                var comp = context as ComparisonResult;
+                                                var badgeClass = comp!.IsMatched ? "bg-success" : "bg-warning text-dark";
+                                                <span class="badge @badgeClass">@comp.CheckNo</span>
+                                            }
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ComparisonResult.IsMatched)"
+                                                Title="狀態"
+                                                Width="100px"
+                                                TextAlign="@ColumnTextAlign.Center">
+                                        <Template>
+                                            @{
+                                                var comp = context as ComparisonResult;
+                                                if (comp!.IsMatched)
+                                                {
+                                                    <span class="badge bg-success">
+                                                        <TelerikSvgIcon Icon="@SvgIcon.CheckCircle" />
+                                                        相同
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-danger">
+                                                        <TelerikSvgIcon Icon="@SvgIcon.XCircle" />
+                                                        差異
+                                                    </span>
+                                                }
+                                            }
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ComparisonResult.Difference)"
+                                                Title="差異說明"
+                                                Width="200px">
+                                        <Template>
+                                            @{
+                                                var comp = context as ComparisonResult;
+                                                if (!comp!.IsMatched)
+                                                {
+                                                    <span class="text-danger small">@comp.Difference</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-success small">✓ 完全相同</span>
+                                                }
+                                            }
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ComparisonResult.AmountFromData)"
+                                                Title="金額(數據)"
+                                                Width="130px"
+                                                DisplayFormat="{0:N0}">
+                                        <Template>
+                                            @{
+                                                var comp = context as ComparisonResult;
+                                                var textClass = comp!.AmountFromData == comp.AmountFromFile ? "text-success" : "text-danger";
+                                                <span class="@textClass fw-bold">@comp.AmountFromData.ToString("N0")</span>
+                                            }
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ComparisonResult.AmountFromFile)"
+                                                Title="金額(文件)"
+                                                Width="130px"
+                                                DisplayFormat="{0:N0}">
+                                        <Template>
+                                            @{
+                                                var comp = context as ComparisonResult;
+                                                var textClass = comp!.AmountFromData == comp.AmountFromFile ? "text-success" : "text-danger";
+                                                <span class="@textClass fw-bold">@comp.AmountFromFile.ToString("N0")</span>
+                                            }
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ComparisonResult.RawDataFromData)"
+                                                Title="原始資料(數據)">
+                                        <Template>
+                                            @{
+                                                var comp = context as ComparisonResult;
+                                                <code class="small">@comp!.RawDataFromData</code>
+                                            }
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ComparisonResult.RawDataFromFile)"
+                                                Title="原始資料(文件)">
+                                        <Template>
+                                            @{
+                                                var comp = context as ComparisonResult;
+                                                <code class="small">@comp!.RawDataFromFile</code>
+                                            }
+                                        </Template>
+                                    </GridColumn>
+                                </GridColumns>
+                            </TelerikGrid>
+                        </Content>
+                    </TabStripTab>
+
+                    <!-- Tab 3: 統計摘要 -->
+                    <TabStripTab Title="統計摘要">
+                        <Content>
+                            <div class="row g-4">
+                                <div class="col-md-3">
+                                    <div class="card text-center border-primary">
+                                        <div class="card-body">
+                                            <TelerikSvgIcon Icon="@SvgIcon.Grid" Size="@ThemeConstants.SvgIcon.Size.ExtraLarge" Class="text-success mb-2" />
+                                            <h3 class="text-success">@ParsedRecords.Count</h3>
+                                            <p class="text-muted mb-0">從數據生成</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card text-center border-primary">
+                                        <div class="card-body">
+                                            <TelerikSvgIcon Icon="@SvgIcon.FileAdd" Size="@ThemeConstants.SvgIcon.Size.ExtraLarge" Class="text-info mb-2" />
+                                            <h3 class="text-info">@FileRecords.Count</h3>
+                                            <p class="text-muted mb-0">從文件讀取</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card text-center border-success">
+                                        <div class="card-body">
+                                            <TelerikSvgIcon Icon="@SvgIcon.CheckCircle" Size="@ThemeConstants.SvgIcon.Size.ExtraLarge" Class="text-success mb-2" />
+                                            <h3 class="text-success">@ComparisonRecords.Count(x => x.IsMatched)</h3>
+                                                <p class="text-muted mb-0">完成相同(重複已更正)</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card text-center border-danger">
+                                        <div class="card-body">
+                                            <TelerikSvgIcon Icon="@SvgIcon.XCircle" Size="@ThemeConstants.SvgIcon.Size.ExtraLarge" Class="text-danger mb-2" />
+                                            <h3 class="text-danger">@ComparisonRecords.Count(x => !x.IsMatched)</h3>
+                                            <p class="text-muted mb-0">有差異</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 金額統計 -->
+                                <div class="col-md-12">
+                                    <div class="card">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">💰 金額統計</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <table class="table table-sm">
+                                                        <tr>
+                                                            <th class="text-success">數據生成總額:</th>
+                                                            <td class="text-end fw-bold text-success">
+                                                                NT$ @ParsedRecords.Sum(x => x.Amount).ToString("N0")
+                                                            </td>
+                                                        </tr>
+                                                        <tr>
+                                                            <th class="text-info">文件讀取總額:</th>
+                                                            <td class="text-end fw-bold text-info">
+                                                                NT$ @FileRecords.Sum(x => x.Amount).ToString("N0")
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    @{
+                                                        var amountDiff = ParsedRecords.Sum(x => x.Amount) - FileRecords.Sum(x => x.Amount);
+                                                        var diffClass = amountDiff == 0 ? "text-success" : "text-danger";
+                                                    }
+                                                    <div class="alert @(amountDiff == 0 ? "alert-success" : "alert-danger") mb-0">
+                                                        <strong>金額差異:</strong>
+                                                        <span class="@diffClass fw-bold ms-2">
+                                                            @(amountDiff == 0 ? "✓ 相同" : $"NT$ {amountDiff:N0}")
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </Content>
+                    </TabStripTab>
+                </TelerikTabStrip>
+            </div>
+        </div>
+    }
+
+ </div>
+
+
+</TelerikRootComponent>
+
+<!-- ⭐ 可選：加上自訂滾動條樣式 -->
+<style>
+    .container-fluid::-webkit-scrollbar {
+        width: 10px;
+    }
+    
+    .container-fluid::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 5px;
+    }
+    
+    .container-fluid::-webkit-scrollbar-thumb {
+        background: #28a745;
+        border-radius: 5px;
+    }
+    
+    .container-fluid::-webkit-scrollbar-thumb:hover {
+        background: #218838;
+    }
+
+    .MyTelerikNotification .k-notification-container .k-notification {
+        width: 300px;
+        height: 150px;
+        font-size: 1.5em;
+        align-self: start;
+    }
+ 
+    /* ✅ 修正：深色背景 + 亮綠色文字（終端機風格） */
+    .result-display {
+        background-color: #1e1e1e;
+        color: #00ff00;
+        padding: 0;
+        border-radius: 4px;
+        font-family: 'Courier New', monospace;
+        white-space: pre-wrap;
+        overflow: hidden;
+        border: 2px solid #00ff00;
+        box-shadow: 0 0 10px rgba(0, 255, 0, 0.2);
+        margin-top: 0.5rem;
+    }
+
+    .result-display h5 {
+        color: inherit !important;
+        margin: 0;
+        padding: 0.5rem;
+        background-color: rgba(0, 255, 0, 0.1);
+        border-bottom: 1px solid #00ff00;
+    }
+
+        .result-display .k-grid .mt-1 {
+        margin: 0;
+        border: none;
+    }
+    /* ✅ 修正：紅色背景 + 白色文字（更清晰） */
+    .error-display {
+        background-color: #dc3545;
+        color: #ffffff; /* 改為白色，更清晰 */
+        padding: 1.5rem;
+        border-radius: 4px;
+        font-family: 'Courier New', monospace;
+        white-space: pre-wrap;
+        overflow-x: auto;
+        overflow-y: auto;
+        margin-top: 1rem;
+        min-height: 100px;
+        max-height: 400px;
+        border: 2px solid #a71d2a;
+        box-shadow: 0 0 10px rgba(220, 53, 69, 0.3);
+    }
+
+    /* ✅ 確保 pre 標籤繼承顏色 */
+    .result-display pre,
+    .error-display pre {
+        color: inherit;
+        background: transparent;
+        border: none;
+        padding: 0;
+    }
+
+    /* ✅ 確保標題可見 */
+    .result-display h5,
+    .error-display h5 {
+        color: inherit !important;
+    }
+
+    .parsed-records-grid {
+        /* 使用系統預設字型，並調整字型大小 */
+        font-family: Arial, sans-serif !important;
+        font-size: 0.875rem; /* 14px */
+    }
+
+    /* ✅ 美化：FTP 路径卡片 */
+    .bg-success.bg-opacity-10 {
+        background-color: rgba(25, 135, 84, 0.1) !important;
+    }
+    
+    /* ✅ 美化：结果和错误区块 */
+    .result-section .card,
+    .error-section .card {
+        border-width: 2px;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .result-section .card:hover,
+    .error-section .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    }
+    
+    /* ✅ 美化：Grid 样式 */
+    .parsed-records-grid .k-grid-header {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    
+    .parsed-records-grid .k-grid-content tr:hover {
+        background-color: rgba(25, 135, 84, 0.05);
+    }
+    
+    /* ✅ 美化：错误列表 */
+    .error-list {
+        font-family: 'Courier New', monospace;
+    }
+    
+    .error-list .alert {
+        border-left: 4px solid #dc3545;
+    }
+    
+    /* ✅ 美化：卡片标题 */
+    .card-header h5,
+    .card-header h6 {
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+    
+    /* ✅ 美化：badge 样式 */
+    .badge {
+        padding: 0.5em 0.8em;
+        font-weight: 500;
+    }
+    
+    /* ✅ 美化：输入框 */
+    .input-group-text {
+        font-weight: 600;
+    }
+    
+    /* ✅ 美化：代码显示 */
+    code {
+        background-color: #f8f9fa;
+        padding: 2px 6px;
+        border-radius: 3px;
+        border: 1px solid #dee2e6;
+    }
+    
+    /* ✅ 美化：滚动条 */
+    .error-list::-webkit-scrollbar {
+        width: 8px;
+    }
+    
+    .error-list::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+    }
+    
+    .error-list::-webkit-scrollbar-thumb {
+        background: #dc3545;
+        border-radius: 4px;
+    }
+    
+    .error-list::-webkit-scrollbar-thumb:hover {
+        background: #c82333;
+    }
+</style>
+@code {
+    private TelerikGrid<CheckInfoDB>? GridRef { get; set; }
+    private TelerikGrid<DisplayRecord>? GridRefParsedRecords { get; set; }
+    private string? ftpFullPath { get; set; } = "";
+
+    private IEnumerable<CheckInfoDB> SelectedItems { get; set; } = Enumerable.Empty<CheckInfoDB>();
+
+    // Search criteria
+    private CheckInfo6_1_In searchCriteria = new()
+    {
+        checkType = "61",
+        checkNo = null,
+        drwrAcctNo = null,
+        checkD = null,
+        payingBkCod = null,
+        inquBegD = DateTime.Now.AddMonths(-1).ToString("yyyyMMdd"),
+        inquEndD = DateTime.Now.ToString("yyyyMMdd"),
+        prsnClrgD = "99999999",
+        payeeBkCod = null,
+        payeeAcctInfo = null,
+        txType3_1 = null,
+        txType1_1 = null
+    };
+
+    private DateTime? inquBegDate = DateTime.Now.AddMonths(-1);
+    private DateTime? inquEndDate = DateTime.Now;
+    private DateTime? checkDate;
+    private string? payeeAcctInfo = null;
+    private List<string> checkTypes = new() { "61" };
+
+    private string? strResult { get; set; } = "";
+    private string? strError { get; set; } = "";
+    
+
+    private List<TxTypeOption> txType3_1Options = new()
+    {
+        new TxTypeOption { Value = "00", Text = "00 - n/a" },
+        new TxTypeOption { Value = "01", Text = "01 - 退回" },
+        new TxTypeOption { Value = "02", Text = "02 - 作廢" },
+        new TxTypeOption { Value = "03", Text = "03 - 融資註記" },
+        new TxTypeOption { Value = "04", Text = "04 - 取消融資註記" },
+        new TxTypeOption { Value = "05", Text = "05 - 撤銷付款委託" },
+        new TxTypeOption { Value = "06", Text = "06 - 取消撤銷付款委託" },
+        new TxTypeOption { Value = "07", Text = "07 - 當日提示(含重行提示)" }
+    };
+
+    private List<TxTypeOption> txType1_1Options = new()
+    {
+        new TxTypeOption { Value = "00", Text = "00 - n/a" },
+        new TxTypeOption { Value = "01", Text = "01 - 簽發支票" },
+        new TxTypeOption { Value = "02", Text = "02 - 背書轉讓" },
+        new TxTypeOption { Value = "03", Text = "03 - 轉存" }
+    };
+
+    private List<CheckInfoDB> GridData = new();
+    private List<string> SearchableFields = new() 
+    { 
+        nameof(CheckInfo6_2.checkNo),
+        nameof(CheckInfo6_2.drwrAcctNo),
+        nameof(CheckInfo6_2.payingBkCod),
+        nameof(CheckInfo6_2.drwr)
+    };
+
+    private bool hasSearched = false;
+    private bool isSearching = false;
+    private string? responseMessage = null;
+    private bool isSuccess = false;
+    private int totalRecords = 0;
+    private TelerikNotification? NotificationRef;
+
+    private List<DisplayRecord> ParsedRecords { get; set; } = new(); // 从数据生成的记录
+    private List<DisplayRecord> FileRecords { get; set; } = new();   // 从文件读取的记录
+    private List<ComparisonResult> ComparisonRecords { get; set; } = new(); // 比较结果
+    
+    // ✅ 添加：比较结果类
+    public class ComparisonResult
+    {
+        public int LineNumber { get; set; }
+        public string CheckNo { get; set; } = "";
+        public long AmountFromData { get; set; }
+        public long AmountFromFile { get; set; }
+        public string RawDataFromData { get; set; } = "";
+        public string RawDataFromFile { get; set; } = "";
+        public bool IsMatched { get; set; }
+        public string Difference { get; set; } = "";
+    }
+
+    public class TxTypeOption
+    {
+        public string Value { get; set; } = "";
+        public string Text { get; set; } = "";
+    }
+
+    public class DisplayRecord
+    {
+        public int LineNumber { get; set; }
+        public string CheckNo { get; set; } = "";
+        public long Amount { get; set; }
+        public string RawData { get; set; } = "";
+    }
+
+    // 1. 基本方法
+    private async Task HandleSearch()
+    {
+        isSearching = true;
+        responseMessage = null;
+        ClearMessage();
+        strResult = "";
+        strError = "";
+
+        try
+        {
+            if (inquBegDate.HasValue)
+                searchCriteria.inquBegD = inquBegDate.Value.ToString("yyyyMMdd");
+
+            if (inquEndDate.HasValue)
+                searchCriteria.inquEndD = inquEndDate.Value.ToString("yyyyMMdd");
+
+            if (checkDate.HasValue)
+                searchCriteria.checkD = checkDate.Value.ToString("yyyyMMdd");
+
+            if (inquBegDate.HasValue && inquEndDate.HasValue && inquBegDate > inquEndDate)
+            {
+                responseMessage = "錯誤";
+                ShowNotification("驗證錯誤", "查詢開始日期不能大於結束日期", "error");
+                return;
+            }
+
+            if (payeeAcctInfo == null) 
+                searchCriteria.payeeAcctInfo = null;
+            else
+                searchCriteria.payeeAcctInfo = payeeAcctInfo.PadLeft(16, '0');
+
+            var result = await QueryService.QueryCheckLocalAsync(searchCriteria);
+
+            if (result.Count > 0)
+            {
+                GridData = result;
+                totalRecords = GridData.Count;
+                hasSearched = true;
+                isSuccess = true;
+                responseMessage = "成功";
+                ShowNotification("查詢成功", $"共找到 {totalRecords} 筆資料", "success");
+                Logger.LogInformation("InGoing query successful. Found {Count} records", totalRecords);
+            }
+            else
+            {
+                GridData = new List<CheckInfoDB>();
+                totalRecords = 0;
+                hasSearched = true;
+                isSuccess = false;
+                responseMessage = "失敗";
+                ShowNotification("查詢失敗", $"錯誤代碼 0012-查無此票據資訊", "error");
+            }
+        }
+        catch (Exception ex)
+        {
+            GridData = new List<CheckInfoDB>();
+            totalRecords = 0;
+            hasSearched = true;
+            isSuccess = false;
+            responseMessage = "失敗";
+            ShowNotification("查詢失敗", $"錯誤代碼 0363-不明錯誤發生", "error");
+            Logger.LogError(ex, "Error during Issue check query");
+        }
+        finally
+        {
+            isSearching = false;
+        }
+    }
+
+    private void ClearSearch()
+    {
+        searchCriteria = new CheckInfo6_1_In
+        {
+            checkType = "61",
+            checkNo = null,
+            drwrAcctNo = null,
+            checkD = null,
+            payingBkCod = null,
+            inquBegD = DateTime.Now.AddMonths(-1).ToString("yyyyMMdd"),
+            inquEndD = DateTime.Now.ToString("yyyyMMdd"),
+            prsnClrgD = "99999999",
+            payeeBkCod = null, // payeeBkCod (7)
+            payeeAcctInfo = null,
+            txType3_1 = null,
+            txType1_1 = null
+        };
+
+        inquBegDate = DateTime.Now.AddMonths(-1);
+        inquEndDate = DateTime.Now;
+        checkDate = null;
+        GridData = new List<CheckInfoDB>();
+        hasSearched = false;
+        totalRecords = 0;
+        ClearMessage();
+    }
+
+    private async Task Preview()
+    {
+        strResult = "";
+        strError = "";
+        FileRecords.Clear();  // ✅ 清空旧数据
+        ParsedRecords.Clear(); // ✅ 清空旧数据
+        ComparisonRecords.Clear(); // ✅ 清空旧数据
+        
+        List<CheckInfoDB> checkInfoDBList;
+
+        if (SelectedItems.Any())
+        {
+            checkInfoDBList = SelectedItems.ToList();
+            Logger.LogInformation("Processing {Count} selected items", checkInfoDBList.Count);
+        }
+        else if (GridData.Count > 0)
+        {
+            checkInfoDBList = GridData;
+            Logger.LogInformation("Processing all {Count} items from GridData", checkInfoDBList.Count);
+        }
+        else
+        {
+            ShowNotification("警告", "沒有可處理的資料", "warning");
+            return;
+        }
+
+        if (checkInfoDBList.Count > 0)
+        {
+            // ✅ 1. 从数据生成文件（PresentOneBank）
+            Logger.LogInformation("Step 1: Calling PresentOneBank...");
+            UnsignedDataPayload8_1 unsignedDataPayload8_1 = await PresentOneBank(checkInfoDBList[0].payeeBkCod, checkInfoDBList[0].prsnClrgD);
+            Logger.LogInformation("Step 1 completed. ParsedRecords count: {Count}", ParsedRecords.Count);
+            
+            // ✅ 2. 从文件读取（ReadPresentFile）
+            Logger.LogInformation("Step 2: Calling ReadPresentFile...");
+            FileRecords = await ReadPresentFile(checkInfoDBList[0].payeeBkCod, checkInfoDBList[0].prsnClrgD);
+            Logger.LogInformation("Step 2 completed. FileRecords count: {Count}", FileRecords.Count);
+            
+            // ✅ 3. 比较两个列表
+            Logger.LogInformation("Step 3: Calling CompareRecords...");
+            CompareRecords();
+            Logger.LogInformation("Step 3 completed. ComparisonRecords count: {Count}", ComparisonRecords.Count);
+            
+            // ✅ 4. 显示通知
+            ShowNotification("完成", 
+                $"生成 {ParsedRecords.Count} 筆記錄，讀取 {FileRecords.Count} 筆記錄，相同 {ComparisonRecords.Count(x => x.IsMatched)} 筆", 
+                "success");
+        }
+        
+        // 强制更新 Grid
+        if (GridRefParsedRecords != null)
+        {
+            ParsedRecords = new List<DisplayRecord>(ParsedRecords); 
+        }
+      
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void ClearMessage() => responseMessage = null;
+
+    // 2. 格式化和顯示方法
+    private string FormatDate(string dateStr)
+    {
+        if (string.IsNullOrEmpty(dateStr) || dateStr.Length != 8)
+            return dateStr;
+
+        try
+        {
+            return $"{dateStr.Substring(0, 4)}/{dateStr.Substring(4, 2)}/{dateStr.Substring(6, 2)}";
+        }
+        catch
+        {
+            return dateStr;
+        }
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "01" => "bg-warning text-dark",
+            "02" => "bg-info",
+            "03" => "bg-success",
+            "04" => "bg-primary",
+            "05" => "bg-secondary",
+            "06" => "bg-warning",
+            _ => "bg-light text-dark"
+        };
+    }
+
+    private string GetStatusText(string status)
+    {
+        return status switch
+        {
+            "01" => "簽發待確認",
+            "02" => "背書待確認",
+            "03" => "正常確認",
+            "04" => "待支付",
+            "05" => "已支付",
+            "06" => "變更待確認",
+            _ => status
+        };
+    }
+
+    private string GetPayingPlaceName(string code)
+    {
+        return code switch
+        {
+            "63000" => "台北市",
+            "64000" => "高雄市",
+            "65000" => "新北市",
+            "66000" => "台中市",
+            "67000" => "台南市",
+            "68000" => "桃園市",
+            "10002" => "宜蘭縣",
+            "10004" => "新竹縣",
+            "10005" => "苗栗縣",
+            "10007" => "彰化縣",
+            "10008" => "南投縣",
+            "10009" => "雲林縣",
+            "10010" => "嘉義縣",
+            "10013" => "屏東縣",
+            "10014" => "台東縣",
+            "10015" => "花蓮縣",
+            "10016" => "澎湖縣",
+            "10017" => "基隆市",
+            "10018" => "新竹市",
+            "10020" => "嘉義市",
+            "09007" => "連江縣",
+            "09020" => "金門縣",
+            _ => code
+        };
+    }
+
+    private void ShowNotification(string title, string message, string type)
+    {
+        if (NotificationRef != null)
+        {
+            NotificationRef.Show(new NotificationModel
+            {
+                Text = $"{title} : {message}",
+                ThemeColor = type == "success" ? "success" : type == "error" ? "error" : "info",
+                CloseAfter = 4000
+            });
+        }
+    }
+
+    // 3. RenderFragment 方法
+    private RenderFragment RenderBasicInfo(CheckInfoDB check) => __builder =>
+    {
+        <div class="row g-3">
+            <div class="col-md-6">
+                <table class="table table-sm table-bordered">
+                    <tbody>
+                        <tr>
+                            <th class="bg-success text-white" style="width: 40%">支票號碼</th>
+                            <td><span class="badge bg-success">@check.checkNo</span></td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">票據狀態</th>
+                            <td><span class="badge @GetStatusBadgeClass(check.checkstatus)">@GetStatusText(check.checkstatus)</span></td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">發票人帳號</th>
+                            <td>@check.drwrAcctNo</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">發票人</th>
+                            <td>@check.drwr</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">發票人統編</th>
+                            <td>@check.drwrID</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">付款行代號</th>
+                            <td>@check.payingBkCod</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">付款行名稱</th>
+                            <td>@check.payingBkName</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">付款行電話</th>
+                            <td>@check.payingBkTel</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-sm table-bordered">
+                    <tbody>
+                        <tr>
+                            <th class="bg-success text-white" style="width: 40%">發票日</th>
+                            <td>@FormatDate(check.checkD)</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">幣別</th>
+                            <td>@check.currCod</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">金額</th>
+                            <td class="fw-bold text-success">NT$ @check.amt.ToString("N0")</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">票據種類</th>
+                            <td>@(check.checkType == "61" ? "電子支票" : check.checkType)</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">票據樣式</th>
+                            <td>@(check.chTmplt == "C" ? "中文樣式" : "英文樣式")</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">提示行代號</th>
+                            <td>@check.payeeBkCod</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">執票人帳號</th>
+                            <td>@check.payeeAcctInfo</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-success text-white">禁止背書轉讓</th>
+                            <td>
+                                @if (check.payeeOnly)
+                                {
+                                    <span class="badge bg-danger">是</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">否</span>
+                                }
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(check.comment))
+        {
+            <div class="alert alert-info mt-3">
+                <strong>附言欄:</strong> @check.comment
+            </div>
+        }
+    };
+
+    private RenderFragment RenderPayeeInfo(CheckInfoDB check) => __builder =>
+    {
+        <table class="table table-sm table-bordered">
+            <tbody>
+                <tr>
+                    <th class="bg-success text-white" style="width: 30%">執票人身份識別代碼</th>
+                    <td>
+                        @(check.payeeNo switch
+                        {
+                            "01" => "企業戶統編",
+                            "02" => "個人戶手機號碼",
+                            "03" => "個人戶戶名",
+                            "04" => "個人戶統編末4碼",
+                            _ => check.payeeNo
+                        })
+                    </td>
+                </tr>
+                <tr>
+                    <th class="bg-success text-white">執票人身份資訊</th>
+                    <td class="font-monospace">@check.payeeIdNo</td>
+                </tr>
+                <tr>
+                    <th class="bg-success text-white">付款地</th>
+                    <td>@GetPayingPlaceName(check.payingPlace)</td>
+                </tr>
+            </tbody>
+        </table>
+    };
+
+    private RenderFragment RenderEndorsementInfo(CheckInfoDB check) => __builder =>
+    {
+        @if (!string.IsNullOrEmpty(check.trnsfDate))
+        {
+            <table class="table table-sm table-bordered">
+                <tbody>
+                    <tr>
+                        <th class="bg-success text-white" style="width: 30%">轉讓日期</th>
+                        <td>@FormatDate(check.trnsfDate)</td>
+                    </tr>
+                    <tr>
+                        <th class="bg-success text-white">背書人資訊</th>
+                        <td>@check.endorser</td>
+                    </tr>
+                    <tr>
+                        <th class="bg-success text-white">背書人統編</th>
+                        <td>@check.endorsID</td>
+                    </tr>
+                    <tr>
+                        <th class="bg-success text-white">執票人統編</th>
+                        <td>@check.assignID</td>
+                    </tr>
+                </tbody>
+            </table>
+        }
+
+        @if (check.listEndorsementExtendedDB != null && check.listEndorsementExtendedDB.Any())
+        {
+            <h6 class="mt-4 mb-3 text-success">背書歷程 (@check.listEndorsementExtendedDB.Count 筆)</h6>
+            <TelerikGrid Data="@check.listEndorsementExtendedDB"
+                         Pageable="true"
+                         PageSize="5"
+                         Height="300px">
+                <GridColumns>
+                    <GridColumn Field="endorser" Title="背書人" />
+                    <GridColumn Field="enendorsID" Title="背書人統編" Width="150px" />
+                </GridColumns>
+            </TelerikGrid>
+        }
+        else
+        {
+            <div class="alert alert-secondary">
+                <i class="bi bi-info-circle me-2"></i>
+                無背書轉讓資訊
+            </div>
+        }
+    };
+
+    private RenderFragment RenderBondInfo(CheckInfoDB check) => __builder =>
+    {
+        @if (check.listBondDB != null && check.listBondDB.Any())
+        {
+            <TelerikGrid Data="@check.listBondDB"
+                         Pageable="true"
+                         PageSize="5"
+                         AutoGenerateColumns="true"
+                         Height="300px">
+            </TelerikGrid>
+        }
+        else
+        {
+            <div class="alert alert-secondary">
+                <i class="bi bi-info-circle me-2"></i>
+                無保證資訊
+            </div>
+        }
+    };
+
+    private RenderFragment RenderProofInfo(CheckInfoDB check) => __builder =>
+    {
+        @if (check.listProofDB != null && check.listProofDB.Any())
+        {
+            <TelerikGrid Data="@check.listProofDB"
+                         Pageable="true"
+                         PageSize="5"
+                         AutoGenerateColumns="true"
+                         Height="300px">
+            </TelerikGrid>
+        }
+        else
+        {
+            <div class="alert alert-secondary">
+                <i class="bi bi-info-circle me-2"></i>
+                無單據憑證資訊
+            </div>
+        }
+    };
+
+    private RenderFragment RenderSignatureInfo(CheckInfoDB check) => __builder =>
+    {
+        <table class="table table-sm table-bordered">
+            <tbody>
+                <tr>
+                    <th class="bg-success text-white" style="width: 30%">使用者簽章值</th>
+                    <td class="font-monospace small text-break">@(check.userSigValue ?? "N/A")</td>
+                </tr>
+                <tr>
+                    <th class="bg-success text-white">背書人/轉存人簽章值</th>
+                    <td class="font-monospace small text-break">@(check.endrserSigValue ?? "N/A")</td>
+                </tr>
+                <tr>
+                    <th class="bg-success text-white">銀行簽章值</th>
+                    <td class="font-monospace small text-break">@check.bankSigValue</td>
+                </tr>
+            </tbody>
+        </table>
+    };
+
+    private RenderFragment RenderComment(CheckInfoDB check) => __builder =>
+    {
+        <TelerikTextArea @bind-Value="@check.comment"
+                         Width="500px"
+                         ResizeMode="TextAreaResizeMode.Auto"
+                         Class="max-height-200" />
+    };
+
+    // 4. 工具方法
+    private string AddSpaceSeparators(string rawData)
+    {
+        if (string.IsNullOrEmpty(rawData))
+            return rawData;
+
+        // 假设字段结构（根据实际 PresentFTPRecord 调整）：
+        // checkNo(9) | checkD(8) | currCod(3) | amt(15) | checkType(2) | ...
+        var sb = new StringBuilder();
+        int pos = 0;
+
+        // 根据实际字段长度调整
+        var fieldLengths = new[] { 8, 9, 8, 9, 2,10, 8 };
+
+        foreach (var length in fieldLengths)
+        {
+            if (pos >= rawData.Length) break;
+
+            int actualLength = Math.Min(length, rawData.Length - pos);
+            sb.Append(rawData.Substring(pos, actualLength));
+            pos += actualLength;
+
+            if (pos < rawData.Length)
+            {
+                sb.Append(" | ");
+            }
+        }
+
+        // 如果还有剩余数据
+        if (pos < rawData.Length)
+        {
+            sb.Append(rawData.Substring(pos));
+        }
+
+        return sb.ToString();
+    }
+
+    // 5. 主要业务方法
+    public async Task<UnsignedDataPayload8_1> PresentOneBank(string payeeBkCod, string nextDay)
+    {
+        UnsignedDataPayload8_1 unsignedDataPayload8_1 = new();
+
+        // var checkInfoDBList = SelectedItems.Any() ? SelectedItems.ToList() : GridData;
+
+        var filteredData = GetFilteredData();
+
+        var checkInfoDBList = /* filteredData; */
+        SelectedItems.Any() ? SelectedItems.ToList().Intersect(filteredData).ToList() : filteredData;
+
+        if (checkInfoDBList == null || !checkInfoDBList.Any()) 
+            return unsignedDataPayload8_1;
+
+        // var firstCheck = checkInfoDBList[0];
+        // var presentFTPRecord0 = Mapper.Map<PresentFTPRecord>(firstCheck);
+
+        // int count = checkInfoDBList.Count;
+        // long totalAmt = checkInfoDBList.Sum(x => (long)x.amt);
+
+        // unsignedDataPayload8_1.payeeBkCod = payeeBkCod;
+        // unsignedDataPayload8_1.prsnClrgD = nextDay;
+        // unsignedDataPayload8_1.prsnClrgN = count.ToString();
+        // unsignedDataPayload8_1.prsnClrgTotal = totalAmt.ToString();
+        // unsignedDataPayload8_1.prsnClrgFile = $"EC_{presentFTPRecord0.payeeBkCod.Substring(0,6)}_FILE002";
+        // unsignedDataPayload8_1.prsnClrgFTP = Configuration["PresentFTPCenter"] + "/" + DateTimeOffset.UtcNow.ToString("yyyyMMdd");
+        // unsignedDataPayload8_1.comment = "提示交換明細檔";
+        // unsignedDataPayload8_1.prsnClrgFileTime = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-MM-ddTHH:mm:sszzz");
+
+      
+
+        var sb = new StringBuilder();
+        int recordNum = 0;
+        long totalAmtInt = 0;
+        var errors = new List<string>();
+
+        strError = "";
+        strResult = "";
+
+        ParsedRecords.Clear();
+        int lineNum = 1;
+
+        List<CheckInfoDB> checkInfoDBListNew = new();
+
+        foreach (var checkInfoDB in checkInfoDBList)
+        {
+            try
+            {
+                var presentFTPRecord = Mapper.Map<PresentFTPRecord>(checkInfoDB);
+                var strPresentFTPRecord = FixedWidthSerializerLeftPad.Serialize<PresentFTPRecord>(presentFTPRecord);
+
+                if (string.IsNullOrEmpty(strPresentFTPRecord))
+                {
+                    errors.Add($"Empty serialization for {checkInfoDB.checkNo}");
+                    continue;
+                }
+
+                sb.Append(strPresentFTPRecord);
+                checkInfoDBListNew.Add(checkInfoDB);
+                ParsedRecords.Add(new DisplayRecord
+                {
+                    LineNumber = lineNum++,
+                    CheckNo = checkInfoDB.checkNo,
+                    Amount = checkInfoDB.amt,
+                    RawData = AddSpaceSeparators(strPresentFTPRecord)
+                });
+
+                recordNum++;
+                totalAmtInt += checkInfoDB.amt;
+            }
+            catch(Exception ex)
+            {
+                errors.Add($"Serialization failed for {checkInfoDB.checkNo} - {ex.Message}");
+                continue;
+            }
+        }
+
+        ftpFullPath = "";
+        if (checkInfoDBListNew.Count > 0)
+        {
+            var firstCheck = checkInfoDBListNew[0];
+            var presentFTPRecord0 = Mapper.Map<PresentFTPRecord>(firstCheck);
+
+            unsignedDataPayload8_1.payeeBkCod = presentFTPRecord0.payeeBkCod /* payeeBkCod (8)*/;
+            unsignedDataPayload8_1.prsnClrgD = nextDay;
+            unsignedDataPayload8_1.prsnClrgN = /* count */recordNum.ToString();
+            unsignedDataPayload8_1.prsnClrgTotal = /* totalAmt */totalAmtInt.ToString();
+            //unsignedDataPayload8_1.prsnClrgFile = $"EC_{presentFTPRecord0.payeeBkCod.Substring(0, 6)}_FILE002";
+            unsignedDataPayload8_1.prsnClrgFile = $"EC_{BankCodeConverter.ConvertPayeeBKCod7To6(payeeBkCod)}_FILE002";
+            unsignedDataPayload8_1.prsnClrgFTP = Configuration["PresentFTPCenter"] + "/" + DateTimeOffset.UtcNow.ToString("yyyyMMdd");
+            unsignedDataPayload8_1.comment = "提示交換明細檔";
+            unsignedDataPayload8_1.prsnClrgFileTime = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-MM-ddTHH:mm:sszzz");
+
+
+            ftpFullPath = $"{unsignedDataPayload8_1.prsnClrgFTP}/{unsignedDataPayload8_1.prsnClrgFile}.txt";
+        }
+        else
+        { 
+            ParsedRecords.Clear();
+            strError = string.Join(Environment.NewLine, errors); 
+            await InvokeAsync(StateHasChanged);
+            return unsignedDataPayload8_1;
+        }
+        
+
+        if (errors.Any())
+        {
+            Logger.LogWarning("Completed with {ErrorCount} errors out of {Total} records",
+                errors.Count, checkInfoDBList.Count);
+        }
+
+        Logger.LogInformation("Final StringBuilder length: {Length}, records processed: {Count}",
+            sb.Length, recordNum);
+
+        var presentFTPLastRecord = new PresentFTPLastRecord
+        {
+            totalN = recordNum.ToString().PadLeft(10, '0'),
+            totalAmt = totalAmtInt.ToString().PadLeft(15, '0'),
+        };
+        sb.Append(FixedWidthSerializerLeftPad.Serialize<PresentFTPLastRecord>(presentFTPLastRecord));
+
+        var payload = sb.ToString();
+
+        strResult = payload;
+        strError = string.Join(Environment.NewLine, errors);
+        
+        // try
+        // {
+        //     var directory = System.IO.Path.GetDirectoryName(ftpFullPath);
+        //     if (!string.IsNullOrEmpty(directory) && !System.IO.Directory.Exists(directory))
+        //     {
+        //         System.IO.Directory.CreateDirectory(directory);
+        //         Logger.LogInformation("Created directory: {Directory}", directory);
+        //     }
+
+        //     await System.IO.File.WriteAllTextAsync(ftpFullPath, strResult, System.Text.Encoding.UTF8);
+            
+        //     Logger.LogInformation("Successfully wrote file: {FilePath}, Size: {Size} bytes", 
+        //         ftpFullPath, strResult.Length);
+        // }
+        // catch (Exception ex)
+        // {
+        //     Logger.LogError(ex, "Failed to write file: {FilePath}", ftpFullPath);
+        //     strError += Environment.NewLine + $"檔案寫入失敗：{ex.Message}";
+        // }
+
+        await InvokeAsync(StateHasChanged);
+        
+        Logger.LogInformation("PresentOneBank completed. Bank={0} Records={1} TotalAmt={2}", 
+            payeeBkCod, recordNum, totalAmtInt);
+        return unsignedDataPayload8_1;
+    }
+    
+    // 6. ❌ 删除第一个 ReadPresentFile（使用 Split 的版本）
+    // public async Task<List<DisplayRecord>> ReadPresentFile(string payeeBkCod, string nextDay) { ... }
+    
+    private async Task LoadPresentFile()
+    {
+        if (string.IsNullOrEmpty(searchCriteria.payeeBkCod) ||
+            string.IsNullOrEmpty(searchCriteria.prsnClrgD))
+        {
+            ShowNotification("警告", "請先填寫提示行代號和提示日期", "warning");
+            return;
+        }
+
+        try
+        {
+            var records = await ReadPresentFile(searchCriteria.payeeBkCod, searchCriteria.prsnClrgD);
+
+            if (records.Count > 0)
+            {
+                ShowNotification("成功", $"成功讀取 {records.Count} 筆記錄", "success");
+            }
+            else
+            {
+                ShowNotification("警告", "未讀取到任何記錄", "warning");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading present file");
+            ShowNotification("錯誤", $"讀取檔案失敗: {ex.Message}", "error");
+        }
+    }
+
+    // 7. 过滤操作方法
+    private void SelectAllItems()
+    {
+        SelectedItems = new List<CheckInfoDB>(GridData);
+        Logger.LogInformation("Selected all {Count} items", GridData.Count);
+    }
+
+    private void ClearSelection()
+    {
+        SelectedItems = Enumerable.Empty<CheckInfoDB>();
+        Logger.LogInformation("Cleared selection");
+    }
+
+    private List<CheckInfoDB> GetFilteredData()
+    {
+        if (GridRef == null || GridData == null || !GridData.Any())
+            return new List<CheckInfoDB>();
+
+        var state = GridRef.GetState();
+        var filteredData = GridData.AsEnumerable();
+
+        // 应用过滤条件
+        if (state.FilterDescriptors != null && state.FilterDescriptors.Any())
+        {
+            filteredData = ApplyFilters(filteredData, state.FilterDescriptors);
+        }
+
+        // 应用排序
+        if (state.SortDescriptors != null && state.SortDescriptors.Any())
+        {
+            filteredData = ApplySorting(filteredData, state.SortDescriptors);
+        }
+
+        return filteredData.ToList();
+    }
+
+    private IEnumerable<CheckInfoDB> ApplyFilters(IEnumerable<CheckInfoDB> data, IEnumerable<IFilterDescriptor> filterDescriptors)
+    {
+        foreach (var filterDescriptor in filterDescriptors)
+        {
+            if (filterDescriptor is CompositeFilterDescriptor composite)
+            {
+                data = ApplyFilters(data, composite.FilterDescriptors);
+            }
+            else if (filterDescriptor is FilterDescriptor filter)
+            {
+                data = ApplySingleFilter(data, filter);
+            }
+        }
+        return data;
+    }
+
+    private IEnumerable<CheckInfoDB> ApplySingleFilter(IEnumerable<CheckInfoDB> data, FilterDescriptor filter)
+    {
+        var property = typeof(CheckInfoDB).GetProperty(filter.Member);
+        if (property == null) return data;
+
+        switch (filter.Operator)
+        {
+            case FilterOperator.IsEqualTo:
+                return data.Where(x =>
+                {
+                    var value = property.GetValue(x);
+                    return value != null && value.ToString() == filter.Value?.ToString();
+                });
+
+            case FilterOperator.IsNotEqualTo:
+                return data.Where(x =>
+                {
+                    var value = property.GetValue(x);
+                    return value == null || value.ToString() != filter.Value?.ToString();
+                });
+
+            case FilterOperator.Contains:
+                return data.Where(x =>
+                {
+                    var value = property.GetValue(x);
+                    return value != null && value.ToString().Contains(filter.Value?.ToString() ?? "", StringComparison.OrdinalIgnoreCase);
+                });
+
+            case FilterOperator.DoesNotContain:
+                return data.Where(x =>
+                {
+                    var value = property.GetValue(x);
+                    return value == null || !value.ToString().Contains(filter.Value?.ToString() ?? "", StringComparison.OrdinalIgnoreCase);
+                });
+
+            case FilterOperator.StartsWith:
+                return data.Where(x =>
+                {
+                    var value = property.GetValue(x);
+                    return value != null && value.ToString().StartsWith(filter.Value?.ToString() ?? "", StringComparison.OrdinalIgnoreCase);
+                });
+
+            case FilterOperator.EndsWith:
+                return data.Where(x =>
+                {
+                    var value = property.GetValue(x);
+                    return value != null && value.ToString().EndsWith(filter.Value?.ToString() ?? "", StringComparison.OrdinalIgnoreCase);
+                });
+
+            case FilterOperator.IsGreaterThan:
+            case FilterOperator.IsGreaterThanOrEqualTo:
+            case FilterOperator.IsLessThan:
+            case FilterOperator.IsLessThanOrEqualTo:
+                return ApplyNumericFilter(data, property, filter);
+
+            default:
+                return data;
+        }
+    }
+
+    private IEnumerable<CheckInfoDB> ApplyNumericFilter(IEnumerable<CheckInfoDB> data, System.Reflection.PropertyInfo property, FilterDescriptor filter)
+    {
+        return data.Where(x =>
+        {
+            var value = property.GetValue(x);
+            if (value == null || filter.Value == null) return false;
+
+            try
+            {
+                var comparable = Convert.ToDouble(value);
+                var filterValue = Convert.ToDouble(filter.Value);
+
+                return filter.Operator switch
+                {
+                    FilterOperator.IsGreaterThan => comparable > filterValue,
+                    FilterOperator.IsGreaterThanOrEqualTo => comparable >= filterValue,
+                    FilterOperator.IsLessThan => comparable < filterValue,
+                    FilterOperator.IsLessThanOrEqualTo => comparable <= filterValue,
+                    _ => true
+                };
+            }
+            catch
+            {
+                return false;
+            }
+        });
+    }
+
+    private IEnumerable<CheckInfoDB> ApplySorting(IEnumerable<CheckInfoDB> data, IEnumerable<SortDescriptor> sortDescriptors)
+    {
+        IOrderedEnumerable<CheckInfoDB>? orderedData = null;
+        bool isFirst = true;
+
+        foreach (var sort in sortDescriptors)
+        {
+            var property = typeof(CheckInfoDB).GetProperty(sort.Member);
+            if (property == null) continue;
+
+            // ✅ 修正：使用 Telerik 的 ListSortDirection
+            bool isAscending = sort.SortDirection == Telerik.DataSource.ListSortDirection.Ascending;
+
+            if (isFirst)
+            {
+                orderedData = isAscending
+                    ? data.OrderBy(x => property.GetValue(x))
+                    : data.OrderByDescending(x => property.GetValue(x));
+                isFirst = false;
+            }
+            else if (orderedData != null)
+            {
+                orderedData = isAscending
+                    ? orderedData.ThenBy(x => property.GetValue(x))
+                    : orderedData.ThenByDescending(x => property.GetValue(x));
+            }
+        }
+
+        return orderedData ?? data;
+    }
+
+    private int GetFilteredCount()
+    {
+        return GetFilteredData().Count;
+    }
+
+    // ✅ 添加：处理过滤后的数据
+    private async Task PreviewFiltered()
+    {
+        var filteredData = GetFilteredData();
+
+        if (filteredData.Count == 0)
+        {
+            ShowNotification("警告", "沒有符合過濾條件的資料", "warning");
+            return;
+        }
+
+        Logger.LogInformation("Processing {Count} filtered items", filteredData.Count);
+
+        // 暂时将过滤后的数据设为选中项
+        SelectedItems = filteredData;
+
+        // 使用第一笔的 payeeBkCod 和 prsnClrgD
+        await PresentOneBank(filteredData[0].payeeBkCod, filteredData[0].prsnClrgD);
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // 8. ✅ 保留第二个 ReadPresentFile（使用固定长度分割的版本）
+    public async Task<List<DisplayRecord>> ReadPresentFile(string payeeBkCod, string nextDay)
+    {
+        var displayRecords = new List<DisplayRecord>();
+        var errors = new List<string>();
+
+        string  strError0 = "";
+        strResult = "";
+        ftpFullPath = "";
+        
+        // ✅ 添加：调试日志
+        Logger.LogInformation("ReadPresentFile called. payeeBkCod={PayeeBkCod}, nextDay={NextDay}", 
+        payeeBkCod, nextDay);
+
+        try
+        {
+        // 构造文件路径
+        var prsnClrgFTP = Configuration["PresentFTPCenter"] + "/" + DateTimeOffset.UtcNow.ToString("yyyyMMdd");
+            var prsnClrgFile = $"EC_{BankCodeConverter.ConvertPayeeBKCod7To6(payeeBkCod)}_FILE002";
+        ftpFullPath = $"{prsnClrgFTP}/{prsnClrgFile}.txt";
+
+            
+
+        
+        // ✅ 添加：记录文件路径
+        Logger.LogInformation("Looking for file at: {FilePath}", ftpFullPath);
+
+        // 检查文件是否存在
+        if (!System.IO.File.Exists(ftpFullPath))
+        {
+            errors.Add($"檔案不存在: {ftpFullPath}");
+                strError0 = string.Join(Environment.NewLine, errors);
+            Logger.LogWarning("File not found: {FilePath}", ftpFullPath);
+            
+            // ✅ 添加：显示通知
+            ShowNotification("警告", $"文件不存在: {System.IO.Path.GetFileName(ftpFullPath)}", "warning");
+            return displayRecords;
+        }
+        
+        // ✅ 添加：确认找到文件
+        Logger.LogInformation("File found: {FilePath}", ftpFullPath);
+
+            strResult = await System.IO.File.ReadAllTextAsync(ftpFullPath, System.Text.Encoding.UTF8);
+
+            if (string.IsNullOrEmpty(strResult))
+            {
+                errors.Add("檔案內容為空");
+                strError0 = string.Join(Environment.NewLine, errors);
+                return displayRecords;
+            }
+
+            int recordLength = CalculateRecordLength();
+            if (recordLength <= 0)
+            {
+                recordLength = 200;
+                Logger.LogWarning("Using default record length: {Length}", recordLength);
+            }
+
+            int lastRecordLength = CalculateLastRecordLength();
+            if (lastRecordLength <= 0)
+            {
+                lastRecordLength = 25;
+            }
+
+            Logger.LogInformation("Reading file: {FilePath}, FileSize: {Size}, RecordLength: {RecordLength}", 
+                ftpFullPath, strResult.Length, recordLength);
+
+            int position = 0;
+            int lineNumber = 1;
+            int successCount = 0;
+
+            while (position + recordLength <= strResult.Length - lastRecordLength)
+            {
+                try
+                {
+                    string line = strResult.Substring(position, recordLength);
+                    var presentFTPRecord = FixedWidthSerializerLeftPad.Deserialize<PresentFTPRecord>(line);
+
+                    if (presentFTPRecord == null)
+                    {
+                        errors.Add($"記錄 {lineNumber}: 反序列化失敗");
+                        Logger.LogWarning("Failed to deserialize record {LineNumber} at position {Position}", 
+                            lineNumber, position);
+                        position += recordLength;
+                        lineNumber++;
+                        continue;
+                    }
+
+                    long amount = ExtractAmount(presentFTPRecord);
+
+                    var displayRecord = new DisplayRecord
+                    {
+                        LineNumber = lineNumber,
+                        CheckNo = presentFTPRecord.checkNo ?? "",
+                        Amount = amount,
+                        RawData = AddSpaceSeparators(line)
+                    };
+
+                    displayRecords.Add(displayRecord);
+                    successCount++;
+                }
+                catch (Exception ex)
+                {
+                    errors.Add($"記錄 {lineNumber} (位置 {position}): {ex.Message}");
+                    Logger.LogError(ex, "Failed to parse record {LineNumber} at position {Position}", 
+                        lineNumber, position);
+                }
+
+                position += recordLength;
+                lineNumber++;
+            }
+
+            if (position < strResult.Length)
+            {
+                try
+                {
+                    string lastLine = strResult.Substring(position);
+                    var lastRecord = FixedWidthSerializerLeftPad.Deserialize<PresentFTPLastRecord>(lastLine);
+
+                    if (lastRecord != null)
+                    {
+                        Logger.LogInformation("Summary: TotalN={TotalN}, TotalAmt={TotalAmt}",
+                            lastRecord.totalN, lastRecord.totalAmt);
+
+                        if (int.TryParse(lastRecord.totalN?.TrimStart('0'), out var totalN))
+                        {
+                            if (totalN != successCount)
+                            {
+                                errors.Add($"記錄數不符: 檔案顯示 {totalN} 筆，實際解析 {successCount} 筆");
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    errors.Add($"解析匯總記錄失敗: {ex.Message}");
+                    Logger.LogError(ex, "Failed to parse summary record at position {Position}", position);
+                }
+            }
+
+            // ParsedRecords = displayRecords;
+
+            if (errors.Any())
+            {
+                strError = string.Join(Environment.NewLine, errors);
+                Logger.LogWarning("Completed reading with {ErrorCount} errors out of {Total} records",
+                    errors.Count, lineNumber - 1);
+            }
+
+            Logger.LogInformation("Successfully read {Count} records from file: {FilePath}",
+                displayRecords.Count, ftpFullPath);
+        }
+        catch (System.IO.IOException ioEx)
+        {
+            errors.Add($"檔案讀取錯誤: {ioEx.Message}");
+            strError0 = string.Join(Environment.NewLine, errors);
+            Logger.LogError(ioEx, "IO error reading file: {FilePath}", ftpFullPath);
+        }
+        catch (Exception ex)
+        {
+            errors.Add($"未預期的錯誤: {ex.Message}");
+            strError0 = string.Join(Environment.NewLine, errors);
+            Logger.LogError(ex, "Unexpected error reading file: {FilePath}", ftpFullPath);
+        }
+
+        await InvokeAsync(StateHasChanged);
+
+        strError += strError0;
+        return displayRecords;
+    }
+    
+    // 9. 辅助计算方法
+    private int CalculateRecordLength()
+    {
+        return 54;
+        try
+        {
+            var type = typeof(PresentFTPRecord);
+            var properties = type.GetProperties();
+            int totalLength = 0;
+
+            foreach (var prop in properties)
+            {
+                var attrs = prop.GetCustomAttributes(false);
+              
+            }
+
+            return totalLength;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    private int CalculateLastRecordLength()
+    {
+        return 20;
+    }
+
+    // ✅ 修正：简化 ExtractAmount
+    private long ExtractAmount(PresentFTPRecord record)
+    {
+        // amt 是 int 类型，直接返回（int 隐式转换为 long）
+        return record.amt;
+    }
+
+    /// <summary>
+    /// 比較兩個記錄列表（按 checkNo 排序後比較）
+    /// </summary>
+    private void CompareRecords()
+    {
+        ComparisonRecords.Clear();
+        
+        // ✅ 1. 先按 checkNo 升序排序，并去重（.NET 6+）
+        var sortedDataRecords = ParsedRecords
+            .OrderBy(x => x.CheckNo)
+            .DistinctBy(x => x.CheckNo)  // ✅ .NET 6+ 支持
+            .ToList();
+        
+        var sortedFileRecords = FileRecords
+            .OrderBy(x => x.CheckNo)
+            .DistinctBy(x => x.CheckNo)
+            .ToList();
+        
+        // ✅ 记录去重信息
+        var duplicatesInData = ParsedRecords.Count - sortedDataRecords.Count;
+        var duplicatesInFile = FileRecords.Count - sortedFileRecords.Count;
+        
+        if (duplicatesInData > 0)
+        {
+            Logger.LogWarning("Removed {Count} duplicate checkNo entries from data", duplicatesInData);
+        }
+        
+        if (duplicatesInFile > 0)
+        {
+            Logger.LogWarning("Removed {Count} duplicate checkNo entries from file", duplicatesInFile);
+        }
+        
+        // ✅ 2. 建立 checkNo 到记录的映射（现在保证没有重复）
+        var dataDict = sortedDataRecords.ToDictionary(x => x.CheckNo, x => x);
+        var fileDict = sortedFileRecords.ToDictionary(x => x.CheckNo, x => x);
+        
+        // ✅ 3. 获取所有 checkNo（合并两边）
+        var allCheckNos = dataDict.Keys
+            .Union(fileDict.Keys)
+            .OrderBy(x => x)
+            .ToList();
+        
+        int lineNumber = 1;
+        int matchedCount = 0;
+        int onlyInDataCount = 0;
+        int onlyInFileCount = 0;
+        int differentCount = 0;
+        
+        // ✅ 4. 按 checkNo 逐一比较
+        foreach (var checkNo in allCheckNos)
+        {
+            var fromData = dataDict.ContainsKey(checkNo) ? dataDict[checkNo] : null;
+            var fromFile = fileDict.ContainsKey(checkNo) ? fileDict[checkNo] : null;
+            
+            string difference;
+            bool isMatched;
+            
+            // ✅ 判断差异类型
+            if (fromData == null && fromFile != null)
+            {
+                difference = "❌ 僅存在於文件中";
+                isMatched = false;
+                onlyInFileCount++;
+            }
+            else if (fromData != null && fromFile == null)
+            {
+                difference = "❌ 僅存在於數據中";
+                isMatched = false;
+                onlyInDataCount++;
+            }
+            else if (fromData != null && fromFile != null)
+            {
+                if (fromData.RawData == fromFile.RawData)
+                {
+                    difference = "✓ 完全相同";
+                    isMatched = true;
+                    matchedCount++;
+                }
+                else
+                {
+                    difference = GetDetailedDifference(fromData, fromFile);
+                    isMatched = false;
+                    differentCount++;
+                }
+            }
+            else
+            {
+                difference = "⚠️ 異常狀態";
+                isMatched = false;
+            }
+            
+            var comparison = new ComparisonResult
+            {
+                LineNumber = lineNumber++,
+                CheckNo = checkNo,
+                AmountFromData = fromData?.Amount ?? 0,
+                AmountFromFile = fromFile?.Amount ?? 0,
+                RawDataFromData = fromData?.RawData ?? "(缺失)",
+                RawDataFromFile = fromFile?.RawData ?? "(缺失)",
+                IsMatched = isMatched,
+                Difference = difference
+            };
+            
+            ComparisonRecords.Add(comparison);
+        }
+        
+        Logger.LogInformation(
+            "Comparison completed. Total: {Total}, Matched: {Matched}, OnlyInData: {OnlyInData}, OnlyInFile: {OnlyInFile}, Different: {Different}, DuplicatesRemoved: Data={DupData}, File={DupFile}",
+            ComparisonRecords.Count, matchedCount, onlyInDataCount, onlyInFileCount, differentCount, 
+            duplicatesInData, duplicatesInFile);
+    
+    // ✅ 如果有重复记录，显示警告
+    if (duplicatesInData > 0 || duplicatesInFile > 0)
+    {
+        ShowNotification("警告", 
+            $"已自動去除重複記錄: 數據中 {duplicatesInData} 筆，文件中 {duplicatesInFile} 筆", 
+            "warning");
+    }
+}
+    
+    /// <summary>
+    /// 獲取詳細的差異說明
+    /// </summary>
+    private string GetDetailedDifference(DisplayRecord fromData, DisplayRecord fromFile)
+    {
+        var differences = new List<string>();
+        
+        // 檢查金額差異
+        if (fromData.Amount != fromFile.Amount)
+        {
+            differences.Add($"金額不同 (數據:{fromData.Amount:N0} vs 文件:{fromFile.Amount:N0})");
+        }
+        
+        // 檢查原始數據差異
+        if (fromData.RawData != fromFile.RawData)
+        {
+            var rawData1 = fromData.RawData ?? "";
+            var rawData2 = fromFile.RawData ?? "";
+            
+            // 計算字符差異
+            int diffCount = 0;
+            int minLength = Math.Min(rawData1.Length, rawData2.Length);
+            
+            for (int i = 0; i < minLength; i++)
+            {
+                if (rawData1[i] != rawData2[i])
+                {
+                    diffCount++;
+                }
+            }
+            
+            if (rawData1.Length != rawData2.Length)
+            {
+                differences.Add($"長度不同 ({rawData1.Length} vs {rawData2.Length})");
+            }
+            
+            if (diffCount > 0)
+            {
+                differences.Add($"{diffCount} 個字符差異");
+            }
+        }
+        
+        return differences.Any() ? string.Join(", ", differences) : "內容不同";
+    }
+}
+<!-- 在 Grid 卡片結束後 -->

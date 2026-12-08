@@ -1,0 +1,298 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>API 2.0 ConfirmCheck 資料流程圖</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f5f7fa;
+            margin: 0;
+            padding: 24px;
+            color: #222;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            color: #1a4e8a;
+            border-left: 5px solid #1a4e8a;
+            padding-left: 12px;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: .9rem;
+            margin-bottom: 24px;
+            padding-left: 17px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 12px rgba(0,0,0,.09);
+            padding: 32px;
+            max-width: 1100px;
+            margin: 0 auto;
+            overflow-x: auto;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 24px;
+            font-size: .82rem;
+            border-top: 1px solid #eee;
+            padding-top: 14px;
+        }
+
+        .li {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 28px;
+            font-size: .84rem;
+        }
+
+        th {
+            background: #1a4e8a;
+            color: #fff;
+            padding: 8px 14px;
+            text-align: left;
+        }
+
+        td {
+            padding: 7px 14px;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+        }
+
+        tr:nth-child(even) td {
+            background: #f8f9fb;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: .78rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .ok {
+            background: #2e7d32;
+        }
+
+        .err {
+            background: #c62828;
+        }
+
+        .warn {
+            background: #bf360c;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>API 2.0 — ConfirmCheck 資料流程圖</h1>
+    <p class="subtitle">POST /ECHECK_API/V1/transfer/depAccount　|　InGoingController.cs</p>
+
+    <div class="card">
+        <div class="mermaid">
+            flowchart TD
+
+            A(["POST /ECHECK_API/V1/transfer/depAccount"])
+
+            subgraph ENTRY["① ConfirmCheck — 入口 Action"]
+            B["接收 SignedDataMultiSignatureDto"]
+            C["ToGeneric 解包為 Request-UnsignedDataPayload2_1"]
+            DNULL{"payload == null?"}
+            ERR0120(["❌ BadRequest rCode=0120"])
+            HMA["HandleMessageAsync\nprocessFunc = ConfirmCheck01\nSave to SignedDataMsgDBs"]
+            UPDDB["UpdateSignedDataResponseAsync\ntxNo to DB"]
+            CHKSUC{"success = false?"}
+            ERRSUC(["❌ BadRequest response"])
+            CHKUPD{"updateSuccess = false?"}
+            ERR0131(["❌ BadRequest rCode=0131"])
+            OKRES(["✅ Ok SignedData2_1ResponseMsg"])
+
+            B --> C --> DNULL
+            DNULL -- 是 --> ERR0120
+            DNULL -- 否 --> HMA --> UPDDB --> CHKSUC
+            CHKSUC -- 是 --> ERRSUC
+            CHKSUC -- 否 --> CHKUPD
+            CHKUPD -- 是 --> ERR0131
+            CHKUPD -- 否 --> OKRES
+            end
+
+            subgraph CC01["② ConfirmCheck01 — 薄包裝層"]
+            W1["CreateResponseFromRequest rCode=0000"]
+            W2["呼叫 ConfirmCheck02"]
+            WEXC(["❌ Exception rCode=0131"])
+            W1 --> W2
+            W2 -- "Exception" --> WEXC
+            end
+
+            subgraph CC02["③ ConfirmCheck02 — 核心業務邏輯"]
+            C1["CreateResponseFromRequest rCode=0000"]
+            C2["取得 payloadObj 從 userUnsignedData.checkInfo"]
+            C3["AutoMapper: payloadObj 轉 CheckInfo2_1"]
+            C4{"checkNo 或 trnsfDate 為空?"}
+            C4Y(["rCode=0101 Invalid check info"])
+            C5["AutoMapper: checkInfo 轉 CheckInfoDB 含 comment"]
+            C6["GetAutoPresent(checkNo) 查詢自動提示設定"]
+            C7{"autoPresent = true?"}
+            C8["prsnClrgD = 今日日期"]
+            C9["prsnClrgD = 99999999"]
+            C10["TryValidateObject(CheckInfoDB) Data Annotations 驗證"]
+            C11{"Valid?"}
+            C11N(["rCode=0363 Validation failed"])
+            C12["Query CheckInfoDBs WHERE checkNo + payingBkCod + drwrAcctNo"]
+            C13{"existing != null?"}
+            C14["CompareObjects: incoming vs existing (ObjectDiff)"]
+            C15{"有差異?"}
+            C15Y(["rCode=0363 Data diff detected"])
+            C16["checkstatus = 03"]
+            C17{"txType=01 AND existing=null?"}
+            C18["IssueDate=Now 呼叫 PostCheckInfoDB"]
+            C19{"txType=02 AND existing!=null?"}
+            C20["呼叫 PutCheckInfoDB(existing.Id, checkInfoDB)"]
+            C21(["✅ rCode=0000 return response"])
+            C22(["❌ rCode=0363 DbUpdateException 或 Exception"])
+
+            C1 --> C2 --> C3 --> C4
+            C4 -- 是 --> C4Y
+            C4 -- 否 --> C5 --> C6 --> C7
+            C7 -- 是 --> C8 --> C10
+            C7 -- 否 --> C9 --> C10
+            C10 --> C11
+            C11 -- 否 --> C11N
+            C11 -- 是 --> C12 --> C13
+            C13 -- 否-新資料 --> C16
+            C13 -- 是-已存在 --> C14 --> C15
+            C15 -- 是 --> C15Y
+            C15 -- 否-一致 --> C16
+            C16 --> C17
+            C17 -- 是 --> C18 --> C21
+            C17 -- 否 --> C19
+            C19 -- 是 --> C20 --> C21
+            C19 -- 否 --> C21
+            C10 -. "DbEx / Exception" .-> C22
+            end
+
+            A --> B
+            HMA -. "processFunc calls" .-> W1
+            W2 --> C1
+
+            style ENTRY fill:#eef4ff,stroke:#4a6fa5,stroke-width:2px
+            style CC01 fill:#fffde7,stroke:#f9a825,stroke-width:2px
+            style CC02 fill:#f1f8e9,stroke:#558b2f,stroke-width:2px
+            style A fill:#1a4e8a,color:#fff,stroke:none
+            style OKRES fill:#2e7d32,color:#fff,stroke:none
+            style ERR0120 fill:#c62828,color:#fff,stroke:none
+            style ERRSUC fill:#c62828,color:#fff,stroke:none
+            style ERR0131 fill:#c62828,color:#fff,stroke:none
+            style WEXC fill:#c62828,color:#fff,stroke:none
+            style C4Y fill:#bf360c,color:#fff,stroke:none
+            style C11N fill:#c62828,color:#fff,stroke:none
+            style C15Y fill:#c62828,color:#fff,stroke:none
+            style C21 fill:#2e7d32,color:#fff,stroke:none
+            style C22 fill:#c62828,color:#fff,stroke:none
+        </div>
+
+        <div class="legend">
+            <div class="li"><div class="dot" style="background:#1a4e8a"></div>HTTP 入口</div>
+            <div class="li"><div class="dot" style="background:#eef4ff;border:2px solid #4a6fa5"></div>① ConfirmCheck 入口 Action</div>
+            <div class="li"><div class="dot" style="background:#fffde7;border:2px solid #f9a825"></div>② ConfirmCheck01 薄包裝層</div>
+            <div class="li"><div class="dot" style="background:#f1f8e9;border:2px solid #558b2f"></div>③ ConfirmCheck02 核心邏輯</div>
+            <div class="li"><div class="dot" style="background:#2e7d32"></div>成功 (200 Ok)</div>
+            <div class="li"><div class="dot" style="background:#c62828"></div>失敗 (400 BadRequest)</div>
+            <div class="li"><div class="dot" style="background:#bf360c"></div>業務驗證失敗</div>
+        </div>
+
+        <table>
+            <thead>
+                <tr><th>層次</th><th>方法</th><th>主要動作</th><th>失敗代碼</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>① 入口</td>
+                    <td><code>ConfirmCheck</code></td>
+                    <td>解包 DTO、呼叫 HandleMessageAsync、更新 DB 回應記錄</td>
+                    <td><span class="badge err">0120</span> <span class="badge err">0131</span></td>
+                </tr>
+                <tr>
+                    <td>② 包裝</td>
+                    <td><code>ConfirmCheck01</code></td>
+                    <td>薄包裝，統一例外處理，呼叫 ConfirmCheck02</td>
+                    <td><span class="badge err">0131</span></td>
+                </tr>
+                <tr>
+                    <td>③-A</td>
+                    <td><code>ConfirmCheck02</code></td>
+                    <td>AutoMapper payloadObj → CheckInfo2_1，驗證 checkNo / trnsfDate</td>
+                    <td><span class="badge warn">0101</span></td>
+                </tr>
+                <tr>
+                    <td>③-B</td>
+                    <td><code>ConfirmCheck02</code></td>
+                    <td>AutoMapper → CheckInfoDB，GetAutoPresent 決定 prsnClrgD</td>
+                    <td>—</td>
+                </tr>
+                <tr>
+                    <td>③-C</td>
+                    <td><code>ConfirmCheck02</code></td>
+                    <td>Data Annotations TryValidateObject(CheckInfoDB)</td>
+                    <td><span class="badge err">0363</span></td>
+                </tr>
+                <tr>
+                    <td>③-D</td>
+                    <td><code>ConfirmCheck02</code></td>
+                    <td>Query 現有資料，CompareObjects 比較差異 (ObjectDiff)</td>
+                    <td><span class="badge err">0363</span></td>
+                </tr>
+                <tr>
+                    <td>③-E</td>
+                    <td><code>ConfirmCheck02</code></td>
+                    <td>txType=<strong>01</strong> AND existing=null → IssueDate=Now → <code>PostCheckInfoDB</code></td>
+                    <td><span class="badge err">0363</span></td>
+                </tr>
+                <tr>
+                    <td>③-F</td>
+                    <td><code>ConfirmCheck02</code></td>
+                    <td>txType=<strong>02</strong> AND existing!=null → <code>PutCheckInfoDB(existing.Id)</code></td>
+                    <td><span class="badge err">0363</span></td>
+                </tr>
+                <tr>
+                    <td>③-G</td>
+                    <td><code>ConfirmCheck02</code></td>
+                    <td>DbUpdateException / 一般 Exception 統一捕獲</td>
+                    <td><span class="badge err">0363</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    flowchart: { curve: 'basis', padding: 20, nodeSpacing: 35, rankSpacing: 45 }
+  });</script>
+</body>
+</html>

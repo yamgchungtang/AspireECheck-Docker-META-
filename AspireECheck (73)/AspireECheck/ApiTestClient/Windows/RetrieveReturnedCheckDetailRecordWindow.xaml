@@ -1,0 +1,114 @@
+<Window x:Class="ApiTestClient.Windows.RetrieveReturnedCheckDetailRecordWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="退票登錄（RetrieveReturnedCheckDetailRecord）" Height="640" Width="560"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="退票登錄（RetrieveReturnedCheckDetailRecord）" FontWeight="Bold" FontSize="16" Foreground="#1B5E8A" Margin="0,0,0,10"/>
+
+        <!-- 這筆票據本身（PaidFTPRecord）的唯讀摘要 - 讓使用者在填表前能確認點對的是哪一筆。下方表單欄位
+             預設值就是從這裡的欄位對應過去的（見本視窗 code-behind 建構子的對應說明）。 -->
+        <Border Grid.Row="1" BorderBrush="#D0D0D0" BorderThickness="1" Padding="10" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="本筆提回交換票據（唯讀）" FontWeight="Bold" Margin="0,0,0,6"/>
+                <TextBlock x:Name="CheckSummaryText" TextWrapping="Wrap" FontFamily="Consolas"/>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- 「八、提回退票電子資料檔」明細錄（RR-xxx，V4 規格書 P.206-207）的 13 個欄位 - rrFiller
+                     （備用，1 碼）不開放編輯，固定補一個空白，跟其他 filler 欄位的既有慣例一致，這裡不顯示。 -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="發票人帳號（rrClno）：" Width="190" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RrClnoBox" Width="200" MaxLength="9" FontFamily="Consolas"/>
+                </StackPanel>
+                <TextBlock Text="（9 碼，預設帶入本筆票據的 drwrAcctNo）" Foreground="Gray" Margin="0,0,0,10"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="票據種類（rrChtype）：" Width="190" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RrChtypeBox" Width="200" MaxLength="2" FontFamily="Consolas"/>
+                </StackPanel>
+                <TextBlock Text="（2 碼，預設帶入本筆票據的 checkType）" Foreground="Gray" Margin="0,0,0,10"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="票據號碼（rrCkno）：" Width="190" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RrCknoBox" Width="200" MaxLength="7" FontFamily="Consolas"/>
+                </StackPanel>
+                <TextBlock Text="（7 碼，預設帶入本筆票據的 checkNo）" Foreground="Gray" Margin="0,0,0,10"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="票面金額（rrAmt）：" Width="190" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RrAmtBox" Width="200" FontFamily="Consolas"/>
+                </StackPanel>
+                <TextBlock Text="（預設帶入本筆票據的 amt）" Foreground="Gray" Margin="0,0,0,10"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="退票日（rrRrdt）：" Width="190" VerticalAlignment="Center"/>
+                    <DatePicker x:Name="RrRrdtPicker" Width="200"/>
+                </StackPanel>
+                <TextBlock Text="（預設為今天，送出時轉換為 yyyyMMdd）" Foreground="Gray" Margin="0,0,0,10"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="退票行代號（rrRbank）：" Width="190" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RrRbankBox" Width="200" MaxLength="9" FontFamily="Consolas"/>
+                </StackPanel>
+                <TextBlock Text="（9 碼，預設為本筆票據 payingBkCod 補零至 9 碼之佔位值，非正式代表行代號換算，請視需要修正）"
+                           Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="退票理由代號（rrRres）：" Width="190" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RrRresBox" Width="200" MaxLength="2" FontFamily="Consolas"/>
+                </StackPanel>
+                <TextBlock Text="（2 碼，必填 - 沒有可從本筆票據對應的預設值，請自行輸入退票理由代號）"
+                           Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="提示行代號（rrPbank）：" Width="190" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RrPbankBox" Width="200" MaxLength="9" FontFamily="Consolas"/>
+                </StackPanel>
+                <TextBlock Text="（9 碼，預設為本筆票據 payeeBkCod 補零至 9 碼之佔位值，同上，請視需要修正）"
+                           Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="提示人(行)存款帳號或代號（rrPclno）：" Width="190" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RrPclnoBox" Width="200" MaxLength="14" FontFamily="Consolas"/>
+                </StackPanel>
+                <TextBlock Text="（14 碼，選填 - 沒有可從本筆票據對應的預設值）" Foreground="Gray" Margin="0,0,0,10"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="外埠託收單位代號（rrOuco）：" Width="190" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RrOucoBox" Width="200" MaxLength="2" FontFamily="Consolas"/>
+                </StackPanel>
+                <TextBlock Text="（2 碼，選填）" Foreground="Gray" Margin="0,0,0,10"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="非當日退票註記（rrNmark）：" Width="190" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RrNmarkBox" Width="200" MaxLength="1" FontFamily="Consolas"/>
+                </StackPanel>
+                <TextBlock Text="（1 碼，選填 - 「N」表示非當日退票）" Foreground="Gray" Margin="0,0,0,10"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="退票類型（rrRtype）：" Width="190" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RrRtypeBox" Width="200" MaxLength="1" FontFamily="Consolas"/>
+                </StackPanel>
+                <TextBlock Text="（1 碼，選填）" Foreground="Gray" Margin="0,0,0,0"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="3">
+            <TextBlock x:Name="ValidationText" Margin="0,8,0,0" Foreground="#B00020" TextWrapping="Wrap"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                <Button Content="取消" Width="90" Click="CancelButton_Click"/>
+                <Button Content="新增" Width="90" Margin="8,0,0,0" Click="OkButton_Click" IsDefault="True"/>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>

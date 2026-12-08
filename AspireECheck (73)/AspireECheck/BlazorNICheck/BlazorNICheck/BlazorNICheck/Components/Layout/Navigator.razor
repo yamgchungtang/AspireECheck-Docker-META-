@@ -1,0 +1,259 @@
+﻿@page "/navigator"
+@using BlazorNICheck.Common
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using Microsoft.AspNetCore.Http
+@using Newtonsoft.Json
+@using System.Net
+@* @page "/" *@
+@rendermode InteractiveServer
+@inject NavigationManager NavManager
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject IHttpContextAccessor httpContextAccessor
+@inject IHttpClientFactory httpClientFactory
+
+<TelerikRootComponent>
+    @if (showMenu)
+    {
+        <div class="navigator-container">
+            <h3>目錄</h3>
+
+            @* Define the Telerik Menu Component *@
+
+            <TelerikMenu Data="@MenuItems"
+            Orientation="MenuOrientation.Vertical"
+            OnClick="@((MenuItem item) => OnClickHandler(item))"
+            >
+            </TelerikMenu>
+           
+        </div>
+    }
+</TelerikRootComponent>
+
+@code {
+
+    private BlazorAppContext blazorAppContext = new();
+    private bool showMenu = true;
+
+    public MenuItem ClickedItem { get; set; }
+    public List<MenuItem> MenuItems { get; set; }
+    public class MenuItem
+    {
+        public string Text { get; set; }
+        public ISvgIcon Icon { get; set; }
+        public string Url { get; set; }
+        public List<MenuItem> Items { get; set; }
+        public bool HasChildren { get; set; }
+        public bool Disabled { get; set; }
+        public bool Separator { get; set; }
+    }
+
+    protected override void OnInitialized()
+    {
+        MenuItems = new List<MenuItem>()
+        {
+                new MenuItem()
+                {
+                    Text = "支 票 簽 發",
+                    Icon = SvgIcon.Facebook,
+                    Url="/Send"
+                },
+                new MenuItem()
+                {
+                    Text = "本行支票申請",
+                    Icon = SvgIcon.Linkedin,
+                        Url="counter"
+                },
+                new MenuItem()
+                {
+                    Text = "背 書 轉 讓",
+                    Icon = SvgIcon.Linkedin,
+                    Url="EndorseCheck"
+                },
+                 new MenuItem()
+                {
+                    Text = "融 資 申 請",
+                    Icon = SvgIcon.Facebook,
+                    Url="/home"
+                },
+                new MenuItem()
+                {
+                    Text = "支 票 退 回",
+                    Icon = SvgIcon.Linkedin,
+                        Url="counter"
+                },
+                new MenuItem()
+                {
+                    Text = "支 票 作 廢",
+                    Icon = SvgIcon.Twitter,
+                    Url="contentDefault"
+                },
+                     new MenuItem()
+                {
+                    Text = "提 示 設 定",
+                    Icon = SvgIcon.Linkedin,
+                        Url="counter"
+                },
+                new MenuItem()
+                {
+                    Text = "查詢",
+                    Icon = SvgIcon.Twitter,
+                    Url="contentDefault"
+                },
+                new MenuItem
+                {
+                    Text = "通用表單編號",
+                    Icon = SvgIcon.Form, //20250223_博士
+                    Items = new List<MenuItem>() {
+                        new MenuItem
+                        {
+                            Text = "1.通用表單編號",
+                            Icon = SvgIcon.FormElement, //20250223_博士
+                            Url = "formCode",
+                            // Disabled = false
+                        },
+                        new MenuItem() { //20240925_David
+                            Separator = true
+                        },
+                        new MenuItem
+                        {
+                            Text = "2-1.通用表單編號 PM 審核",
+                            Icon = SvgIcon.FormElement, //20250223_博士
+                            Url = "formCodePM",
+                            Disabled = false
+                        },
+                        new MenuItem
+                        {
+                            Text = "2-2.通用表單編號 Manager 審核",
+                            Icon = SvgIcon.FormElement, //20250223_博士
+                            Url = "formCodeManager",
+                            Disabled = false
+                        }
+                    },
+                    HasChildren = true
+                },
+                new MenuItem
+                {
+                    Text = "作業資料設定",
+                    Icon = SvgIcon.Menu, //20250223_博士
+                    // Expanded = true,
+                    Items = new List<MenuItem>() {
+                        new MenuItem
+                        {
+                            Text = "使用者資料維護",
+                            Icon = SvgIcon.Data, //20250223_博士
+                            Url = "user",
+                            // Expanded = true,
+                            Disabled = false
+                        },
+                        new MenuItem() { //20240812_David
+							Separator = true
+                        },
+                        new MenuItem
+                        {
+                            Text = "角色資料維護",
+                            Icon = SvgIcon.Data, //20250223_博士
+							Url = "role",
+                            Disabled = false
+                        },
+                      
+						//20240812_David
+						/*
+						new MenuItem
+						{
+							 Text = "更改密碼", Url = "editpass", Disabled = false
+						}
+						 */
+					},
+                    HasChildren = true
+                },
+        };
+
+
+
+        base.OnInitialized();
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadStateAsync();
+
+            // 現在可以安全使用 ProtectedSessionStore / Dialogs（因為已完成首次 render，JS 可用）
+            // var result = await ProtectedSessionStorage.GetAsync<string>("BlazorAppContext");
+            // if (!result.Success)
+            // {
+            //     blazorAppContext = new BlazorAppContext();
+            // }
+        }
+    }
+
+    private async Task LoadStateAsync()
+    {
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "");
+        if (blazorAppContext == null)
+        {
+            showMenu = false;
+            blazorAppContext = new();
+        }
+        else
+        {
+            showMenu = true;
+        }
+
+        var httpContext = httpContextAccessor?.HttpContext;
+        string ipString = null;
+
+        if (httpContext != null)
+        {
+            // 優先使用反向代理標頭（若有）
+            if (httpContext.Request?.Headers != null && httpContext.Request.Headers.TryGetValue("X-Forwarded-For", out var forwarded) && forwarded.Count > 0)
+            {
+                // 可能為逗號分隔的清單，取第一個來源 IP
+                ipString = forwarded[0].Split(',')[0].Trim();
+            }
+            else
+            {
+                ipString = httpContext.Connection?.RemoteIpAddress?.ToString();
+            }
+
+            if (!string.IsNullOrEmpty(ipString) && IPAddress.TryParse(ipString, out var parsedIp))
+            {
+                blazorAppContext.CurrentUserIP = parsedIp.ToString();
+            }
+            else
+            {
+                blazorAppContext.CurrentUserIP = null;
+            }
+
+            // 直接使用 nullable 取值，避免 cast 引發例外
+            blazorAppContext.CurrentUserPort = httpContext.Connection?.RemotePort;
+        }
+        else
+        {
+            blazorAppContext.CurrentUserIP = null;
+            blazorAppContext.CurrentUserPort = null;
+        }
+    }
+    // Class to represent a menu item
+    // public class MenuItem
+    // {
+    //     public string Text { get; set; }
+    //     public string Url { get; set; }
+    //     public string Icon { get; set; }
+    // }
+    protected void OnClickHandler(MenuItem item)
+    {
+        ClickedItem = item;
+        // --- ADD THIS LOGIC ---
+        if (!string.IsNullOrEmpty(item.Url))
+        {
+            // Navigate to the content page URL
+            NavManager.NavigateTo(item.Url);
+        }
+    }
+
+   
+}
+
+

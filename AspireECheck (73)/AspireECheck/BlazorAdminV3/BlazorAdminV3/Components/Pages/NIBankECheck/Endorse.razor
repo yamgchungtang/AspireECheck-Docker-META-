@@ -1,0 +1,277 @@
+﻿@page "/Endorse"
+
+@rendermode InteractiveServer
+@using BlazorAdminV3.Models
+@using BlazorAdminV3.Components.Shared
+@using BlazorAdminV3.Components.Shared.ECheck
+@using Microsoft.AspNetCore.Components
+@using NIECheckCommon.Models
+@inject NavigationManager NavigationManager
+@inherits HomeButtonBase
+
+
+@* Simple Stepper setup. *@
+<TelerikRootComponent>
+<div class="demo-head">
+    <td align="left" valign="middle" style=" border:0px;">
+        <h2>
+                <font class="fontsize2">●背 書 轉 讓</font>
+        </h2>
+    </td>
+</div>
+
+<div style="width:600px">
+    <TelerikStepper @bind-Value="@CurrentStepIndex">
+        <StepperSteps>
+            <StepperStep Icon="@SvgIcon.Form" Label="選擇支票"></StepperStep>
+            <StepperStep Icon="@SvgIcon.Form" Label="填寫"></StepperStep>
+            <StepperStep Icon="@SvgIcon.Check" Label="被背書人確認"></StepperStep>
+          @*   <StepperStep Icon="@SvgIcon.Eye" Label="查看"></StepperStep> *@
+            <StepperStep Icon="@SvgIcon.Eye" Label="背書人簽名"></StepperStep>
+            <StepperStep Icon="@SvgIcon.Eye" Label="背書轉讓支票"></StepperStep>
+            <StepperStep Icon="@SvgIcon.Envelope" Label="通知信件"></StepperStep>
+        </StepperSteps>
+    </TelerikStepper>
+</div>
+
+@if(CurrentStepIndex==0)
+    {
+      @*   <h3 style="color: #0066cc; background-color: #feb; padding: 0.5rem 1rem; border-radius: 4px;">填寫簽發相關資訊 </h3>
+        <br />
+        <SendCheck @ref="sendCheckRef" OnValidSubmitComplete="@OnChildSubmitted"></SendCheck> *@
+
+        <h3 style="color: #0066cc; background-color: #feb; padding: 0.5rem 1rem; border-radius: 4px;">填寫簽發相關資訊 </h3>
+        <br />
+        <SelectCheckInGoing @ref="selectCheckInGoingRef" OnSelectCheckInGoingComplete="@OnSelectCheckInGoing"></SelectCheckInGoing>
+        
+    }
+    else if (CurrentStepIndex == 1)
+    {
+        <h3 style="color: #0066cc; background-color: #feb; padding: 0.5rem 1rem; border-radius: 4px;">簽發填寫完成，收款人確認，查看電子支票資訊</h3>
+        <br />
+        @* <SendCheck1 @ref="sendCheckRef1" OnValidSubmitComplete="@OnChildSubmitted1" OnPreviousButtonClick="@OnPreviousButton1"></SendCheck1> *@
+        <EndorseCheck @ref="endorseCheckRef" OnEndorseCheckComplete="@EndorseCheckComplete" OnPreviousButtonClick="@OnPreviousButton1"></EndorseCheck>
+    }
+    else if (CurrentStepIndex == 2)
+    {
+        <h3 style="color: #0066cc; background-color: #feb; padding: 0.5rem 1rem; border-radius: 4px;">查詢確認收款人資訊</h3>
+        <br />
+        <EndorseCheck1 @ref="endorseCheck1Ref" OnEndorseCheck1Complete="@EndorseCheck1Complete" OnPreviousButtonClick="@OnPreviousButton2"></EndorseCheck1>
+    }
+    else if (CurrentStepIndex == 3)
+    {
+        <h3 style="color: #0066cc; background-color: #feb; padding: 0.5rem 1rem; border-radius: 4px;">背書人簽名</h3>
+        <br />
+        <EndorseCheck2 @ref="endorseCheck2Ref" OnEndorseCheck2Complete="@EndorseCheck2Complete" OnPreviousButtonClick="@OnPreviousButton3"></EndorseCheck2>
+    }
+    else if (CurrentStepIndex == 4)
+    {
+        <h3 style="color: #0066cc; background-color: #feb; padding: 0.5rem 1rem; border-radius: 4px;">簽發支票</h3>
+        <br />
+        <EndorseCheck3 @ref="endorseCheck3Ref" OnEndorseCheck3Complete="@EndorseCheck3Complete" OnPreviousButtonClick="@OnPreviousButton4"></EndorseCheck3>
+    }
+    else
+    {
+       <h3 style="color: #0066cc; background-color: #feb; padding: 0.5rem 1rem; border-radius: 4px;">>交易通知信件</h3>
+        <br />
+        <SendCheck5></SendCheck5>
+    }
+
+</TelerikRootComponent>
+@code {
+
+    public int CurrentStepIndex { get; set; } = 0;
+    private HomeButton? homeButtonRef;
+
+
+    private SelectCheckInGoing? selectCheckInGoingRef;
+    private SendCheck? sendCheckRef;
+    private EndorseCheck? endorseCheckRef;
+    private EndorseCheck1? endorseCheck1Ref;
+    private EndorseCheck2? endorseCheck2Ref;
+    private EndorseCheck3? endorseCheck3Ref;
+
+    // 目前媒體大小（1=small, 2=medium, 3=large）
+    private int currentMediaSize = 2;
+    private int columnSize = 2;
+    private Task HandleMediaSizeChanged(int newSize)
+    {
+        currentMediaSize = newSize;
+
+        // 範例：依媒體大小調整欄位數
+        columnSize = currentMediaSize == 1 ? 1 : (currentMediaSize == 3 ? 2 : 1);
+
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task OnSelectCheckInGoing(CheckInfoDB account)
+    {
+        // 前進到下一步
+        CurrentStepIndex = Math.Min(CurrentStepIndex + 1, 2);
+        // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+        StateHasChanged();
+    }
+
+    private async Task OnChildSubmitted0(bool success)
+    {
+        if (success)
+        {
+            // 前進到下一步
+            CurrentStepIndex = Math.Min(CurrentStepIndex + 1, 2);
+            // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+            StateHasChanged();
+        }
+        else
+        {
+            // 失敗時可顯示錯誤或維持在同一步
+            // e.g. show toast (自行實作)
+        }
+    }
+
+    private async Task OnChildSubmitted(bool success)
+    {
+        if (success)
+        {
+            // 前進到下一步
+            CurrentStepIndex = Math.Min(CurrentStepIndex + 1, 2);
+            // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+            StateHasChanged();
+        }
+        else
+        {
+            // 失敗時可顯示錯誤或維持在同一步
+            // e.g. show toast (自行實作)
+        }
+    }
+
+    private async Task EndorseCheckComplete(bool success)
+    {
+        if (success)
+        {
+            // 前進到下一步
+            CurrentStepIndex = Math.Min(CurrentStepIndex + 1, 2);
+            // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+            StateHasChanged();
+        }
+        else
+        {
+            // 失敗時可顯示錯誤或維持在同一步
+            // e.g. show toast (自行實作)
+        }
+    }
+
+    private async Task OnPreviousButton1(bool success)
+    {
+        if (success)
+        {
+            // 前進到下一步
+            CurrentStepIndex = Math.Min(CurrentStepIndex - 1, 1);
+            // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+            StateHasChanged();
+        }
+        else
+        {
+            // 失敗時可顯示錯誤或維持在同一步
+            // e.g. show toast (自行實作)
+        }
+    }
+
+    private async Task EndorseCheck1Complete(bool success)
+    {
+        if (success)
+        {
+            // 前進到下一步
+            CurrentStepIndex = Math.Min(CurrentStepIndex + 1, 3);
+            // // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+            // StateHasChanged();
+        }
+        else
+        {
+            // 失敗時可顯示錯誤或維持在同一步
+            // e.g. show toast (自行實作)
+        }
+    }
+
+    private async Task OnPreviousButton2(bool success)
+    {
+        if (success)
+        {
+            // 前進到下一步
+            CurrentStepIndex = Math.Min(CurrentStepIndex - 1, 2);
+            // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+            StateHasChanged();
+        }
+        else
+        {
+            // 失敗時可顯示錯誤或維持在同一步
+            // e.g. show toast (自行實作)
+        }
+    }
+
+    private async Task EndorseCheck2Complete(bool success)
+    {
+        if (success)
+        {
+            // 前進到下一步
+            CurrentStepIndex = Math.Min(CurrentStepIndex + 1, 4);
+            // // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+            // StateHasChanged();
+        }
+        else
+        {
+            // 失敗時可顯示錯誤或維持在同一步
+            // e.g. show toast (自行實作)
+        }
+    }
+
+    private async Task OnPreviousButton3(bool success)
+    {
+        if (success)
+        {
+            // 前進到下一步
+            CurrentStepIndex = Math.Min(CurrentStepIndex - 1, 3);
+            // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+            StateHasChanged();
+        }
+        else
+        {
+            // 失敗時可顯示錯誤或維持在同一步
+            // e.g. show toast (自行實作)
+        }
+    }
+
+    private async Task EndorseCheck3Complete(bool success)
+    {
+        if (success)
+        {
+            // 前進到下一步
+            CurrentStepIndex = Math.Min(CurrentStepIndex + 1, 5);
+            // // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+            // StateHasChanged();
+        }
+        else
+        {
+            // 失敗時可顯示錯誤或維持在同一步
+            // e.g. show toast (自行實作)
+        }
+    }
+
+    private async Task OnPreviousButton4(bool success)
+    {
+        if (success)
+        {
+            // 前進到下一步
+            CurrentStepIndex = Math.Min(CurrentStepIndex - 1, 5);
+            // 如果子元件在同一 RenderTree 中，呼叫 StateHasChanged 確保 UI 更新
+            StateHasChanged();
+        }
+        else
+        {
+            // 失敗時可顯示錯誤或維持在同一步
+            // e.g. show toast (自行實作)
+        }
+    }
+}
+
+

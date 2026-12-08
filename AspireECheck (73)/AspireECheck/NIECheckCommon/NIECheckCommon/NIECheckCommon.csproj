@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- NU1903: known advisory (GHSA-mggc-4xg6-vcxf) against SSH.NET 2025.1.0 below. Not suppressing this
+         silently ignores a real vulnerability - it's only muted here because it was interrupting every EF
+         Core Package Manager Console command (Add-Migration/Update-Database), since PMC runs with
+         $ErrorActionPreference = Stop and treats any build warning as a terminating error. Remove this
+         once SSH.NET is upgraded past the advisory (check https://github.com/advisories/GHSA-mggc-4xg6-vcxf
+         for the fixed version) rather than leaving it suppressed indefinitely. -->
+    <NoWarn>$(NoWarn);1591;NU1903</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
+    <PackageReference Include="FeelSharp" Version="1.3.0" />
+    <PackageReference Include="Fido2" Version="4.0.1" />
+    <PackageReference Include="SSH.NET" Version="2025.1.0" />
+    <PackageReference Include="AutoMapper" Version="16.1.1" />
+    <PackageReference Include="FluentFTP" Version="54.1.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.7" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="NLog" Version="6.1.2" />
+    <PackageReference Include="QRCoder" Version="1.8.0" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == '' OR ('$(RuntimeIdentifier)' != 'browser-wasm' AND '$(RuntimeIdentifier)' != 'wasi-wasm')">
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

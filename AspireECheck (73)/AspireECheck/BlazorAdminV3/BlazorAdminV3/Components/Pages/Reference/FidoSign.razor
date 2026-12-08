@@ -1,0 +1,44 @@
+﻿@page "/fido-sign"
+@using BlazorAdminV3.Services
+@using QRCoder
+@inject TwFidoService FidoService
+
+<h3>TW FidO 數位簽署</h3>
+
+@if (!string.IsNullOrEmpty(qrCodeImage))
+{
+    <div class="text-center">
+        <p>請使用「行動自然人憑證 APP」掃描下方 QR Code 進行簽署</p>
+        <img src="@qrCodeImage" style="width:300px;" />
+    </div>
+}
+else
+{
+    <button class="btn btn-primary" @onclick="PrepareSigning">產生簽署 QR Code</button>
+}
+
+@code {
+    private string qrCodeImage;
+    private string myBase64String = "SGVsbG8gV29ybGQ="; // 您的待簽 Base64
+
+    private async Task PrepareSigning()
+    {
+        // 1. 產生 Hash
+        var hash = FidoService.GenerateHashForSigning(myBase64String);
+
+        // 2. 取得 Fido ID (需介接內政部正式環境)
+        var transactionId = await FidoService.GetFidoTransactionIdAsync(hash);
+
+        // 3. 依照 TW FidO 規範組成 URL (各版本規範略有不同)
+        string fidoUrl = $"twfido://sign?tid={transactionId}";
+
+        // 4. 產生 QR Code Base64 圖片
+        using (QRCodeGenerator qrGenerator = new QRCodeGenerator())
+        using (QRCodeData qrCodeData = qrGenerator.CreateQrCode(fidoUrl, QRCodeGenerator.ECCLevel.Q))
+        using (PngByteQRCode qrCode = new PngByteQRCode(qrCodeData))
+        {
+            byte[] qrCodeAsPngByteArr = qrCode.GetGraphic(20);
+            qrCodeImage = $"data:image/png;base64,{Convert.ToBase64String(qrCodeAsPngByteArr)}";
+        }
+    }
+}

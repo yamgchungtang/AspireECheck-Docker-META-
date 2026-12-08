@@ -1,0 +1,101 @@
+﻿@* This component takes the GoHome action as a parameter *@
+<TelerikRootComponent>
+
+    <TelerikMediaQuery Media="@SmallScreenMediaQuery" OnChange="@OnSmallMediaChange"></TelerikMediaQuery>
+    <TelerikMediaQuery Media="@LargeScreenMediaQuery" OnChange="@OnLargeMediaChange"></TelerikMediaQuery>
+    <div class="inline-row">
+    @if (IsSmallScreen)
+    {
+        <TelerikButton OnClick="@OnGoHome"
+                       Icon="@SvgIcon.Home"
+                       Class="home-button">
+            Home
+        </TelerikButton>
+    }
+    else if (isLarge)
+    {
+
+    }
+    else
+    {
+        <TelerikButton OnClick="@OnGoHome"
+                       Icon="@SvgIcon.Home"
+                       Class="home-button">
+            Home 1
+        </TelerikButton>
+    }
+
+    <p>@GetContainerWidth()</p>
+    </div>
+
+</TelerikRootComponent>
+
+@code {
+    // EventCallback allows the button's click action to be passed from the parent.
+    [Parameter]
+    public EventCallback OnGoHome { get; set; }
+
+    // 新增：當媒體大小變動時回傳 1/2/3
+    [Parameter]
+    public EventCallback<int> OnMediaSizeChanged { get; set; }
+
+    private bool IsSmallScreen { get; set; }
+    private bool isLarge { get; set; }
+
+    private int CurrentMediaSize { get; set; } = 2; // 1 = small, 2 = medium, 3 = large
+
+    private string SmallScreenMediaQuery { get; set; } = "(max-width: 267px)";
+    private string LargeScreenMediaQuery { get; set; } = "(min-width: 599px)";
+
+    private string GetContainerWidth()
+    {
+        string width = /* "900px" */"Medium";
+
+        if (IsSmallScreen)
+        {
+            width = /* "500px" */ "Small";
+        }
+        if (isLarge)
+        {
+            width = /* "100%" */ "Large";
+        }
+
+        return width;
+    }
+
+    private int ComputeMediaSize()
+    {
+        if (IsSmallScreen) return 1;
+        if (isLarge) return 3;
+        return 2;
+    }
+
+    private async Task NotifyMediaSizeIfChangedAsync()
+    {
+        var newSize = ComputeMediaSize();
+        if (newSize != CurrentMediaSize)
+        {
+            CurrentMediaSize = newSize;
+            if (OnMediaSizeChanged.HasDelegate)
+            {
+                await OnMediaSizeChanged.InvokeAsync(CurrentMediaSize);
+            }
+            StateHasChanged();
+        }
+    }
+
+    private async Task OnSmallMediaChange(bool doesMatch)
+    {
+        IsSmallScreen = doesMatch;
+        await NotifyMediaSizeIfChangedAsync();
+    }
+
+    private async Task OnLargeMediaChange(bool doesMatch)
+    {
+        isLarge = doesMatch;
+        await NotifyMediaSizeIfChangedAsync();
+    }
+
+    // 可由父元件主動查詢目前媒體大小
+    public int GetMediaSize() => CurrentMediaSize;
+}

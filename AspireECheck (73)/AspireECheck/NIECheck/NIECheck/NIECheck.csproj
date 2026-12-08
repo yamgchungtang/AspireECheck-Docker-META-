@@ -1,0 +1,122 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  
+	
+ <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IncludeOpenAPIAnalyzers>true</IncludeOpenAPIAnalyzers>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+	<PropertyGroup>
+		<AssemblyName>NIECheck</AssemblyName>
+		<!-- 確認名稱 -->
+	</PropertyGroup>
+	
+	<ItemGroup>
+		<ProjectReference Include="..\..\NIECheckCommon\NIECheckCommon\NIECheckCommon.csproj" />
+		<!-- Shared ERD/Swagger PDF generation services (split out of Services\ - see NIECheckCommon.Pdf.csproj
+		     header comment for why this is a separate project rather than folded into NIECheckCommon). -->
+		<ProjectReference Include="..\..\NIECheckCommon.Pdf\NIECheckCommon.Pdf.csproj" />
+		<!-- twPDF: iText4-based, Linux-friendly replacement for Spire.PDF (POC: see Common\twPDF\DynamicStampServiceTw.cs) -->
+		<!-- Aliased: twPDF vendors its own copy of BouncyCastle source (compiled into twPDFV20241029.dll under
+		     Org.BouncyCastle.*), which collides with the real BouncyCastle.Cryptography NuGet package pulled in
+		     transitively (via SSH.NET). The alias lets code disambiguate with `extern alias twPDF;` where needed
+		     (see Common\twPDF\TwPdfSigningService.cs). -->
+		<ProjectReference Include="..\..\twPDF\twPDFV20241029.csproj">
+			<!-- "global" keeps normal unqualified `using twSharp...` access working everywhere else;
+			     "twPDF" is the extra alias used only where the BouncyCastle collision must be disambiguated. -->
+			<Aliases>global,twPDF</Aliases>
+		</ProjectReference>
+	</ItemGroup>
+	
+	<ItemGroup>
+		<!--<ProjectReference Include="..\..\AspireECheck.ServiceDefaults\AspireECheck.ServiceDefaults.csproj" /> -->
+	</ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Common\MySetting - 複製.cs" />
+    <Compile Remove="Common\PermissionFilter_Test.cs" />
+    <Compile Remove="Controllers\GenericFormCodesControllerOld.cs" />
+    <Compile Remove="Controllers\NiSealsController.cs" />
+    <Compile Remove="Controllers\ReportsController.cs" />
+    <Compile Remove="Controllers\ValuesController.cs" />
+    <Compile Remove="Controllers\WeatherForecastController.cs" />
+    <Compile Remove="Identity\Models\WebApiFirstBankV3Context.cs" />
+    <Compile Remove="WeatherForecast.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<!-- NU1903: SSH.NET 2025.1.0 has two known high-severity advisories (GHSA-mggc-4xg6-vcxf,
+	     GHSA-q939-rpr3-3284). Suppressed here rather than fixed by upgrading, since a version bump
+	     wasn't verified against this codebase's usage - revisit and actually upgrade when practical. -->
+	<PackageReference Include="SSH.NET" Version="2025.1.0">
+		<NoWarn>NU1903</NoWarn>
+	</PackageReference>
+    <PackageReference Include="FluentFTP" Version="54.2.0" />
+    <!-- CheckDBExsController.QueryCheckFeel uses FeelSharp directly (FeelEngine.Create().EvaluateExpression).
+         Already present transitively via the NIECheckCommon ProjectReference (NIECheckCommon.csproj has it,
+         and NIECheckCommon's own code, e.g. Models\Dispatch.cs, already uses it) - added directly here too
+         since this project's own code now references FeelSharp types directly, not just indirectly through
+         NIECheckCommon's public API surface. Mirrors NIBankECheck.csproj, which already has this. -->
+    <PackageReference Include="FeelSharp" Version="1.3.0" />
+    <PackageReference Include="MicroElements.Swashbuckle.FluentValidation" Version="7.1.8" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.9" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.9" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.9" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.9" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.9" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.9" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.9">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="10.0.2" />
+    <!-- ✅ 強制覆蓋有漏洞的間接相依版本 -->
+    <PackageReference Include="NuGet.Packaging" Version="7.6.0" />
+    <PackageReference Include="NuGet.Protocol" Version="7.6.0" />
+    <!-- ✅ 強制對齊 Roslyn (Microsoft.CodeAnalysis.*) 套件版本 - Microsoft.VisualStudio.Web.CodeGeneration.Design
+         拉入了一組釘死在 5.0.0 的 Microsoft.CodeAnalysis.CSharp.Features/.CSharp.Workspaces/.Features/
+         .Workspaces.Common/.Scripting.Common，但另一邊（EF Core Tools 的設計時主機等）需要較新版本，NuGet
+         的傳遞解析把 Microsoft.CodeAnalysis.Common 和 Microsoft.CodeAnalysis.CSharp 拉到 5.6.0，卻沒有一併
+         拉高這 5 個套件 - 造成執行期組件版本分裂（NU1608 警告只是徵兆）。`dotnet ef migrations add` 在設計
+         時期用 MEF 掃描 Microsoft.CodeAnalysis.Workspaces 5.0.0 的型別時，該組件內的型別去繼承/呼叫
+         Microsoft.CodeAnalysis.CSharp/.Common 5.6.0 版才有的成員（例如 ReduceExtensionMember），但載入的
+         卻是 5.0.0 的組件本身 - 兩邊版本對不上，拋出 TypeLoadException/ReflectionTypeLoadException，整個
+         migrations add 指令因而崩潰（在此之前 Build 仍會成功，因為一般編譯不會踩到這個路徑）。Roslyn 的
+         Microsoft.CodeAnalysis.* 套件一律成套同步發版，所以既然 Common/CSharp 已經解析到 5.6.0，直接把
+         其餘 5 個套件明確釘在同一個 5.6.0，讓 NuGet 統一版本，即可消除這個分裂。如果 5.6.0 剛好不存在
+         (NuGet restore 會直接報錯提示)，改成 Common/CSharp 那次警告訊息裡實際印出的版本號即可。 -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Features" Version="5.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Features" Version="5.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="5.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Scripting.Common" Version="5.6.0" />
+    <!-- Same alignment issue, one package further down the chain: Microsoft.CodeAnalysis.Workspaces.MSBuild
+         was also pinned to exactly 5.0.0 (requiring Workspaces.Common = 5.0.0), which broke once
+         Workspaces.Common above was bumped to 5.6.0. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.6.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="NLog" Version="6.1.3" />
+    <PackageReference Include="NLog.Web.AspNetCore" Version="6.1.3" />
+    <PackageReference Include="RoyT.TrueType" Version="0.2.0" />
+    <PackageReference Include="StackExchange.Redis" Version="3.0.11" />
+    <!-- ✅ Swashbuckle 套件 (UseSwaggerUI / SwaggerGen) -->
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
+    <!-- ✅ SecurityRequirementsOperationFilter / AppendAuthorizeToSummaryOperationFilter / IExamplesProvider / ExampleFilters / AddSwaggerExamplesFromAssemblies -->
+    <PackageReference Include="Swashbuckle.AspNetCore.Filters" Version="10.0.1" />
+    <!-- ✅ AddSwaggerGenNewtonsoftSupport -->
+    <PackageReference Include="Swashbuckle.AspNetCore.Newtonsoft" Version="10.2.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="YTBUserInfo">
+      <HintPath>YTBUserInfo.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ProjectExtensions><VisualStudio><UserProperties appsettings_1json__JsonSchema="https://json.schemastore.org/avro-avsc.json" /></VisualStudio></ProjectExtensions>
+
+</Project>

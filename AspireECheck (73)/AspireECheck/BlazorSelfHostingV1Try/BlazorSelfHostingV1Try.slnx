@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../NIECheckCommon/NIECheckCommon/NIECheckCommon.csproj" />
+  <Project Path="BlazorSelfHostingV1Try/BlazorSelfHostingV1Try.csproj" />
+</Solution>

@@ -1,0 +1,875 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIECheck ERD 預覽 - 資料庫</title>
+    <style>
+        body {
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 20px;
+            overflow: auto;
+        }
+        h1 {
+            color: #333;
+            margin-top: 0;
+        }
+        .toolbar {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .toolbar a {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        .toolbar a:hover {
+            background-color: #45a049;
+        }
+        .toolbar a.pdf {
+            background-color: #FF5722;
+        }
+        .toolbar a.pdf:hover {
+            background-color: #E64A19;
+        }
+        .legend {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-left: 4px solid #4682b4;
+        }
+        .legend-item {
+            display: inline-block;
+            margin-right: 20px;
+            font-size: 14px;
+        }
+        .svg-container {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            overflow: auto;
+            background-color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 NIECheck 資料庫實體關聯圖 (ERD) - 資料庫</h1>
+        
+        <div class="legend">
+            <div class="legend-item"><strong>🔑</strong> 主鍵 (Primary Key)</div>
+            <div class="legend-item"><strong>🔗</strong> 外鍵 (Foreign Key)</div>
+            <div class="legend-item"><strong>○</strong> 一般欄位</div>
+            <div class="legend-item"><strong>*</strong> 必填欄位</div>
+        </div>
+
+        <div class="svg-container">
+            <svg xmlns="http://www.w3.org/2000/svg" width="1760" height="2220" viewBox="0 0 1760 2220">
+<defs>
+    <style>
+        .entity-box { fill: #f0f8ff; stroke: #4682b4; stroke-width: 2; }
+        .entity-header { fill: #4682b4; }
+        .entity-name { fill: white; font-family: 'Microsoft JhengHei', Arial, sans-serif; font-size: 14px; font-weight: bold; }
+        .property-text { fill: #333; font-family: 'Microsoft JhengHei', 'Courier New', monospace; font-size: 11px; }
+        .pk-property { fill: #ff6b6b; font-weight: bold; }
+        .fk-property { fill: #4ecdc4; }
+        .relationship-line { stroke: #666; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+        .relationship-label { fill: #666; font-family: Arial, sans-serif; font-size: 10px; }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+        <polygon points="0 0, 10 3, 0 6" fill="#666" />
+    </marker>
+</defs>
+<text x="880" y="30" text-anchor="middle" style="font-family: 'Microsoft JhengHei', Arial; font-size: 20px; font-weight: bold; fill: #333;">資料庫實體關聯圖 (ERD) - Identity_DbContext</text>
+<line class="relationship-line" x1="370" y1="110" x2="120" y2="110" />
+<text class="relationship-label" x="245" y="105" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="620" y1="110" x2="1620" y2="1610" />
+<text class="relationship-label" x="1120" y="855" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="870" y1="110" x2="1620" y2="1610" />
+<text class="relationship-label" x="1245" y="855" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="1120" y1="110" x2="120" y2="110" />
+<text class="relationship-label" x="620" y="105" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="1120" y1="110" x2="1620" y2="1610" />
+<text class="relationship-label" x="1370" y="855" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="1370" y1="110" x2="1620" y2="1610" />
+<text class="relationship-label" x="1495" y="855" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="1620" y1="110" x2="120" y2="410" />
+<text class="relationship-label" x="870" y="255" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="370" y1="410" x2="620" y2="410" />
+<text class="relationship-label" x="495" y="405" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="870" y1="410" x2="1370" y2="1310" />
+<text class="relationship-label" x="1120" y="855" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="1120" y1="410" x2="1370" y2="1310" />
+<text class="relationship-label" x="1245" y="855" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="1370" y1="410" x2="1120" y2="710" />
+<text class="relationship-label" x="1245" y="555" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="1620" y1="410" x2="370" y2="1010" />
+<text class="relationship-label" x="995" y="705" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="120" y1="710" x2="370" y2="1310" />
+<text class="relationship-label" x="245" y="1005" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="370" y1="710" x2="1120" y2="1310" />
+<text class="relationship-label" x="745" y="1005" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="870" y1="710" x2="1370" y2="1310" />
+<text class="relationship-label" x="1120" y="1005" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="1120" y1="710" x2="620" y2="710" />
+<text class="relationship-label" x="870" y="705" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="620" y1="1010" x2="620" y2="710" />
+<text class="relationship-label" x="620" y="855" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="1370" y1="710" x2="370" y2="1010" />
+<text class="relationship-label" x="870" y="855" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="1620" y1="710" x2="1370" y2="1310" />
+<text class="relationship-label" x="1495" y="1005" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="120" y1="1010" x2="370" y2="1010" />
+<text class="relationship-label" x="245" y="1005" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="370" y1="1010" x2="620" y2="1010" />
+<text class="relationship-label" x="495" y="1005" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="870" y1="1010" x2="1620" y2="710" />
+<text class="relationship-label" x="1245" y="855" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="1120" y1="1010" x2="1620" y2="710" />
+<text class="relationship-label" x="1370" y="855" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="1370" y1="1010" x2="1120" y2="710" />
+<text class="relationship-label" x="1245" y="855" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="1620" y1="1010" x2="1120" y2="1310" />
+<text class="relationship-label" x="1370" y="1155" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="120" y1="1310" x2="1370" y2="1310" />
+<text class="relationship-label" x="745" y="1305" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="370" y1="1310" x2="620" y2="710" />
+<text class="relationship-label" x="495" y="1005" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="620" y1="1310" x2="370" y2="1310" />
+<text class="relationship-label" x="495" y="1305" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="870" y1="1310" x2="620" y2="710" />
+<text class="relationship-label" x="745" y="1005" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="1120" y1="1310" x2="870" y2="1310" />
+<text class="relationship-label" x="995" y="1305" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="1370" y1="1310" x2="620" y2="710" />
+<text class="relationship-label" x="995" y="1005" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="1620" y1="1310" x2="620" y2="410" />
+<text class="relationship-label" x="1120" y="855" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="120" y1="1610" x2="620" y2="410" />
+<text class="relationship-label" x="370" y="1005" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="620" y1="1610" x2="870" y2="1610" />
+<text class="relationship-label" x="745" y="1605" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="870" y1="1610" x2="620" y2="410" />
+<text class="relationship-label" x="745" y="1005" text-anchor="middle">N:1</text>
+<line class="relationship-line" x1="1120" y1="1610" x2="620" y2="410" />
+<text class="relationship-label" x="870" y="1005" text-anchor="middle">1:1</text>
+<line class="relationship-line" x1="620" y1="1910" x2="120" y2="1910" />
+<text class="relationship-label" x="370" y="1905" text-anchor="middle">N:1</text>
+
+<g id="IdentityRole" transform="translate(20, 20)">
+<rect class="entity-box" width="200" height="150" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">IdentityRole</text>
+<text class="pk-property" x="10" y="60">🔑 Id: string</text>
+<text class="property-text" x="10" y="85">○ ConcurrencyStamp: string</text>
+<text class="property-text" x="10" y="110">○ Name: string</text>
+<text class="property-text" x="10" y="135">○ NormalizedName: string</text>
+</g>
+
+<g id="IdentityRoleClaim<string>" transform="translate(270, 20)">
+<rect class="entity-box" width="200" height="150" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">IdentityRoleClaim<string></text>
+<text class="pk-property" x="10" y="60">🔑 Id: int</text>
+<text class="property-text" x="10" y="85">○ ClaimType: string</text>
+<text class="property-text" x="10" y="110">○ ClaimValue: string</text>
+<text class="fk-property" x="10" y="135">🔗 RoleId: string *</text>
+</g>
+
+<g id="IdentityUserClaim<string>" transform="translate(520, 20)">
+<rect class="entity-box" width="200" height="150" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">IdentityUserClaim<string></text>
+<text class="pk-property" x="10" y="60">🔑 Id: int</text>
+<text class="property-text" x="10" y="85">○ ClaimType: string</text>
+<text class="property-text" x="10" y="110">○ ClaimValue: string</text>
+<text class="fk-property" x="10" y="135">🔗 UserId: string *</text>
+</g>
+
+<g id="IdentityUserLogin<string>" transform="translate(770, 20)">
+<rect class="entity-box" width="200" height="150" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">IdentityUserLogin<string></text>
+<text class="pk-property" x="10" y="60">🔑 LoginProvider: string</text>
+<text class="pk-property" x="10" y="85">🔑 ProviderKey: string</text>
+<text class="property-text" x="10" y="110">○ ProviderDisplayName: string</text>
+<text class="fk-property" x="10" y="135">🔗 UserId: string *</text>
+</g>
+
+<g id="IdentityUserRole<string>" transform="translate(1020, 20)">
+<rect class="entity-box" width="200" height="100" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">IdentityUserRole<string></text>
+<text class="pk-property" x="10" y="60">🔑 UserId: string</text>
+<text class="pk-property" x="10" y="85">🔑 RoleId: string</text>
+</g>
+
+<g id="IdentityUserToken<string>" transform="translate(1270, 20)">
+<rect class="entity-box" width="200" height="150" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">IdentityUserToken<string></text>
+<text class="pk-property" x="10" y="60">🔑 UserId: string</text>
+<text class="pk-property" x="10" y="85">🔑 LoginProvider: string</text>
+<text class="pk-property" x="10" y="110">🔑 Name: string</text>
+<text class="property-text" x="10" y="135">○ Value: string</text>
+</g>
+
+<g id="AliasDB" transform="translate(1520, 20)">
+<rect class="entity-box" width="200" height="125" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">AliasDB</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 BankInfoDBId: long *</text>
+<text class="property-text" x="10" y="110">○ Name: string *</text>
+</g>
+
+<g id="BankInfoDB" transform="translate(20, 320)">
+<rect class="entity-box" width="200" height="300" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">BankInfoDB</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="property-text" x="10" y="85">○ CloseBegin: DateTimeOffset?</text>
+<text class="property-text" x="10" y="110">○ CloseEnd: DateTimeOffset?</text>
+<text class="property-text" x="10" y="135">○ Code: string *</text>
+<text class="property-text" x="10" y="160">○ MobileIP: string</text>
+<text class="property-text" x="10" y="185">○ Name: string *</text>
+<text class="property-text" x="10" y="210">○ OtherIP: string</text>
+<text class="property-text" x="10" y="235">○ WebIP: string</text>
+<text class="property-text" x="10" y="260">○ bankPlace: string</text>
+<text class="property-text" x="10" y="285">○ bankTel: string</text>
+</g>
+
+<g id="BondDB" transform="translate(270, 320)">
+<rect class="entity-box" width="200" height="325" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">BondDB</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="property-text" x="10" y="85">○ BondDate: DateTimeOffset *</text>
+<text class="fk-property" x="10" y="110">🔗 CheckInfoDBId: long *</text>
+<text class="property-text" x="10" y="135">○ Tender: string *</text>
+<text class="property-text" x="10" y="160">○ TenderName: string *</text>
+<text class="property-text" x="10" y="185">○ TenderNo: string *</text>
+<text class="property-text" x="10" y="210">○ TenderingAcct: string *</text>
+<text class="property-text" x="10" y="235">○ TenderingBK: string *</text>
+<text class="property-text" x="10" y="260">○ TenderingCode: string *</text>
+<text class="property-text" x="10" y="285">○ TenderingID: string *</text>
+<text class="property-text" x="10" y="310">○ TenderingName: string *</text>
+</g>
+
+<g id="CheckInfoDB" transform="translate(520, 320)">
+<rect class="entity-box" width="200" height="1025" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">CheckInfoDB</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="property-text" x="10" y="85">○ IssueDate: DateTimeOffset *</text>
+<text class="property-text" x="10" y="110">○ RowRevision: byte[]</text>
+<text class="property-text" x="10" y="135">○ amt: int *</text>
+<text class="property-text" x="10" y="160">○ assignID: string *</text>
+<text class="property-text" x="10" y="185">○ bankSigValue: string *</text>
+<text class="property-text" x="10" y="210">○ chTmplt: string *</text>
+<text class="property-text" x="10" y="235">○ checkD: string *</text>
+<text class="property-text" x="10" y="260">○ checkNo: string *</text>
+<text class="property-text" x="10" y="285">○ checkType: string *</text>
+<text class="property-text" x="10" y="310">○ checkstatus: string *</text>
+<text class="property-text" x="10" y="335">○ checkstatus3: string</text>
+<text class="property-text" x="10" y="360">○ comment: string *</text>
+<text class="property-text" x="10" y="385">○ currCod: string *</text>
+<text class="property-text" x="10" y="410">○ discntAcctNo: string</text>
+<text class="property-text" x="10" y="435">○ discntBkCod: string</text>
+<text class="property-text" x="10" y="460">○ discntID: string</text>
+<text class="property-text" x="10" y="485">○ drwr: string *</text>
+<text class="property-text" x="10" y="510">○ drwrAcctNo: string *</text>
+<text class="property-text" x="10" y="535">○ drwrID: string *</text>
+<text class="property-text" x="10" y="560">○ endorsID: string *</text>
+<text class="property-text" x="10" y="585">○ endorser: string *</text>
+<text class="property-text" x="10" y="610">○ endrserSigValue: string *</text>
+<text class="property-text" x="10" y="635">○ paidstatus: string *</text>
+<text class="property-text" x="10" y="660">○ payeeAcctInfo: string *</text>
+<text class="property-text" x="10" y="685">○ payeeBkCod: string *</text>
+<text class="property-text" x="10" y="710">○ payeeIdNo: string *</text>
+<text class="property-text" x="10" y="735">○ payeeNo: string *</text>
+<text class="property-text" x="10" y="760">○ payeeOnly: bool *</text>
+<text class="property-text" x="10" y="785">○ payingBkCod: string *</text>
+<text class="property-text" x="10" y="810">○ payingBkName: string *</text>
+<text class="property-text" x="10" y="835">○ payingBkTel: string *</text>
+<text class="property-text" x="10" y="860">○ payingPlace: string *</text>
+<text class="property-text" x="10" y="885">○ prsnClrgD: string *</text>
+<text class="property-text" x="10" y="910">○ trnsfDate: string *</text>
+<text class="property-text" x="10" y="935">○ txType1_1: string *</text>
+<text class="property-text" x="10" y="960">○ txType3_1: string *</text>
+<text class="property-text" x="10" y="985">○ txType4_1: string *</text>
+<text class="property-text" x="10" y="1010">○ userSigValue: string *</text>
+</g>
+
+<g id="BankCheck" transform="translate(770, 320)">
+<rect class="entity-box" width="200" height="200" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">BankCheck</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 UserUnsignedDataId: long *</text>
+<text class="property-text" x="10" y="110">○ applicationID: string *</text>
+<text class="property-text" x="10" y="135">○ applicationName: string *</text>
+<text class="property-text" x="10" y="160">○ applicationPurpCod: string *</text>
+<text class="property-text" x="10" y="185">○ applicationPurpDesc: string *</text>
+</g>
+
+<g id="Bonds" transform="translate(1020, 320)">
+<rect class="entity-box" width="200" height="325" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">Bonds</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 UserUnsignedDataId: long *</text>
+<text class="property-text" x="10" y="110">○ applicationID: string *</text>
+<text class="property-text" x="10" y="135">○ applicationName: string *</text>
+<text class="property-text" x="10" y="160">○ bidders: string *</text>
+<text class="property-text" x="10" y="185">○ biddersAccount: string *</text>
+<text class="property-text" x="10" y="210">○ biddersName: string *</text>
+<text class="property-text" x="10" y="235">○ tender: string *</text>
+<text class="property-text" x="10" y="260">○ tenderNo: string *</text>
+<text class="property-text" x="10" y="285">○ tenderingCode: string *</text>
+<text class="property-text" x="10" y="310">○ tenderingID: string *</text>
+</g>
+
+<g id="CheckBaseInfoForDeposit" transform="translate(1270, 320)">
+<rect class="entity-box" width="200" height="275" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">CheckBaseInfoForDeposit</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 DepositCheckInfoId: long *</text>
+<text class="property-text" x="10" y="110">○ amt: long *</text>
+<text class="property-text" x="10" y="135">○ checkD: string *</text>
+<text class="property-text" x="10" y="160">○ checkNo: string *</text>
+<text class="property-text" x="10" y="185">○ checkType: string *</text>
+<text class="property-text" x="10" y="210">○ currCod: string *</text>
+<text class="property-text" x="10" y="235">○ drwrAcctNo: string *</text>
+<text class="property-text" x="10" y="260">○ payingBkCod: string *</text>
+</g>
+
+<g id="CheckBaseInfoForEndorser" transform="translate(1520, 320)">
+<rect class="entity-box" width="200" height="275" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">CheckBaseInfoForEndorser</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 EndorserSignedSignaturePayloadId: long *</text>
+<text class="property-text" x="10" y="110">○ amt: long *</text>
+<text class="property-text" x="10" y="135">○ checkD: string *</text>
+<text class="property-text" x="10" y="160">○ checkNo: string *</text>
+<text class="property-text" x="10" y="185">○ checkType: string *</text>
+<text class="property-text" x="10" y="210">○ currCod: string *</text>
+<text class="property-text" x="10" y="235">○ drwrAcctNo: string *</text>
+<text class="property-text" x="10" y="260">○ payingBkCod: string *</text>
+</g>
+
+<g id="CheckBaseInfoForReturn" transform="translate(20, 620)">
+<rect class="entity-box" width="200" height="275" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">CheckBaseInfoForReturn</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 ReturnCheckInfoId: long *</text>
+<text class="property-text" x="10" y="110">○ amt: long *</text>
+<text class="property-text" x="10" y="135">○ checkD: string *</text>
+<text class="property-text" x="10" y="160">○ checkNo: string *</text>
+<text class="property-text" x="10" y="185">○ checkType: string *</text>
+<text class="property-text" x="10" y="210">○ currCod: string *</text>
+<text class="property-text" x="10" y="235">○ drwrAcctNo: string *</text>
+<text class="property-text" x="10" y="260">○ payingBkCod: string *</text>
+</g>
+
+<g id="CheckBaseInfoForUserSigned" transform="translate(270, 620)">
+<rect class="entity-box" width="200" height="275" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">CheckBaseInfoForUserSigned</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 UserSignedSignaturePayloadId: long *</text>
+<text class="property-text" x="10" y="110">○ amt: long *</text>
+<text class="property-text" x="10" y="135">○ checkD: string *</text>
+<text class="property-text" x="10" y="160">○ checkNo: string *</text>
+<text class="property-text" x="10" y="185">○ checkType: string *</text>
+<text class="property-text" x="10" y="210">○ currCod: string *</text>
+<text class="property-text" x="10" y="235">○ drwrAcctNo: string *</text>
+<text class="property-text" x="10" y="260">○ payingBkCod: string *</text>
+</g>
+
+<g id="CheckDBEx" transform="translate(520, 620)">
+<rect class="entity-box" width="200" height="375" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">CheckDBEx</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="property-text" x="10" y="85">○ RowRevision: byte[]</text>
+<text class="property-text" x="10" y="110">○ amt: long *</text>
+<text class="property-text" x="10" y="135">○ bizDate: string *</text>
+<text class="property-text" x="10" y="160">○ checkD: string *</text>
+<text class="property-text" x="10" y="185">○ checkNo: string *</text>
+<text class="property-text" x="10" y="210">○ checkStatus: string *</text>
+<text class="property-text" x="10" y="235">○ checkType: string *</text>
+<text class="property-text" x="10" y="260">○ currCod: string *</text>
+<text class="property-text" x="10" y="285">○ drwrAcctNo: string *</text>
+<text class="property-text" x="10" y="310">○ paidstatus: string *</text>
+<text class="property-text" x="10" y="335">○ payingBkCod: string *</text>
+<text class="property-text" x="10" y="360">○ prsnClrgD: string *</text>
+</g>
+
+<g id="CheckInfo" transform="translate(770, 620)">
+<rect class="entity-box" width="200" height="275" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">CheckInfo</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 UserUnsignedDataId: long *</text>
+<text class="property-text" x="10" y="110">○ drwr: string *</text>
+<text class="property-text" x="10" y="135">○ drwrPlace: string *</text>
+<text class="property-text" x="10" y="160">○ maskName: string *</text>
+<text class="property-text" x="10" y="185">○ payeeOnly: bool *</text>
+<text class="property-text" x="10" y="210">○ payingBkName: string *</text>
+<text class="property-text" x="10" y="235">○ payingBkTel: string *</text>
+<text class="property-text" x="10" y="260">○ payingPlace: string *</text>
+</g>
+
+<g id="DepositCheckInfo" transform="translate(1020, 620)">
+<rect class="entity-box" width="200" height="175" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">DepositCheckInfo</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 CheckDBExId: long?</text>
+<text class="property-text" x="10" y="110">○ endorserSignedSignature: string *</text>
+<text class="property-text" x="10" y="135">○ exUserSigndValue: string *</text>
+<text class="property-text" x="10" y="160">○ userSignedSignature: string *</text>
+</g>
+
+<g id="EndorseeInfo" transform="translate(1270, 620)">
+<rect class="entity-box" width="200" height="200" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">EndorseeInfo</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 EndorserSignedSignaturePayloadId: long *</text>
+<text class="property-text" x="10" y="110">○ endorseeAcctInfo: string *</text>
+<text class="property-text" x="10" y="135">○ endorseeBkCod: string *</text>
+<text class="property-text" x="10" y="160">○ endorseeIdNo: string *</text>
+<text class="property-text" x="10" y="185">○ endorseeNo: string *</text>
+</g>
+
+<g id="EndorsementHistory" transform="translate(1520, 620)">
+<rect class="entity-box" width="200" height="150" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">EndorsementHistory</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 UserUnsignedDataId: long *</text>
+<text class="property-text" x="10" y="110">○ trnsfDate: string *</text>
+<text class="property-text" x="10" y="135">○ userSigValue: string *</text>
+</g>
+
+<g id="EndorserInfo" transform="translate(20, 920)">
+<rect class="entity-box" width="200" height="200" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">EndorserInfo</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 EndorserSignedSignaturePayloadId: long *</text>
+<text class="property-text" x="10" y="110">○ endorserAcct: string *</text>
+<text class="property-text" x="10" y="135">○ endorserBank: string *</text>
+<text class="property-text" x="10" y="160">○ endorserName: string *</text>
+<text class="property-text" x="10" y="185">○ trnsfDate: string *</text>
+</g>
+
+<g id="EndorserSignedSignaturePayload" transform="translate(270, 920)">
+<rect class="entity-box" width="200" height="125" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">EndorserSignedSignaturePayload</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 EndorseSignedInfoId: long?</text>
+<text class="property-text" x="10" y="110">○ exUserSignValue: string *</text>
+</g>
+
+<g id="EndorseSignedInfo" transform="translate(520, 920)">
+<rect class="entity-box" width="200" height="175" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">EndorseSignedInfo</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 CheckDBExId: long?</text>
+<text class="property-text" x="10" y="110">○ endorserSignedSignature: string *</text>
+<text class="property-text" x="10" y="135">○ exUserSigndValue: string *</text>
+<text class="property-text" x="10" y="160">○ userSignedSignature: string *</text>
+</g>
+
+<g id="HistoryEndorseeInfo" transform="translate(770, 920)">
+<rect class="entity-box" width="200" height="200" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">HistoryEndorseeInfo</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 EndorsementHistoryId: long *</text>
+<text class="property-text" x="10" y="110">○ endorseeAcctInfo: string *</text>
+<text class="property-text" x="10" y="135">○ endorseeBkCod: string *</text>
+<text class="property-text" x="10" y="160">○ endorseeMemo: string *</text>
+<text class="property-text" x="10" y="185">○ maskName: string *</text>
+</g>
+
+<g id="HistoryEndorserInfo" transform="translate(1020, 920)">
+<rect class="entity-box" width="200" height="175" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">HistoryEndorserInfo</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 EndorsementHistoryId: long *</text>
+<text class="property-text" x="10" y="110">○ endorserAcct: string *</text>
+<text class="property-text" x="10" y="135">○ endorserBank: string *</text>
+<text class="property-text" x="10" y="160">○ endorserName: string *</text>
+</g>
+
+<g id="HolderInfo" transform="translate(1270, 920)">
+<rect class="entity-box" width="200" height="200" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">HolderInfo</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 DepositCheckInfoId: long *</text>
+<text class="property-text" x="10" y="110">○ holderAcctNo: string *</text>
+<text class="property-text" x="10" y="135">○ holderBkCod: string *</text>
+<text class="property-text" x="10" y="160">○ holderName: string *</text>
+<text class="property-text" x="10" y="185">○ holderNo: string *</text>
+</g>
+
+<g id="PayeeInfo" transform="translate(1520, 920)">
+<rect class="entity-box" width="200" height="200" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">PayeeInfo</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 UserSignedSignaturePayloadId: long *</text>
+<text class="property-text" x="10" y="110">○ payeeAcctInfo: string *</text>
+<text class="property-text" x="10" y="135">○ payeeBkCod: string *</text>
+<text class="property-text" x="10" y="160">○ payeeIdNo: string *</text>
+<text class="property-text" x="10" y="185">○ payeeNo: string *</text>
+</g>
+
+<g id="Proof" transform="translate(20, 1220)">
+<rect class="entity-box" width="200" height="200" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">Proof</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 UserUnsignedDataId: long *</text>
+<text class="property-text" x="10" y="110">○ attachFile: string *</text>
+<text class="property-text" x="10" y="135">○ proofDate: string *</text>
+<text class="property-text" x="10" y="160">○ proofName: string *</text>
+<text class="property-text" x="10" y="185">○ proofNumber: string *</text>
+</g>
+
+<g id="ReturnCheckInfo" transform="translate(270, 1220)">
+<rect class="entity-box" width="200" height="100" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">ReturnCheckInfo</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 CheckDBExId: long?</text>
+</g>
+
+<g id="ReturnInfo" transform="translate(520, 1220)">
+<rect class="entity-box" width="200" height="150" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">ReturnInfo</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 ReturnCheckInfoId: long *</text>
+<text class="property-text" x="10" y="110">○ returnAcct: string *</text>
+<text class="property-text" x="10" y="135">○ returnBank: string *</text>
+</g>
+
+<g id="UserSignedInfo" transform="translate(770, 1220)">
+<rect class="entity-box" width="200" height="150" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">UserSignedInfo</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 CheckDBExId: long?</text>
+<text class="property-text" x="10" y="110">○ userSigndValue: string *</text>
+<text class="property-text" x="10" y="135">○ userSignedSignature: string *</text>
+</g>
+
+<g id="UserSignedSignaturePayload" transform="translate(1020, 1220)">
+<rect class="entity-box" width="200" height="100" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">UserSignedSignaturePayload</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 UserSignedInfoId: long?</text>
+</g>
+
+<g id="UserUnsignedData" transform="translate(1270, 1220)">
+<rect class="entity-box" width="200" height="175" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">UserUnsignedData</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 CheckDBExId: long?</text>
+<text class="property-text" x="10" y="110">○ client_ip: string *</text>
+<text class="property-text" x="10" y="135">○ comment: string *</text>
+<text class="property-text" x="10" y="160">○ memoList: string *</text>
+</g>
+
+<g id="EndorsementDB" transform="translate(1520, 1220)">
+<rect class="entity-box" width="200" height="300" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">EndorsementDB</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 CheckInfoDBId: long *</text>
+<text class="property-text" x="10" y="110">○ EndorseDate: DateTimeOffset *</text>
+<text class="property-text" x="10" y="135">○ endorseAcct: string *</text>
+<text class="property-text" x="10" y="160">○ endorseBank: string *</text>
+<text class="property-text" x="10" y="185">○ endorser: string *</text>
+<text class="property-text" x="10" y="210">○ endrseIdNo: string *</text>
+<text class="property-text" x="10" y="235">○ endrseeAcctInfo: string *</text>
+<text class="property-text" x="10" y="260">○ endrseeBkCod: string *</text>
+<text class="property-text" x="10" y="285">○ enendorsID: string *</text>
+</g>
+
+<g id="EndorsementExtendedDB" transform="translate(20, 1520)">
+<rect class="entity-box" width="200" height="375" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">EndorsementExtendedDB</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 CheckInfoDBId: long *</text>
+<text class="property-text" x="10" y="110">○ EndorseExtendedDate: DateTimeOffset *</text>
+<text class="property-text" x="10" y="135">○ endorseAcct: string *</text>
+<text class="property-text" x="10" y="160">○ endorseBank: string *</text>
+<text class="property-text" x="10" y="185">○ endorser: string *</text>
+<text class="property-text" x="10" y="210">○ endrseIdNo: string *</text>
+<text class="property-text" x="10" y="235">○ endrseeAcctInfo: string *</text>
+<text class="property-text" x="10" y="260">○ endrseeBkCod: string *</text>
+<text class="property-text" x="10" y="285">○ endrseeNo: string *</text>
+<text class="property-text" x="10" y="310">○ enendorsID: string *</text>
+<text class="property-text" x="10" y="335">○ status: string *</text>
+<text class="property-text" x="10" y="360">○ trnsfDate: string *</text>
+</g>
+
+<g id="PaidFTPRecordDB" transform="translate(270, 1520)">
+<rect class="entity-box" width="200" height="400" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">PaidFTPRecordDB</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="property-text" x="10" y="85">○ PaidFTPRecordDate: DateTimeOffset *</text>
+<text class="property-text" x="10" y="110">○ amt: int *</text>
+<text class="property-text" x="10" y="135">○ backup: string *</text>
+<text class="property-text" x="10" y="160">○ blank1: string *</text>
+<text class="property-text" x="10" y="185">○ blank2: string *</text>
+<text class="property-text" x="10" y="210">○ checkNo: string *</text>
+<text class="property-text" x="10" y="235">○ checkType: string *</text>
+<text class="property-text" x="10" y="260">○ drwrAcctNo: string *</text>
+<text class="property-text" x="10" y="285">○ exDate: string *</text>
+<text class="property-text" x="10" y="310">○ machineCode: string *</text>
+<text class="property-text" x="10" y="335">○ payeeBkCod: string *</text>
+<text class="property-text" x="10" y="360">○ payingBkCod: string *</text>
+<text class="property-text" x="10" y="385">○ reserve: string *</text>
+</g>
+
+<g id="ProofAttachFileDB" transform="translate(520, 1520)">
+<rect class="entity-box" width="200" height="175" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">ProofAttachFileDB</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="property-text" x="10" y="85">○ CreateDateTime: DateTimeOffset *</text>
+<text class="property-text" x="10" y="110">○ FileContent: string *</text>
+<text class="property-text" x="10" y="135">○ FileOrder: int *</text>
+<text class="fk-property" x="10" y="160">🔗 ProofId: long *</text>
+</g>
+
+<g id="ProofDB" transform="translate(770, 1520)">
+<rect class="entity-box" width="200" height="175" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">ProofDB</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="fk-property" x="10" y="85">🔗 CheckInfoDBId: long *</text>
+<text class="property-text" x="10" y="110">○ ProofDate: string *</text>
+<text class="property-text" x="10" y="135">○ ProofName: string *</text>
+<text class="property-text" x="10" y="160">○ ProofNumber: string *</text>
+</g>
+
+<g id="RefundInfoDB" transform="translate(1020, 1520)">
+<rect class="entity-box" width="200" height="200" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">RefundInfoDB</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="property-text" x="10" y="85">○ Bidders: string *</text>
+<text class="property-text" x="10" y="110">○ BiddersAccount: string *</text>
+<text class="fk-property" x="10" y="135">🔗 CheckInfoDBId: long *</text>
+<text class="property-text" x="10" y="160">○ ReFund: bool *</text>
+<text class="property-text" x="10" y="185">○ RefundInfoDate: DateTimeOffset *</text>
+</g>
+
+<g id="SignedDataMsgDB" transform="translate(1270, 1520)">
+<rect class="entity-box" width="200" height="375" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">SignedDataMsgDB</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="property-text" x="10" y="85">○ ReplyDateTime: DateTimeOffset?</text>
+<text class="property-text" x="10" y="110">○ RequestDateTime: DateTimeOffset?</text>
+<text class="property-text" x="10" y="135">○ RowRevision: byte[]</text>
+<text class="property-text" x="10" y="160">○ destID: string *</text>
+<text class="property-text" x="10" y="185">○ flagType: bool *</text>
+<text class="property-text" x="10" y="210">○ msgCode: string *</text>
+<text class="property-text" x="10" y="235">○ msgJsonReply: string</text>
+<text class="property-text" x="10" y="260">○ msgJsonRequest: string</text>
+<text class="property-text" x="10" y="285">○ seqNo: string</text>
+<text class="property-text" x="10" y="310">○ sourceID: string *</text>
+<text class="property-text" x="10" y="335">○ time: string *</text>
+<text class="property-text" x="10" y="360">○ txNo: string</text>
+</g>
+
+<g id="Custom_IdentityUser" transform="translate(1520, 1520)">
+<rect class="entity-box" width="200" height="1275" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">Custom_IdentityUser</text>
+<text class="pk-property" x="10" y="60">🔑 Id: string</text>
+<text class="property-text" x="10" y="85">○ AccessFailedCount: int *</text>
+<text class="property-text" x="10" y="110">○ Businesscode: string</text>
+<text class="property-text" x="10" y="135">○ Clientip: string</text>
+<text class="property-text" x="10" y="160">○ Companycode: string</text>
+<text class="property-text" x="10" y="185">○ ConcurrencyStamp: string</text>
+<text class="property-text" x="10" y="210">○ Email: string</text>
+<text class="property-text" x="10" y="235">○ EmailConfirmed: bool *</text>
+<text class="property-text" x="10" y="260">○ Initials: string</text>
+<text class="property-text" x="10" y="285">○ LastWorkDate: string</text>
+<text class="property-text" x="10" y="310">○ LockoutEnabled: bool *</text>
+<text class="property-text" x="10" y="335">○ LockoutEnd: DateTimeOffset?</text>
+<text class="property-text" x="10" y="360">○ Mbusinesscode: string</text>
+<text class="property-text" x="10" y="385">○ Msealcode: string</text>
+<text class="property-text" x="10" y="410">○ NiApproveData: string</text>
+<text class="property-text" x="10" y="435">○ NiApproveStatus: string</text>
+<text class="property-text" x="10" y="460">○ NiChgPassDate: string</text>
+<text class="property-text" x="10" y="485">○ NiChgPassList: string</text>
+<text class="property-text" x="10" y="510">○ NiChkLoginDate: string</text>
+<text class="property-text" x="10" y="535">○ NiChkSuspendStatus: string</text>
+<text class="property-text" x="10" y="560">○ NiLoginErrorTimes: string</text>
+<text class="property-text" x="10" y="585">○ NormalizedEmail: string</text>
+<text class="property-text" x="10" y="610">○ NormalizedUserName: string</text>
+<text class="property-text" x="10" y="635">○ PasswordHash: string</text>
+<text class="property-text" x="10" y="660">○ PhoneNumber: string</text>
+<text class="property-text" x="10" y="685">○ PhoneNumberConfirmed: bool *</text>
+<text class="property-text" x="10" y="710">○ RefreshToken: string</text>
+<text class="property-text" x="10" y="735">○ RefreshTokenExpiryTime: DateTimeOffset *</text>
+<text class="property-text" x="10" y="760">○ Res1: string</text>
+<text class="property-text" x="10" y="785">○ Res2: string</text>
+<text class="property-text" x="10" y="810">○ Res3: string</text>
+<text class="property-text" x="10" y="835">○ Res4: string</text>
+<text class="property-text" x="10" y="860">○ Res5: string</text>
+<text class="property-text" x="10" y="885">○ Sealcode: string</text>
+<text class="property-text" x="10" y="910">○ SecurityStamp: string</text>
+<text class="property-text" x="10" y="935">○ TwoFactorEnabled: bool *</text>
+<text class="property-text" x="10" y="960">○ Uallowed: string</text>
+<text class="property-text" x="10" y="985">○ Ubuild: string</text>
+<text class="property-text" x="10" y="1010">○ Ucontrol: string</text>
+<text class="property-text" x="10" y="1035">○ Udate: string</text>
+<text class="property-text" x="10" y="1060">○ Ugroup: string</text>
+<text class="property-text" x="10" y="1085">○ Uid: string *</text>
+<text class="property-text" x="10" y="1110">○ Umacro: string</text>
+<text class="property-text" x="10" y="1135">○ Uname: string</text>
+<text class="property-text" x="10" y="1160">○ Upass: string</text>
+<text class="property-text" x="10" y="1185">○ Urel: string</text>
+<text class="property-text" x="10" y="1210">○ UserName: string</text>
+<text class="property-text" x="10" y="1235">○ Ustatus: string</text>
+<text class="property-text" x="10" y="1260">○ Utime: string</text>
+</g>
+
+<g id="ControllerTrace" transform="translate(20, 1820)">
+<rect class="entity-box" width="200" height="575" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">ControllerTrace</text>
+<text class="pk-property" x="10" y="60">🔑 ControllerTraceId: long</text>
+<text class="property-text" x="10" y="85">○ ActionName: string</text>
+<text class="property-text" x="10" y="110">○ ControllerName: string</text>
+<text class="property-text" x="10" y="135">○ Index1: string</text>
+<text class="property-text" x="10" y="160">○ Index2: string</text>
+<text class="property-text" x="10" y="185">○ P_IsAuthenticated: bool?</text>
+<text class="property-text" x="10" y="210">○ P_Name: string</text>
+<text class="property-text" x="10" y="235">○ Req_ContentType: string</text>
+<text class="property-text" x="10" y="260">○ Req_LocalIP: string</text>
+<text class="property-text" x="10" y="285">○ Req_LocalPort: string</text>
+<text class="property-text" x="10" y="310">○ Req_Method: string</text>
+<text class="property-text" x="10" y="335">○ Req_Path: string</text>
+<text class="property-text" x="10" y="360">○ Req_Protocal: string</text>
+<text class="property-text" x="10" y="385">○ Req_Query: string</text>
+<text class="property-text" x="10" y="410">○ Req_RemoteIP: string</text>
+<text class="property-text" x="10" y="435">○ Req_RemotePort: string</text>
+<text class="property-text" x="10" y="460">○ Req_Scheme: string</text>
+<text class="property-text" x="10" y="485">○ Req_Timestamp: DateTimeOffset?</text>
+<text class="property-text" x="10" y="510">○ Res_Code: string</text>
+<text class="property-text" x="10" y="535">○ Res_Note: string</text>
+<text class="property-text" x="10" y="560">○ RouteName: string</text>
+</g>
+
+<g id="NIDictionary" transform="translate(270, 1820)">
+<rect class="entity-box" width="200" height="175" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">NIDictionary</text>
+<text class="pk-property" x="10" y="60">🔑 Id: long</text>
+<text class="property-text" x="10" y="85">○ Key: string</text>
+<text class="property-text" x="10" y="110">○ RowRevision: byte[]</text>
+<text class="property-text" x="10" y="135">○ Value: string</text>
+<text class="property-text" x="10" y="160">○ Volumn: string</text>
+</g>
+
+<g id="URLParam" transform="translate(520, 1820)">
+<rect class="entity-box" width="200" height="150" rx="5" />
+<rect class="entity-header" width="200" height="40" rx="5" />
+<rect class="entity-header" width="200" height="20" />
+<text class="entity-name" x="100" y="25" text-anchor="middle">URLParam</text>
+<text class="pk-property" x="10" y="60">🔑 URLParamId: long</text>
+<text class="fk-property" x="10" y="85">🔗 ControllerTraceId: long?</text>
+<text class="property-text" x="10" y="110">○ tag: string</text>
+<text class="property-text" x="10" y="135">○ value: string</text>
+</g>
+
+</svg>
+
+        </div>
+    </div>
+</body>
+</html>

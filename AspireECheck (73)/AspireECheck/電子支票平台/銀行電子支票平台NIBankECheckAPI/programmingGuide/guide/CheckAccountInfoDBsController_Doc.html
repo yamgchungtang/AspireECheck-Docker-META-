@@ -1,0 +1,397 @@
+﻿這是一份為您轉成 HTML 格式的 API 技術文件。您只需要將下方的代碼複製，並貼上儲存為一個 `.html` 檔案（例如 `ApiDocument.html`），然後使用任何瀏覽器開啟即可，裡面已經包含了基本的排版與樣式設計。
+
+```html
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CheckAccountInfoDBsController API 技術文件</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9fa;
+        }
+
+        .container {
+            background-color: #fff;
+            padding: 30px 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 10px;
+        }
+
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+            border-bottom: 1px solid #ecf0f1;
+            padding-bottom: 5px;
+        }
+
+        h3 {
+            color: #2980b9;
+            margin-top: 25px;
+        }
+
+        h4 {
+            color: #16a085;
+            margin-top: 20px;
+            font-size: 1.1em;
+        }
+
+        p, li {
+            font-size: 1rem;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        code {
+            font-family: Consolas, "Courier New", monospace;
+            background-color: #f1f2f6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #e74c3c;
+            font-size: 0.9em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            margin-bottom: 30px;
+            font-size: 0.95em;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px 15px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        tr:hover {
+            background-color: #f1f2f6;
+        }
+        /* HTTP Method Badges */
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.85em;
+            text-align: center;
+            min-width: 50px;
+        }
+
+        .badge-get {
+            background-color: #3498db;
+        }
+
+        .badge-post {
+            background-color: #2ecc71;
+        }
+
+        .badge-put {
+            background-color: #f39c12;
+        }
+
+        .badge-delete {
+            background-color: #e74c3c;
+        }
+
+        .note {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffeeba;
+            padding: 10px 15px;
+            margin: 10px 0;
+            color: #856404;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>CheckAccountInfoDBsController API 技術文件</h1>
+        <p>本文件提供 <code>CheckAccountInfoDBsController</code> 的技術規格與詳細資訊。該控制器繼承自 <code>NIController</code>，主要負責處理支票帳戶基本資料（<code>CheckAccountInfoDB</code>）的 CRUD 操作，並實作了包含「申請、審核、退回」的待處理（Pending）審核工作流程。</p>
+
+        <h2>總覽</h2>
+        <ul>
+            <li><strong>命名空間：</strong> <code>NIBankECheck.Controllers</code></li>
+            <li><strong>基礎路由：</strong> <code>/api/CheckAccountInfoDBs/[action]</code></li>
+            <li><strong>控制器類型：</strong> API 控制器 (<code>[ApiController]</code>)</li>
+            <li>
+                <strong>依賴注入 (DI) 服務：</strong>
+                <ul>
+                    <li><code>Identity_DbContext</code>: 處理支票與帳戶相關資料庫操作。</li>
+                    <li><code>UserManager&lt;Custom_IdentityUser&gt;</code>: 取得當前操作使用者資訊（用於操作追蹤）。</li>
+                    <li><code>INIDictionaryService</code>: 處理暫存/快取機制的服務，用於儲存與讀取 Pending（待核可）清單。</li>
+                </ul>
+            </li>
+            <li><strong>授權：</strong> 目前 <code>[Authorize]</code> 標籤被註解。若部署至正式環境需安全控管，應將其取消註解。</li>
+            <li><strong>操作追蹤：</strong> 審核流程相關端點皆掛載了 <code>[Trace]</code> 屬性標籤，會記錄操作者的名稱與公司代碼。</li>
+        </ul>
+
+        <h2>資料傳輸物件 (DTOs)</h2>
+        <p>在調用特定端點時使用到的內部紀錄結構：</p>
+        <ul>
+            <li>
+                <strong><code>AddCheckData</code> (Record)</strong>
+                <ul>
+                    <li><code>code</code> (string): 帳戶代碼 (drwrAcctNo)。</li>
+                    <li><code>nCount</code> (int): 要新增的支票數量。</li>
+                </ul>
+            </li>
+        </ul>
+
+        <h2>端點摘要</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>動作 (Action)</th>
+                    <th>方法</th>
+                    <th>路由 (Route)</th>
+                    <th>描述</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>GetCheckAccountInfoDBs</strong></td>
+                    <td><span class="badge badge-get">GET</span></td>
+                    <td><code>.../GetCheckAccountInfoDBs</code></td>
+                    <td>取得所有支票帳戶清單。</td>
+                </tr>
+                <tr>
+                    <td><strong>GetCheckAccountInfoDB</strong></td>
+                    <td><span class="badge badge-get">GET</span></td>
+                    <td><code>.../GetCheckAccountInfoDB/{id}</code></td>
+                    <td>透過主鍵 ID 取得支票帳戶。</td>
+                </tr>
+                <tr>
+                    <td><strong>GetCheckAccountInfoByAccountCode</strong></td>
+                    <td><span class="badge badge-get">GET</span></td>
+                    <td><code>.../GetCheckAccountInfoByAccountCode/{code}</code></td>
+                    <td>透過發票人帳號代碼取得支票帳戶。</td>
+                </tr>
+                <tr>
+                    <td><strong>PullOneByAccountCode</strong></td>
+                    <td><span class="badge badge-get">GET</span></td>
+                    <td><code>.../PullOneByAccountCode/{code}</code></td>
+                    <td>取號：取得並保留該帳戶下一個可用支票號碼。</td>
+                </tr>
+                <tr>
+                    <td><strong>AddMoreByAccountCodePending</strong></td>
+                    <td><span class="badge badge-post">POST</span></td>
+                    <td><code>.../AddMoreByAccountCodePending</code></td>
+                    <td><strong>[審核流程]</strong> 提交「新增可用支票數量」的申請。</td>
+                </tr>
+                <tr>
+                    <td><strong>ApproveAddMoreByAccountCodePending</strong></td>
+                    <td><span class="badge badge-post">POST</span></td>
+                    <td><code>.../ApproveAddMoreByAccountCodePending</code></td>
+                    <td><strong>[審核流程]</strong> 批准「新增可用支票數量」的申請。</td>
+                </tr>
+                <tr>
+                    <td><strong>DiscardAddMoreByAccountCodePending</strong></td>
+                    <td><span class="badge badge-post">POST</span></td>
+                    <td><code>.../DiscardAddMoreByAccountCodePending</code></td>
+                    <td><strong>[審核流程]</strong> 廢棄 (退回) 待處理的申請。</td>
+                </tr>
+                <tr>
+                    <td><strong>GetAddMoreByAccountCodePending</strong></td>
+                    <td><span class="badge badge-post">POST</span></td>
+                    <td><code>.../GetAddMoreByAccountCodePending</code></td>
+                    <td><strong>[審核流程]</strong> 取得待批准清單。</td>
+                </tr>
+                <tr>
+                    <td><strong>AddMoreByAccountCode</strong></td>
+                    <td><span class="badge badge-post">POST</span></td>
+                    <td><code>.../AddMoreByAccountCode/{code}/{nCount}</code></td>
+                    <td>直接增加指定帳戶的可用支票數量。</td>
+                </tr>
+                <tr>
+                    <td><strong>PostCheckAccountInfoDB</strong></td>
+                    <td><span class="badge badge-post">POST</span></td>
+                    <td><code>.../PostCheckAccountInfoDB</code></td>
+                    <td>新增一筆支票帳戶資料。</td>
+                </tr>
+                <tr>
+                    <td><strong>PutCheckAccountInfoDB</strong></td>
+                    <td><span class="badge badge-put">PUT</span></td>
+                    <td><code>.../PutCheckAccountInfoDB/{id}</code></td>
+                    <td>更新特定支票帳戶資料。</td>
+                </tr>
+                <tr>
+                    <td><strong>DeleteCheckAccountInfoDB</strong></td>
+                    <td><span class="badge badge-delete">DELETE</span></td>
+                    <td><code>.../DeleteCheckAccountInfoDB/{id}</code></td>
+                    <td>刪除特定支票帳戶資料。</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>詳細端點規格</h2>
+
+        <h3>1. 資料查詢 (Read)</h3>
+        <h4>GetCheckAccountInfoDBs</h4>
+        <ul>
+            <li><strong>方法：</strong> <span class="badge badge-get">GET</span></li>
+            <li><strong>描述：</strong> 讀取所有支票帳號資訊，由於是純讀取，使用了 <code>.AsNoTracking()</code> 提升效能。</li>
+            <li><strong>回傳：</strong> <code>200 OK</code> ( <code>IEnumerable&lt;CheckAccountInfoDB&gt;</code> )。</li>
+        </ul>
+
+        <h4>GetCheckAccountInfoDB</h4>
+        <ul>
+            <li><strong>方法：</strong> <span class="badge badge-get">GET</span></li>
+            <li><strong>參數：</strong> <code>id</code> (long) - 資料庫主鍵。</li>
+            <li><strong>回傳：</strong> <code>200 OK</code> (對應實體) 或 <code>404 Not Found</code>。</li>
+        </ul>
+
+        <h4>GetCheckAccountInfoByAccountCode</h4>
+        <ul>
+            <li><strong>方法：</strong> <span class="badge badge-get">GET</span></li>
+            <li><strong>參數：</strong> <code>code</code> (string) - 發票人帳號 (<code>drwrAcctNo</code>)。</li>
+            <li><strong>回傳：</strong> <code>200 OK</code> (對應實體)、<code>400 Bad Request</code> (缺少參數) 或 <code>404 Not Found</code>。</li>
+        </ul>
+
+        <hr>
+
+        <h3>2. 業務邏輯：支票取號與數量異動</h3>
+        <h4>PullOneByAccountCode</h4>
+        <ul>
+            <li><strong>方法：</strong> <span class="badge badge-get">GET</span></li>
+            <li><strong>描述：</strong> 取得指定帳號代碼的下一個可用支票號碼，同時將剩餘可用數量 (<code>availCheckCount</code>) 減 1，並更新當前號碼 (<code>checkNoNow</code>)。此操作會修改資料庫。</li>
+            <li><strong>參數：</strong> <code>code</code> (string) - 發票人帳號。</li>
+            <li>
+                <strong>回傳：</strong>
+                <ul>
+                    <li><code>200 OK</code>: 完整的支票號碼字串 (前綴 <code>checkNoPrefix</code> + 補零後的 <code>checkNoNow</code>)。</li>
+                    <li><code>400 Bad Request</code>: 無可用數量或號碼格式錯誤。</li>
+                    <li><code>409 Conflict</code>: 發生資料庫並發 (Concurrency) 衝突。</li>
+                </ul>
+            </li>
+            <li class="note"><strong>開發者備註：</strong> 捕獲了 <code>DbUpdateConcurrencyException</code>，避免對外暴露例外細節。數值遞增時會保持原有字串長度（左邊自動補零）。</li>
+        </ul>
+
+        <h4>AddMoreByAccountCode</h4>
+        <ul>
+            <li><strong>方法：</strong> <span class="badge badge-post">POST</span></li>
+            <li><strong>路由：</strong> <code>{code}/{nCount:int}</code></li>
+            <li><strong>描述：</strong> 直接將指定數量的支票加入該帳戶的可用支票總數中。</li>
+            <li>
+                <strong>參數：</strong>
+                <ul>
+                    <li><code>code</code> (string): 發票人帳號。</li>
+                    <li><code>nCount</code> (int): 欲新增的數量 (必須大於 0)。</li>
+                </ul>
+            </li>
+            <li>
+                <strong>回傳：</strong>
+                <ul>
+                    <li><code>200 OK</code>: <code>{ success = true, newCount = 新的總數 }</code></li>
+                    <li><code>400 Bad Request</code>: <code>nCount</code> 無效或發生數值溢位。</li>
+                    <li><code>409 Conflict</code>: 發生資料庫並發衝突。</li>
+                </ul>
+            </li>
+            <li class="note"><strong>開發者備註：</strong> 實作了 Entity Framework 的<strong>執行策略 (Execution Strategy)</strong> 處理瞬態錯誤，並手動開啟 Transaction <code>BeginTransactionAsync()</code> 確保資料一致性。</li>
+        </ul>
+
+        <hr>
+
+        <h3>3. 業務邏輯：審核流程 (Maker-Checker Flow)</h3>
+        <div class="note"><strong>注意：</strong> 本區塊的 API 透過 <code>INIDictionaryService</code> (例如 Redis) 將動作暫存，等待主管/覆核人員批准後才實際生效。<strong>所有請求皆掛載 <code>[Trace]</code> 進行稽核紀錄。</strong></div>
+
+        <h4>AddMoreByAccountCodePending</h4>
+        <ul>
+            <li><strong>方法：</strong> <span class="badge badge-post">POST</span></li>
+            <li><strong>描述：</strong> 提交「新增可用支票數量」的申請，資料將被序列化並存入 Pending 佇列。</li>
+            <li><strong>Body (JSON)：</strong> <code>AddCheckData</code> (包含 <code>code</code> 和 <code>nCount</code>)。</li>
+            <li><strong>回傳：</strong> 成功則回傳 Base64 編碼的 JSON 字串 (包含待審核資料)，失敗回傳空字串。</li>
+            <li class="note"><strong>開發者備註：</strong> 會將 <code>Pending_Result_Model</code> 轉為 JSON，再轉為 <strong>Base64</strong> 格式儲存。</li>
+        </ul>
+
+        <h4>ApproveAddMoreByAccountCodePending</h4>
+        <ul>
+            <li><strong>方法：</strong> <span class="badge badge-post">POST</span></li>
+            <li><strong>描述：</strong> 批准待處理的新增數量請求。</li>
+            <li><strong>Body (Text/JSON string)：</strong> 由申請端點返回的 <strong>Base64 編碼字串</strong>。</li>
+            <li><strong>回傳：</strong> 若驗證成功，將自動反解碼字串，並呼叫內部的 <code>AddMoreByAccountCode</code> 方法實際執行資料庫更新；若不在待核可清單內，回傳 <code>400 Bad Request</code>。</li>
+        </ul>
+
+        <h4>DiscardAddMoreByAccountCodePending</h4>
+        <ul>
+            <li><strong>方法：</strong> <span class="badge badge-post">POST</span></li>
+            <li><strong>描述：</strong> 廢棄/退回待處理的新增數量請求。</li>
+            <li><strong>Body (Text/JSON string)：</strong> 申請時返回的 Base64 字串。</li>
+            <li><strong>回傳：</strong> <code>Result_Model</code>，表示移除狀態。會從 Dictionary 服務的 Pending 清單中移除。</li>
+        </ul>
+
+        <h4>GetAddMoreByAccountCodePending</h4>
+        <ul>
+            <li><strong>方法：</strong> <span class="badge badge-post">POST</span></li>
+            <li><strong>描述：</strong> 檢索目前的待批准清單。</li>
+            <li><strong>參數 (Query/Body)：</strong> <code>DateTimeRange dtRange</code>, <code>long nMode</code>。</li>
+            <li><strong>回傳：</strong> <code>StringList_Result_Model</code>，其 <code>strList</code> 屬性包含所有待審核的 Base64 紀錄清單。</li>
+        </ul>
+
+        <hr>
+
+        <h3>4. 資料修改 (Create, Update, Delete)</h3>
+
+        <h4>PostCheckAccountInfoDB</h4>
+        <ul>
+            <li><strong>方法：</strong> <span class="badge badge-post">POST</span></li>
+            <li><strong>描述：</strong> 新增一筆帳號資料至資料庫。</li>
+            <li><strong>Body：</strong> <code>CheckAccountInfoDB</code> 物件。</li>
+            <li><strong>回傳：</strong> <code>201 Created</code> 附帶新建的資源位置；若失敗則回傳 <code>400 Bad Request</code>。</li>
+        </ul>
+
+        <h4>PutCheckAccountInfoDB</h4>
+        <ul>
+            <li><strong>方法：</strong> <span class="badge badge-put">PUT</span></li>
+            <li><strong>路由：</strong> <code>{id:long}</code></li>
+            <li><strong>描述：</strong> 變更指定的帳號資料。</li>
+            <li><strong>Body：</strong> <code>CheckAccountInfoDB</code> 物件。</li>
+            <li><strong>回傳：</strong> <code>200 OK</code> (更新成功)、<code>400 Bad Request</code> (網址 ID 與 Body ID 不符) 或 <code>404 Not Found</code> (處理並發時發現找不到該筆資料)。</li>
+        </ul>
+
+        <h4>DeleteCheckAccountInfoDB</h4>
+        <ul>
+            <li><strong>方法：</strong> <span class="badge badge-delete">DELETE</span></li>
+            <li><strong>路由：</strong> <code>{id:long}</code></li>
+            <li><strong>描述：</strong> 刪除指定 Id 的帳號資料。</li>
+            <li><strong>回傳：</strong> <code>200 OK</code> 或 <code>404 Not Found</code>。</li>
+        </ul>
+
+    </div>
+
+</body>
+</html>
+
+```

@@ -1,0 +1,236 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>API 7.0 EnqueryPayee 資料流程圖</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f5f7fa;
+            margin: 0;
+            padding: 24px;
+            color: #222;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            color: #2e5da0;
+            border-left: 5px solid #2e5da0;
+            padding-left: 12px;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: .9rem;
+            margin-bottom: 24px;
+            padding-left: 17px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 12px rgba(0,0,0,.09);
+            padding: 32px;
+            max-width: 960px;
+            margin: 0 auto;
+            overflow-x: auto;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 24px;
+            font-size: .82rem;
+            border-top: 1px solid #eee;
+            padding-top: 14px;
+        }
+
+        .li {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 28px;
+            font-size: .84rem;
+        }
+
+        th {
+            background: #2e5da0;
+            color: #fff;
+            padding: 8px 14px;
+            text-align: left;
+        }
+
+        td {
+            padding: 7px 14px;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+        }
+
+        tr:nth-child(even) td {
+            background: #f8f9fb;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: .78rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .ok {
+            background: #2e7d32;
+        }
+
+        .err {
+            background: #c62828;
+        }
+
+        .warn {
+            background: #e65100;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>API 7.0 — EnqueryPayee 資料流程圖</h1>
+    <p class="subtitle">POST /ECHECK_API/V1/inquiry/holdersCheck　|　InGoingController.cs</p>
+
+    <div class="card">
+        <div class="mermaid">
+            flowchart TD
+
+            A(["POST /ECHECK_API/V1/inquiry/holdersCheck"])
+
+            subgraph ENTRY["① EnqueryPayee — 入口 Action"]
+            B["接收 SignedDataMultiSignatureDto"]
+            C["ToGeneric 解包為 Request-UnsignedDataPayload7_3"]
+            DNULL{"request == null?"}
+            ERR0120(["❌ BadRequest rCode=0120 Missing payload"])
+            HMA["HandleMessageAsync\nprocessFunc = EnqueryPayee01\nSave to SignedDataMsgDBs"]
+            UPDDB["UpdateSignedDataResponseAsync\ntxNo to DB"]
+            CHKSUC{"success = false?"}
+            ERRSUC(["❌ BadRequest response"])
+            CHKUPD{"updateSuccess = false?"}
+            ERR0363(["❌ BadRequest rCode=0363"])
+            OKRES(["✅ Ok SignedDataResponseMsg7_3"])
+
+            B --> C --> DNULL
+            DNULL -- 是 --> ERR0120
+            DNULL -- 否 --> HMA --> UPDDB --> CHKSUC
+            CHKSUC -- 是 --> ERRSUC
+            CHKSUC -- 否 --> CHKUPD
+            CHKUPD -- 是 --> ERR0363
+            CHKUPD -- 否 --> OKRES
+            end
+
+            subgraph EP01["② EnqueryPayee01 — 核心查詢邏輯"]
+            P1["CreateResponseFromRequest rCode=0000"]
+            P2["取得 payloadObj\nrequest.transData.userUnsignedData"]
+            P3["checkinfo = payloadObj\n(UnsignedDataPayload7_3 直接使用)"]
+            P4["Query CheckAccountInfoDBs\nWHERE drwrAcctNo == payeeAcctInfo.Trim('0')\nAsNoTracking"]
+            P5{"existing != null?"}
+            P6["signedDataResponseMsg7_3.holderName\n= existing.drwr"]
+            P7["rCode = 0010\nrCodeDesc = 查無戶名"]
+            P8(["✅ Ok SignedDataResponseMsg7_3\n含 holderName 或 rCode=0010"])
+            P9(["❌ BadRequest rCode=0363\nException"])
+
+            P1 --> P2 --> P3 --> P4 --> P5
+            P5 -- "是-找到戶名" --> P6 --> P8
+            P5 -- "否-查無紀錄" --> P7 --> P8
+            P4 -. "Exception" .-> P9
+            end
+
+            A --> B
+            HMA -. "processFunc calls" .-> P1
+
+            style ENTRY fill:#eef4ff,stroke:#4a6fa5,stroke-width:2px
+            style EP01  fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+            style A       fill:#2e5da0,color:#fff,stroke:none
+            style OKRES   fill:#2e7d32,color:#fff,stroke:none
+            style ERR0120 fill:#c62828,color:#fff,stroke:none
+            style ERRSUC  fill:#c62828,color:#fff,stroke:none
+            style ERR0363 fill:#c62828,color:#fff,stroke:none
+            style P8      fill:#2e7d32,color:#fff,stroke:none
+            style P9      fill:#c62828,color:#fff,stroke:none
+            style P7      fill:#e65100,color:#fff,stroke:none
+        </div>
+
+        <div class="legend">
+            <div class="li"><div class="dot" style="background:#2e5da0"></div>HTTP 入口</div>
+            <div class="li"><div class="dot" style="background:#eef4ff;border:2px solid #4a6fa5"></div>① EnqueryPayee 入口 Action</div>
+            <div class="li"><div class="dot" style="background:#e8f5e9;border:2px solid #388e3c"></div>② EnqueryPayee01 核心查詢邏輯</div>
+            <div class="li"><div class="dot" style="background:#2e7d32"></div>成功 (200 Ok)</div>
+            <div class="li"><div class="dot" style="background:#c62828"></div>失敗 (400 BadRequest)</div>
+            <div class="li"><div class="dot" style="background:#e65100"></div>查無資料 (rCode=0010)</div>
+        </div>
+
+        <table>
+            <thead>
+                <tr><th>步驟</th><th>位置</th><th>動作說明</th><th>回傳代碼</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>① 入口</td>
+                    <td><code>EnqueryPayee</code></td>
+                    <td>解包 DTO → 檢查 payload → HandleMessageAsync → UpdateSignedDataResponseAsync</td>
+                    <td><span class="badge err">0120</span> <span class="badge err">0363</span></td>
+                </tr>
+                <tr>
+                    <td>②-A</td>
+                    <td><code>EnqueryPayee01</code></td>
+                    <td>取得 <code>payloadObj</code>（<code>UnsignedDataPayload7_3</code> 直接使用，無 AutoMapper）</td>
+                    <td>—</td>
+                </tr>
+                <tr>
+                    <td>②-B</td>
+                    <td><code>EnqueryPayee01</code></td>
+                    <td>Query <code>CheckAccountInfoDBs WHERE drwrAcctNo == payeeAcctInfo.Trim('0')</code>（AsNoTracking）</td>
+                    <td>—</td>
+                </tr>
+                <tr>
+                    <td>②-C 找到</td>
+                    <td><code>EnqueryPayee01</code></td>
+                    <td><code>holderName = existing.drwr</code>，回傳戶名</td>
+                    <td><span class="badge ok">0000</span></td>
+                </tr>
+                <tr>
+                    <td>②-C 查無</td>
+                    <td><code>EnqueryPayee01</code></td>
+                    <td>查無 <code>CheckAccountInfoDB</code> 紀錄</td>
+                    <td><span class="badge warn">0010</span> 查無戶名</td>
+                </tr>
+                <tr>
+                    <td>②-D</td>
+                    <td><code>EnqueryPayee01</code></td>
+                    <td>一般 Exception 捕獲</td>
+                    <td><span class="badge err">0363</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    flowchart: { curve: 'basis', padding: 20, nodeSpacing: 40, rankSpacing: 50 }
+  });</script>
+</body>
+</html>

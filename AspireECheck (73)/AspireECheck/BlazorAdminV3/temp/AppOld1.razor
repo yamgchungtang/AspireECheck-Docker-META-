@@ -1,0 +1,62 @@
+﻿@using System.Globalization
+@using Microsoft.AspNetCore.Localization
+@inject IJSRuntime JS
+
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>影像電腦股份有限公司 | 客戶 軟/硬 體維護系統</title>
+    <base href="/" />
+    <link rel="stylesheet" href="bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="BlazorAdminV3.styles.css" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+
+    <!-- Load Kendo UI Styles -->
+    <link rel="stylesheet" href="https://kendo.cdn.telerik.com/2024.1.119/styles/kendo.default-v2.min.css" />
+
+    <!-- Ensure jQuery is loaded -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- Load the latest Kendo UI Scripts -->
+    <script src="https://kendo.cdn.telerik.com/2024.1.119/js/kendo.all.min.js"></script>
+
+    <!-- Kendo UI Language and Culture Scripts -->
+    <script src="https://kendo.cdn.telerik.com/2024.1.119/js/cultures/kendo.culture.zh-TW.min.js"></script>
+    <script src="https://kendo.cdn.telerik.com/2024.1.119/js/messages/kendo.messages.zh-TW.min.js"></script>
+
+    <!-- Load Traditional Chinese Language Pack -->
+    @* <script src="kendo-Hant.js"></script> *@
+
+    <!-- Initialize Kendo UI Culture -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            kendo.culture("zh-TW");
+        });
+    </script>
+
+    <HeadOutlet />
+</head>
+
+<body>
+    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+
+</html>
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("kendo.culture", "zh-TW");
+        }
+    }
+}

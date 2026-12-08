@@ -1,0 +1,285 @@
+﻿@page "/refreshex"
+
+
+@rendermode InteractiveServer
+
+@using System.Net;
+@using System.Net.Http;
+@using System.Net.Http.Headers
+@using System.ComponentModel.DataAnnotations
+@using BlazorAdminV3
+@using BlazorAdminV3.Models
+@using BlazorAdminV3.Common
+@using BlazorAdminV3.Services
+@using Microsoft.AspNetCore.Antiforgery
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@inject IHttpClientFactory httpClientFactory
+@inject IHttpContextAccessor httpContextAccessor
+@inject IAntiforgery Antiforgery
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject NavigationManager NavigationManager
+@inject CheckQueryInGoingService QueryService
+@inject DictionaryService dictionaryService
+
+<div class="demo-section" style="height:100%; display: flex; align-items: center; justify-content: center;">
+    @if (ValidLogin)
+    {
+        <div class="demo-alert demo-alert-success" role="alert">
+            <TelerikLoader Visible="true"
+            Size="@ThemeConstants.Loader.Size.Small"
+            ThemeColor="@ThemeConstants.Loader.ThemeColor.Primary"
+            Type="@LoaderType.InfiniteSpinner" />
+            &nbsp;
+            你已登入客戶 軟/硬 體維護系統，現正回到首頁...
+        </div>
+    }
+    else
+    {
+        @if (ValidSubmit)
+        {
+            <div class="demo-alert demo-alert-success" role="alert">
+                <TelerikLoader Visible="true"
+                Size="@ThemeConstants.Loader.Size.Small"
+                ThemeColor="@ThemeConstants.Loader.ThemeColor.Primary"
+                Type="@LoaderType.InfiniteSpinner" />
+                &nbsp;
+                正令牌刷新，請稍後...
+            </div>
+        }
+        else
+        {
+            <table style="width:450px; border-collapse:separate; padding:5px; border-radius:10px; border:2px solid #BDC7D7;">
+                <tr>
+                    <td align="center" valign="middle" style="height:125px;">
+                        <div align="center" valign="middle" class="form-group">
+                            <h1>影像電腦股份有限公司</h1>
+                            <h1 style="margin-bottom: 0px;">銀行電子支票平台</h1>
+                            <h3 style="margin-bottom: 0px;">令牌刷新</h3>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="center" valign="middle">
+                        <hr style="margin-top: 0px; margin-bottom: 16px;" />
+                    </td>
+                </tr>
+               
+                <tr>
+                    <TelerikButton OnClick="@RefreshButton"
+                                   ButtonType="@ButtonType.Button"
+                                   ThemeColor="Light"
+                                   Icon="@SvgIcon.FilterClear">
+                        令牌刷新（手動）
+                    </TelerikButton>
+                </tr>
+                <tr>
+                    <td align="center" style="padding-top:8px; font-size:0.85em; color:#888;">
+                        自動刷新現由伺服器端背景服務（NIBankECheckTokenRefreshHostedService）負責，
+                        不再需要保持此頁面開啟。此按鈕僅供立即手動刷新/診斷之用。
+                    </td>
+                </tr>
+                @if (!string.IsNullOrEmpty(_lastRefreshStatus))
+                {
+                    <tr>
+                        <td align="center" style="padding-top:8px; font-size:0.9em; color:#666;">
+                            @_lastRefreshStatus
+                        </td>
+                    </tr>
+                }
+            </table>
+        }
+    }
+</div>
+<style>
+    .demo-notification {
+    position: absolute;
+    }
+
+    .demo-notification .k-notification {
+    width: 530px;
+    }
+
+    .notification-parent {
+    position: relative;
+    height: 70px;
+    }
+
+    .k-notification-container {
+    margin: 6px 0;
+    }
+
+    #demo-runner {
+    height: 320px;
+    }
+</style>
+
+@code {
+    [CascadingParameter]
+    private DialogFactory Dialogs { get; set; }
+    //----------//----------//----------//----------//----------//
+    private swagger1Client _client;
+    private swagger1Client _client2;
+    //-----
+    private BlazorAppContext blazorAppContext = new();
+    //----------
+    TelerikForm FormRef { get; set; }
+    //-----
+    public InputLoginDtViewing EditItem { get; set; } = new InputLoginDtViewing(); //20241224_David
+    //----------
+    public FormValidationMessageType ValidationMessageType { get; set; } = FormValidationMessageType.Tooltip;
+    public List<FormValidationMessageType> ValidationMessageTypes { get; set; } = new List<FormValidationMessageType>()
+    {
+        FormValidationMessageType.None,
+        FormValidationMessageType.Inline,
+        FormValidationMessageType.Tooltip
+    };
+
+    //----------
+    private bool isEditable { get; set; } = true;
+    //------
+    private static bool validateOperation { get; set; } = true;
+    //----------
+    public bool ValidLogin { get; set; } = false;
+    public bool ValidSubmit { get; set; } = false;
+    private string? _requestVerificationToken;
+
+
+    /// <summary>Last refresh outcome, shown in the UI - previously this result was silently discarded, so a
+    /// failing refresh (bad/expired refresh token, network error, etc.) gave no feedback at all, not even in
+    /// the auto-refresh loop where nothing else was watching it either.</summary>
+    private string? _lastRefreshStatus;
+
+    private async Task RefreshButton()
+    {
+        try
+        {
+            var re = await QueryService.RefreshToken();
+            _lastRefreshStatus = re switch
+            {
+                null => $"[{DateTime.Now:HH:mm:ss}] 刷新失敗：回應為空。",
+                { ErrorCode: "0" } => $"[{DateTime.Now:HH:mm:ss}] 令牌刷新成功。",
+                _ => $"[{DateTime.Now:HH:mm:ss}] 刷新失敗（錯誤代碼={re.ErrorCode}）：{re.Message}",
+            };
+        }
+        catch (Exception ex)
+        {
+            _lastRefreshStatus = $"[{DateTime.Now:HH:mm:ss}] 刷新時發生例外：{ex.Message}";
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // The client-side "啟動/停止自動令牌刷新" loop (StartRefreshButton/StopRefreshButton/RunRefreshLoopAsync)
+    // that used to live here was removed: NIBankECheckTokenRefreshHostedService (registered in Program.cs)
+    // now owns proactive refresh for the lifetime of the server process, independent of whether anyone has
+    // this page open. Keeping a second, page-scoped loop around would just risk racing the hosted service
+    // over the same shared refresh token with no coordination between the two. RefreshButton() above is now
+    // purely a manual "refresh right now" / diagnostic trigger.
+
+    //----------//----------//----------//----------//----------//
+    protected override async Task OnInitializedAsync()
+    {
+      
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadStateAsync();
+
+            // This page had no access guard at all - unlike the "shared by all logged-in users" NIBankECheck
+            // token itself (intentional), that's a real gap: anyone who finds this URL could refresh (or,
+            // before the earlier bug fix, corrupt) the one token every user of this app depends on. This
+            // project has no ASP.NET Core [Authorize]/authentication-scheme pipeline configured (confirmed:
+            // no AddAuthentication/AddAuthorization in Program.cs, no [Authorize] attributes anywhere in
+            // Components/), so a real [Authorize] attribute here would either no-op or throw rather than
+            // protect anything. Instead this mirrors the same lightweight convention the rest of the app
+            // uses elsewhere (check blazorAppContext.Token from session storage, redirect to /login if
+            // absent) - a minimal, consistent guard, not equivalent to real authorization. If most of the
+            // rest of this app has the same gap, that's a larger, separate concern than this one page.
+            if (string.IsNullOrEmpty(blazorAppContext?.Token))
+            {
+                NavigationManager.NavigateTo("/login");
+                return;
+            }
+
+            StateHasChanged();
+        }
+    }
+    //----------//----------//----------//----------//
+    private async Task LoadStateAsync()
+    {
+        try
+        {
+            var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+
+            // Previously: JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "")
+            // - passing "" to Newtonsoft when there's no cached context (e.g. a fresh session that never hit
+            // a page that saves one) throws rather than returning null, so this page would fail outright
+            // instead of just starting from a blank context.
+            blazorAppContext = (result.Success && !string.IsNullOrEmpty(result.Value))
+                ? JsonConvert.DeserializeObject<BlazorAppContext>(result.Value) ?? new()
+                : new();
+
+            // Previously: httpContextAccessor.HttpContext.Connection?.RemoteIpAddress.ToString() and
+            // (int)httpContextAccessor.HttpContext.Connection?.RemotePort - HttpContext itself can be null
+            // here (IHttpContextAccessor.HttpContext is only reliably non-null during the synchronous part of
+            // the original request; this runs later, from OnAfterRenderAsync, on a persistent Blazor Server
+            // circuit), and RemoteIpAddress could be null even when Connection isn't - either would NRE/throw
+            // an InvalidOperationException on the (int) cast. This is only used for diagnostic/logging
+            // context (client IP/port alongside token refreshes), so falling back to null/0 is fine.
+            var httpContext = httpContextAccessor.HttpContext;
+            blazorAppContext.CurrentUserIP = httpContext?.Connection?.RemoteIpAddress?.ToString();
+
+            if (blazorAppContext.CurrentUserIP != null && httpContext is not null)
+            {
+                var forwardedHeaders = httpContext.Request.Headers["X-Forwarded-For"];
+
+                // Previously: IPAddress.Parse(...) - X-Forwarded-For is a client-supplied header (unless a
+                // trusted reverse proxy strips/rewrites it), so a malformed value would throw FormatException
+                // here. TryParse leaves CurrentUserIP at the direct RemoteIpAddress instead of throwing.
+                if (forwardedHeaders.Count > 0 && IPAddress.TryParse(forwardedHeaders[0], out var forwardedIp))
+                {
+                    blazorAppContext.CurrentUserIP = forwardedIp.ToString();
+                }
+            }
+
+            blazorAppContext.CurrentUserPort = httpContext?.Connection?.RemotePort ?? 0;
+        }
+        catch (Exception)
+        {
+            // Best-effort: CurrentUserIP/CurrentUserPort are diagnostic context only, not required for the
+            // page's actual refresh functionality - don't let a failure here block the page from loading.
+            blazorAppContext ??= new();
+        }
+    }
+
+    private void EnsureAntiforgeryToken()
+    {
+        try
+        {
+            var ctx = httpContextAccessor.HttpContext;
+            if (ctx is null) return;
+
+            var tokens = Antiforgery.GetAndStoreTokens(ctx);
+            _requestVerificationToken = tokens.RequestToken;
+        }
+        catch
+        {
+            _requestVerificationToken = null;
+        }
+    }
+
+    private void AddAntiforgeryHeader(HttpClient httpClient)
+    {
+        if (string.IsNullOrWhiteSpace(_requestVerificationToken)) return;
+
+        httpClient.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
+        httpClient.DefaultRequestHeaders.Add("X-CSRF-TOKEN", _requestVerificationToken);
+    }
+}
+
+
+
+

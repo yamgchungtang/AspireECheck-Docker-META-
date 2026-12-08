@@ -1,0 +1,300 @@
+﻿欄位 類型 長度 必要性 說明
+checkNo String 9 必要 支票號碼，前 2 位為英文字軌，後 7
+位為數字
+checkD String 8 必要 發票日，格式為 yyyyMMdd
+(西元年)
+currCod String 3 必要 幣別代號，固定使用"TWD"台幣
+amt Number 1..10 必要 金額，單位為元，必須為整數
+checkType String 2 必要 票據種類，如以下值：
+"61": 電子支票
+"62": 電子本行支票
+payingBkCod String 9 必要 付款行代號，其格式為 2 碼交換區碼
++3 碼銀行代碼+4 碼分行代碼
+交換區碼：
+(01)台北市、新北市、基隆市、宜蘭
+縣
+(07)桃園市
+(08)新竹縣市
+(03)台中市、彰化縣、南投縣、苗栗
+縣、雲林縣
+(14)嘉義縣市
+(04)台南市
+(05)高雄市、屏東縣
+userUnsignedData Object 不限 必要 簽發申請交易中無需發票人簽
+章與加密之欄位。
+53
+(19)花蓮縣
+(20)台東縣
+(21)澎湖縣
+drwrAcctNo String 9 必要 發票人帳號(支存帳號)
+payeeBkCod String 7 必要 提示行代號
+payeeAcctInfo String 16 必要 執票人帳號，受款人之銀行往來帳
+號，右靠左補 0，需填滿 16 位
+payeeNo String 2 必要 執票人身份識別代碼:
+"01":企業戶統編
+"02":個人戶手機號碼
+"03":個人戶戶名
+"04":個人戶統編未 4 碼
+payeeIdNo String 1..534 必要 執票人身份資訊，依據「身份識別代
+碼」可以是：
+企業戶：統一編號
+個人戶：
+手機號號/戶名/統編未 4 碼三擇 1
+戶名涉及中文採用數位發展部之
+「 CNS11643 中文標準交換碼全字
+庫」進行編碼轉換與比對
+本欄位採用 CNS11643 編碼後，再以
+Base64 進行編碼。
+
+
+
+
+
+
+欄位 類型 長度 必要性 說明
+54
+checkNo String 9 必要 支票號碼，前 2 位為英文字軌，後 7
+位為數字
+checkD String 8 必要 發票日，
+格式為 yyyyMMdd(西元年)
+currCod String 3 必要 幣別代號，固定使用"TWD"台幣
+amt Number 1..10 必要 金額，單位為元，必須為整數
+checkType String 2 必要 票據種類，如以下值：
+"61": 電子支票
+"62": 電子本行支票
+payingBkCod String 9 必要 付款行代號，其格式為 2 碼交換區碼
++3 碼銀行代碼+4 碼分行代碼
+交換區碼：
+(01)台北市、新北市、基隆市、宜蘭
+縣
+(07)桃園市
+(08)新竹縣市
+(03)台中市、彰化縣、南投縣、苗栗
+縣、雲林縣
+(14)嘉義縣市
+(04)台南市
+(05)高雄市、屏東縣
+(19)花蓮縣
+(20)台東縣
+(21)澎湖縣
+drwrAcctNo String 9 必要 發票人帳號(支存帳號)
+endrseeBkCod String 7 必要 被背書人銀行代號
+如 txType=”03””則為改存銀行代號
+55
+trnsfDate String 8 必要 轉讓日期，
+格式為 yyyyMMdd(西元年)
+endrseeAcctInfo String 16 必要 被背書人帳號，被背書人銀行往來帳
+號，右靠左補 0，需填滿 16 位
+如 txType=”03”則為改存帳號
+endrseeNo String 2 必要 被背書人身份識別代碼：
+"01":企業戶統編
+"02":個人戶手機號碼
+"03":個人戶戶名
+"04":個人戶統編未 4 碼
+endrseIdNo String 1..534 必要 被背書人身份資訊，依據「身份識別
+代碼」可以是：
+企業戶：統一編號
+個人戶：
+手機號號/戶名/統編未 4 碼三擇 1
+戶名涉及中文採用數位發展部之
+「 CNS11643 中文標準交換碼全字
+庫」進行編碼轉換與比對
+本欄位採用 CNS11643 編碼後，再以
+Base64 進行編碼。
+exuserSignValue String 不限 必要
+前手簽章值，以 Base64 編碼
+簽章值是指發票人或前手背書轉讓人
+的 PKCS#7 封包（userSignedSignature
+或 endrserSignedSignature）內的簽章
+值。
+
+System.Text.Json.JsonException
+  HResult=0x80131500
+  Message=The JSON value could not be converted to NIECheckCommon.Models.UserSignedPayload. Path: $.payload | LineNumber: 0 | BytePositionInLine: 325.
+  Source=System.Text.Json
+  StackTrace: 
+   於 System.Text.Json.ThrowHelper.ThrowJsonException_DeserializeUnableToConvertValue(Type propertyType)
+   於 System.Text.Json.Serialization.Converters.ObjectDefaultConverter`1.OnTryRead(Utf8JsonReader& reader, Type typeToConvert, JsonSerializerOptions options, ReadStack& state, T& value)
+   於 System.Text.Json.Serialization.JsonConverter`1.TryRead(Utf8JsonReader& reader, Type typeToConvert, JsonSerializerOptions options, ReadStack& state, T& value, Boolean& isPopulatedValue)
+   於 System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1.ReadJsonAndSetMember(Object obj, ReadStack& state, Utf8JsonReader& reader)
+   於 System.Text.Json.Serialization.Converters.ObjectDefaultConverter`1.OnTryRead(Utf8JsonReader& reader, Type typeToConvert, JsonSerializerOptions options, ReadStack& state, T& value)
+   於 System.Text.Json.Serialization.JsonConverter`1.TryRead(Utf8JsonReader& reader, Type typeToConvert, JsonSerializerOptions options, ReadStack& state, T& value, Boolean& isPopulatedValue)
+   於 System.Text.Json.Serialization.JsonConverter`1.ReadCore(Utf8JsonReader& reader, T& value, JsonSerializerOptions options, ReadStack& state)
+   於 System.Text.Json.Serialization.Metadata.JsonTypeInfo`1.ContinueDeserialize(ReadBufferState& bufferState, JsonReaderState& jsonReaderState, ReadStack& readStack, T& value)
+   於 System.Text.Json.Serialization.Metadata.JsonTypeInfo`1.<DeserializeAsync>d__1.MoveNext()
+   於 System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable`1.ConfiguredValueTaskAwaiter.GetResult()
+   於 System.Net.Http.Json.HttpContentJsonExtensions.<ReadFromJsonAsyncCore>d__12`1.MoveNext()
+   於 BlazorAdminV3.Components.Shared.ECheck.SendCheck3.<OnAfterRenderAsync>d__14.MoveNext() 在 C:\DockerWorks\AspireECheck\BlazorAdminV3\BlazorAdminV3\Components\Shared\ECheck\SendCheck3.razor:行 281 中
+
+  此例外狀況原先在此呼叫堆疊擲回: 
+    System.Text.Json.ThrowHelper.ThrowJsonException_DeserializeUnableToConvertValue(System.Type)
+    System.Text.Json.Serialization.Converters.ObjectDefaultConverter<T>.OnTryRead(ref System.Text.Json.Utf8JsonReader, System.Type, System.Text.Json.JsonSerializerOptions, ref System.Text.Json.ReadStack, out T)
+    System.Text.Json.Serialization.JsonConverter<T>.TryRead(ref System.Text.Json.Utf8JsonReader, System.Type, System.Text.Json.JsonSerializerOptions, ref System.Text.Json.ReadStack, out T, out bool)
+    System.Text.Json.Serialization.Metadata.JsonPropertyInfo<T>.ReadJsonAndSetMember(object, ref System.Text.Json.ReadStack, ref System.Text.Json.Utf8JsonReader)
+    System.Text.Json.Serialization.Converters.ObjectDefaultConverter<T>.OnTryRead(ref System.Text.Json.Utf8JsonReader, System.Type, System.Text.Json.JsonSerializerOptions, ref System.Text.Json.ReadStack, out T)
+    System.Text.Json.Serialization.JsonConverter<T>.TryRead(ref System.Text.Json.Utf8JsonReader, System.Type, System.Text.Json.JsonSerializerOptions, ref System.Text.Json.ReadStack, out T, out bool)
+    System.Text.Json.Serialization.JsonConverter<T>.ReadCore(ref System.Text.Json.Utf8JsonReader, out T, System.Text.Json.JsonSerializerOptions, ref System.Text.Json.ReadStack)
+    System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>.ContinueDeserialize(ref System.Text.Json.Serialization.ReadBufferState, ref System.Text.Json.JsonReaderState, ref System.Text.Json.ReadStack, out T)
+    System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>.DeserializeAsync(System.IO.Stream, System.Threading.CancellationToken)
+    System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable<TResult>.ConfiguredValueTaskAwaiter.GetResult()
+    ...
+    [呼叫堆疊已截斷]
+
+
+
+
+    checkInfo Object 不限 必要 票據資料，包含以下欄位：
+payeeOnly Boolean 必要 是否禁止背書轉讓，
+預設值為 false
+payingPlace String 5 必要 付款地：(付款銀行所在地)
+參照戶役政資訊系統縣市資料
+代碼
+10002=宜蘭縣
+10004=新竹縣
+10005=苗栗縣
+10007=彰化縣
+10008=南投縣
+10009=雲林縣
+10010=嘉義縣
+10013=屏東縣
+10014=臺東縣
+10015=花蓮縣
+10016=澎湖縣
+10017=基隆市
+10018=新竹市
+10020=嘉義市
+09007=連江縣
+09020=金門縣
+63000=臺北市
+64000=高雄市
+65000=新北市
+66000=臺中市
+67000=臺南市
+68000=桃園市
+payingBkName String 1..80 必要 付款行名稱
+payingBkTel String 8..20 必要 付款行電話，區碼與電話須
+以”-“隔開
+chTmplt String 1 必要 票據樣式
+”C”:中文樣式
+“E”:英文樣式
+預設值為”C”
+drwr String 1..160 必要 發票人資訊：公司名稱/
+戶名(付款人姓名或商號)
+drwrPlace String 5 必要 發票地：(發票人於銀行登記
+之營業所、住所或居所)
+參照戶役政資訊系統縣市資料
+代碼
+10002=宜蘭縣
+10004=新竹縣
+10005=苗栗縣
+10007=彰化縣
+10008=南投縣
+10009=雲林縣
+10010=嘉義縣
+10013=屏東縣
+10014=臺東縣
+10015=花蓮縣
+10016=澎湖縣
+10017=基隆市
+10018=新竹市
+10020=嘉義市
+09007=連江縣
+09020=金門縣
+63000=臺北市
+64000=高雄市
+65000=新北市
+66000=臺中市
+67000=臺南市
+68000=桃園市
+endorsement Array 不限 非必要 背書歷程資訊
+1. txType=”02”或 txType=”03”
+則為必要。
+2. 若為改存，無需將該筆紀
+錄列入背書轉讓歷程。
+trnsfDate String 8 必要 轉讓日期，
+格式為 yyyyMMdd(西元年)
+endorser String 1..160 必要 背書人資訊：公司名稱/戶名
+(背書人姓名或商號)
+endorseBank String 7 必要 背書人銀行代號
+endorseAcct String 1..16 必要 背書人之銀行往來帳號，
+右靠左補 0，需填滿 16 位
+endrseIdNo String 1..534 必要 被背書人身份資訊，依據「身
+份識別代碼」可以是：
+企業戶：統一編號
+個人戶
+手機號號/戶名/統編未 4 碼三
+擇 1
+endrseeBkCod String 7 必要 被背書人銀行代號
+endrseeAcctInfo String 16 必要 被背書人帳號，被背書人銀行
+往來帳號，右靠左補 0，需填
+滿 16 位
+
+
+
+1.	第 8 行：删除重复的 <div class="container-fluid py-4">
+2.	第 48-90 行附近：在查询表单中添加"提示行代號"和"執票人帳號"字段
+3.	第 181 行：移除 TelerikNotification 的条件渲染
+4.	第 272-304 行：删除 GridColumns 内的两个 <div> 区块
+5.	第 394 行附近：确保容器结束标签只有一个 </div>
+
+
+
+ 您遇到的問題是 [ApiController] 屬性會自動攔截 ModelState 驗證錯誤，在 Action 執行前就返回 400，導致您的自定義錯誤處理程式碼無法執行。
+ 方案 1：禁用自動 ModelState 驗證（推薦）
+
+ using Microsoft.AspNetCore.Mvc;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ✅ 禁用 [ApiController] 的自動 ModelState 驗證
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.SuppressModelStateInvalidFilter = true; // ✅ 關鍵設定
+});
+
+builder.Services.AddControllers();
+// ... 其他服務註冊
+
+var app = builder.Build();
+// ... 其他配置
+app.Run();
+
+方案 2：全域自定義驗證錯誤格式（不禁用，但改變回應格式）
+如果您不想完全禁用自動驗證，可以自定義錯誤回應格式：
+using Microsoft.AspNetCore.Mvc;
+using NIECheckCommon.Models;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ✅ 自定義 ModelState 驗證錯誤回應格式
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var errors = context.ModelState
+            .Where(x => x.Value.Errors.Any())
+            .SelectMany(x => x.Value.Errors.Select(e => 
+                $"{x.Key}: {e.ErrorMessage}"));
+
+        var errorMessage = string.Join("; ", errors);
+
+        // ✅ 返回符合 SignedDataResponseMsg 格式的錯誤
+        var response = new SignedDataResponseMsg
+        {
+            sourceID = context.HttpContext.Request.Headers["X-Source-ID"].ToString(),
+            destID = context.HttpContext.Request.Headers["X-Dest-ID"].ToString(),
+            time = DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz"),
+            rCode = "0400",
+            rCodeDesc = $"資料驗證失敗: {errorMessage}"
+        };
+
+        return new BadRequestObjectResult(response);
+    };
+});
+
+builder.Services.AddControllers();
+// ... 其他服務註冊
+
+var app = builder.Build();
+// ... 其他配置
+app.Run();

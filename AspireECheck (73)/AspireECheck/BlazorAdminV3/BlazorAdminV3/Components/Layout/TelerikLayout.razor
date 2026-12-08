@@ -1,0 +1,16 @@
+﻿@inherits LayoutComponentBase
+@using BlazorAdminV3.Common
+@using Microsoft.Extensions.Localization
+@using Telerik.Blazor.Services;
+@* <TelerikRootComponent>
+
+    @Body
+</TelerikRootComponent> *@
+
+@inject IStringLocalizer<LocalizationMessages> LocalizationMessages
+
+<TelerikRootComponent>
+    <Localization Messages="@LocalizationMessages" />
+    @Body
+</TelerikRootComponent>
+

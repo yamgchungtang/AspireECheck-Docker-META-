@@ -1,0 +1,101 @@
+﻿@using Telerik.Blazor.Components
+@using Telerik.Blazor.Components.Common
+@using System.Collections.Generic
+@using static BlazorAdminV3.Components.Shared.DispatchTree
+
+@* two way binding on ExpandedItems *@
+<div class="placeholders parent-container" align="center" style="border:solid #000;border-top-width:0.5px; border-left-width:0px; border-right-width:0px; border-bottom-width:0.5px; height:calc(100% - 27.5px); display: block;">
+    <TelerikTreeList class="telerik-grid-container" Id="MainGrid"
+                     @ref="@TreeListRef"
+                 Data=@FlatData
+                 IdField="Id"
+                 ParentIdField="ParentId"
+                     Pageable="false"
+                     Sortable="true"
+                     EditMode="TreeListEditMode.Inline"
+                     FilterMode="@TreeListFilterMode.FilterMenu"
+                     SelectionMode="@TreeListSelectionMode.Multiple"
+                     Resizable="true"
+                     Reorderable="true"
+                     ConfirmDelete="true">
+        
+        <TreeListColumns>
+            
+            <TreeListColumn Field=@nameof(TreeItem.ParentId) Title="ParentId" Visible="true" Expandable="true" Width="150px" />
+            <TreeListColumn Field=@nameof(TreeItem.Id) Title="ID" Visible="true" Width="150px" />
+            <TreeListColumn Field=@nameof(TreeItem.Text) Title="Text" Visible="true" Expandable="true" />
+        </TreeListColumns>
+        <NoDataTemplate>
+            <p>
+                <br>
+                無資料...
+            </p>
+        </NoDataTemplate>
+
+    </TelerikTreeList>
+</div>
+
+@code {
+    [Parameter]
+    public IEnumerable<TreeItem> FlatData { get; set; }
+
+    private /* List<object> */ IEnumerable<object> ExpandedItems { get; set; } 
+
+    // private void OnExpandedItemsChanged(List<object> newExpandedItems) => ExpandedItems = newExpandedItems;
+    public TelerikTreeList<TreeItem> TreeListRef { get; set; }
+    private bool isPagable { get; set; } = false;
+    private int pageSize = 10;
+    private bool isEditable { get; set; } = true;
+    private bool isEnable { get; set; } = true;
+
+    protected override void OnParametersSet()
+    {
+        if (FlatData != null)
+        {
+            // ExpandedItems = FlatData
+            //     .Where(i => i.HasChildren)
+            //     .Cast<object>()
+            //     .ToList();
+        }
+    }
+   
+  
+    // private async Task OnExpandedItemsChanged(List<object> items)
+    // {
+    //     ExpandedItems = items;
+
+    //     // Optionally: persist to local storage
+    //     var ids = items.OfType<TreeItem>().Select(i => i.Id).ToList();
+    //     await localStorage.SetItemAsync("expandedTreeItems", ids);
+    // }
+
+    // private void OnExpandHandler(TreeViewExpandEventArgs args)
+    // {
+    //     if (!ExpandedItems.Contains(args.Item))
+    //     {
+    //         ExpandedItems.Add(args.Item);
+    //     }
+    // }
+
+    // private void OnCollapseHandler(TreeViewExpandEventArgs args)
+    // {
+    //     if (ExpandedItems.Contains(args.Item))
+    //     {
+    //         ExpandedItems.Remove(args.Item);
+    //     }
+    // }
+
+    // public class TreeItem
+    // {
+    //     public int Id { get; set; }
+    //     public string Text { get; set; }
+    //     public int? ParentId { get; set; }
+    //     public bool HasChildren { get; set; }
+    //     public string Icon { get; set; }
+    //     public bool Expanded { get; set; }
+    //     public bool Disabled { get; set; }
+    //     public string Url { get; set; }
+    //     public List<TreeItem> Items { get; set; }
+    // }
+}
+

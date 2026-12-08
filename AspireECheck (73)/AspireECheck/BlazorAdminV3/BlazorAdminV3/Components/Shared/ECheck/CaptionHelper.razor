@@ -1,0 +1,114 @@
+﻿@rendermode InteractiveServer
+
+@using System.Net;
+@using System.Net.Http;
+@using System.Net.Http.Headers
+@using System.ComponentModel.DataAnnotations
+@using NIECheckCommon.Common
+@using WebBCPV1.Models
+@using BlazorAdminV3
+@using BlazorAdminV3.Models
+@* @using BlazorAdminV3.ModelApp *@
+@using BlazorAdminV3.Common
+@using Telerik.DataSource;
+@using Telerik.DataSource.Extensions;
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@inject IHttpClientFactory httpClientFactory
+@inject IHttpContextAccessor httpContextAccessor
+@inject IJSRuntime jsRuntime
+@inject IWebHostEnvironment HostingEnvironment
+@inject NavigationManager NavigationManager
+@inject NavigationManager MyNavigationManager
+@inject ProtectedSessionStorage ProtectedSessionStore
+
+
+<table cellpadding="1" cellspacing="1" style="width:100%; border:0px;">
+    <tbody>
+        <tr>
+            <td align="left" valign="middle" style=" border:0px;">
+                <h2>
+                    <font class="fontsize2">● 中心授權主管_組別維護</font>
+                </h2>
+            </td>
+        </tr>
+        <tr>
+            <td align="right" valign="bottom" style=" border:0px;">
+                <table cellpadding="1" cellspacing="1" style="width:100%; border:0px;">
+                    <tbody>
+                        <tr>
+                            <td align="right" valign="middle" style="width:calc(100% - 855px); border:0px;">
+                                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">是否分頁：</label>
+                                <TelerikCheckBox Id="isPagable" @bind-Value="@isPagable" Enabled="@isEditable" />
+                                <label for="isPagable" class="k-label k-form-label" style="display:inline-block; text-align:left;"><font color="#424242">是</font></label>
+                            </td>
+                            <td align="center" valign="middle" style="width:165px; border:0px;">
+                                @{
+                                    <label class="k-label k-form-label" style="display:inline-block; text-align:right;">(每頁筆數：</label>
+                                    <TelerikComboBox Id="pageSize" Data="@MyPageSizesData" TextField="Text" ValueField="Value" @bind-Value="@MySelectPageSizeData" Placeholder="請選取..." Width="75px" AllowCustom="false" ShowClearButton="false" Filterable="true">
+                                    </TelerikComboBox>
+                                    <label class="k-label k-form-label" style="display:inline-block; text-align:right;">)</label>
+
+                                    pageSize = Int32.Parse(MySelectPageSizeData);
+                                }
+                            </td>
+                            <td hidden align="right" valign="middle" style="width:185px; border:0px;">
+                                @{
+                                    <label class="k-label k-form-label" style="display:inline-block; text-align:right;">；每行列數：</label>
+                                    <TelerikComboBox Data="@MyColumnSizesData" TextField="Text" ValueField="Value" @bind-Value="@MySelectColumnSizeData" Placeholder="請選取..." Width="65px" AllowCustom="false" ShowClearButton="false" Filterable="true" Enabled="@isEditable">
+                                    </TelerikComboBox>
+
+                                    columnSize = Int32.Parse(MySelectColumnSizeData);
+                                }
+                            </td>
+                            <td hidden align="right" valign="middle" style="width:505px; border:0px;">
+                                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">；輸入列排列：</label>
+                                <TelerikDropDownList Data="@MyOrientationTypesData" @bind-Value="@MySelectOrientationType" Width="125px" Filterable="false" Enabled="@isEditable"></TelerikDropDownList>
+                                <label class="k-label k-form-label" style="display:inline-block; text-align:right;">，檢核訊息顯示：</label>
+                                <TelerikDropDownList Data="@MyValidationMessageTypes" @bind-Value="@MySelectValidationMessageType" Width="100px" Filterable="false" Enabled="@isEditable"></TelerikDropDownList>
+                            </td>
+
+                        </tr>
+                    </tbody>
+                </table>
+            </td>
+        </tr>
+    </tbody>
+</table>
+<style>
+    .k-grid-header th {
+        font-weight: bold !important;
+    }
+</style>
+
+@code {
+    public List<FormOrientation> MyOrientationTypesData { get; set; } = new List<FormOrientation>()
+    {
+        FormOrientation.Horizontal,
+        FormOrientation.Vertical,
+    };
+    public List<FormValidationMessageType> MyValidationMessageTypes { get; set; } = new List<FormValidationMessageType>()
+    {
+        FormValidationMessageType.None,
+        FormValidationMessageType.Inline,
+        FormValidationMessageType.Tooltip
+    };
+    public List<SplitterOrientation> MySplitterOrientationTypesData { get; set; } = new List<SplitterOrientation>()
+    {
+        SplitterOrientation.Horizontal,
+        SplitterOrientation.Vertical,
+    };
+    public static ICollection<ComboboxData> MyColumnSizesData { get; set; } = new List<ComboboxData>();
+    public static ICollection<ComboboxData> MyPageSizesData { get; set; } = new List<ComboboxData>();
+   
+    public FormOrientation MySelectOrientationType { get; set; } = FormOrientation.Horizontal;
+    public FormValidationMessageType MySelectValidationMessageType { get; set; } = FormValidationMessageType.Tooltip;
+    private string MySelectColumnSizeData { get; set; } = "2";
+    private string MySelectPageSizeData { get; set; } = "10";
+    //----------
+    public SplitterOrientation MySplitterOrientation { get; set; } = SplitterOrientation.Vertical;
+
+    private int columnSize = 2;
+    private int pageSize = 10;
+    private bool isPagable { get; set; } = true;
+    private bool isEditable { get; set; } = true;
+}

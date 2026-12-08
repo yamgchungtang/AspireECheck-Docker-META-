@@ -1,0 +1,582 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TaiwanBankData &amp; BranchDataService — 程式設計指南</title>
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --primary-dark: #1558b0;
+            --success: #188038;
+            --warning: #f9ab00;
+            --danger: #d93025;
+            --bg: #f8f9fa;
+            --card: #ffffff;
+            --border: #dadce0;
+            --text: #202124;
+            --text-secondary: #5f6368;
+            --code-bg: #f1f3f4;
+            --tag-bg: #e8f0fe;
+            --tag-text: #1a73e8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", "Noto Sans TC", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            font-size: 15px;
+        }
+
+        header {
+            background: var(--primary);
+            color: #fff;
+            padding: 2.5rem 2rem 2rem;
+        }
+
+            header h1 {
+                font-size: 1.8rem;
+                font-weight: 700;
+            }
+
+            header p {
+                margin-top: .4rem;
+                opacity: .85;
+                font-size: .95rem;
+            }
+
+        .badge {
+            display: inline-block;
+            background: rgba(255,255,255,.2);
+            border-radius: 12px;
+            padding: .1rem .7rem;
+            font-size: .78rem;
+            margin-left: .5rem;
+            vertical-align: middle;
+        }
+
+        nav {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: .7rem 2rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+            nav a {
+                color: var(--primary);
+                text-decoration: none;
+                font-size: .9rem;
+                font-weight: 500;
+            }
+
+                nav a:hover {
+                    text-decoration: underline;
+                }
+
+        main {
+            max-width: 960px;
+            margin: 2rem auto;
+            padding: 0 1.5rem 4rem;
+        }
+
+        section {
+            margin-bottom: 3rem;
+        }
+
+        h2 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary);
+            border-left: 4px solid var(--primary);
+            padding-left: .7rem;
+            margin-bottom: 1.2rem;
+        }
+
+        h3 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin: 1.4rem 0 .6rem;
+        }
+
+        p {
+            margin-bottom: .8rem;
+            color: var(--text);
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.4rem 1.6rem;
+            margin-bottom: 1.2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,.06);
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: .5rem;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+
+        .tag {
+            background: var(--tag-bg);
+            color: var(--tag-text);
+            border-radius: 4px;
+            padding: .1rem .5rem;
+            font-size: .78rem;
+            font-weight: 600;
+        }
+
+            .tag.green {
+                background: #e6f4ea;
+                color: var(--success);
+            }
+
+            .tag.orange {
+                background: #fce8e6;
+                color: var(--danger);
+            }
+
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 8px;
+            padding: 1.1rem 1.3rem;
+            overflow-x: auto;
+            font-size: .85rem;
+            line-height: 1.6;
+            margin: .8rem 0 1rem;
+        }
+
+        code {
+            font-family: "Cascadia Code", "Consolas", monospace;
+        }
+
+        pre code {
+            color: inherit;
+        }
+
+        .kw {
+            color: #569cd6;
+        }
+
+        .cls {
+            color: #4ec9b0;
+        }
+
+        .str {
+            color: #ce9178;
+        }
+
+        .cm {
+            color: #6a9955;
+            font-style: italic;
+        }
+
+        .met {
+            color: #dcdcaa;
+        }
+
+        .num {
+            color: #b5cea8;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .9rem;
+            margin: .8rem 0;
+        }
+
+        th {
+            background: var(--primary);
+            color: #fff;
+            padding: .55rem .9rem;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: .5rem .9rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: #f0f4ff;
+        }
+
+        .note {
+            background: #e8f0fe;
+            border-left: 4px solid var(--primary);
+            border-radius: 0 8px 8px 0;
+            padding: .8rem 1rem;
+            font-size: .9rem;
+            margin: .8rem 0;
+        }
+
+        .warn {
+            background: #fef7e0;
+            border-left: 4px solid var(--warning);
+            border-radius: 0 8px 8px 0;
+            padding: .8rem 1rem;
+            font-size: .9rem;
+            margin: .8rem 0;
+        }
+
+        .flow {
+            display: flex;
+            gap: .5rem;
+            align-items: center;
+            flex-wrap: wrap;
+            margin: .8rem 0 1.2rem;
+        }
+
+        .flow-step {
+            background: var(--primary);
+            color: #fff;
+            border-radius: 6px;
+            padding: .4rem .9rem;
+            font-size: .85rem;
+            font-weight: 600;
+        }
+
+        .flow-arrow {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            font-size: .85rem;
+            border-top: 1px solid var(--border);
+            margin-top: 2rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>
+            TaiwanBankData &amp; BranchDataService
+            <span class="badge">.NET 10</span>
+            <span class="badge">Blazor</span>
+        </h1>
+        <p>NIBankECheck · Data 模組 · 程式設計指南 — 最後更新：2026-03-11</p>
+    </header>
+
+    <nav>
+        <a href="#overview">總覽</a>
+        <a href="#csv">CSV 資料格式</a>
+        <a href="#classes">類別說明</a>
+        <a href="#api">API 參考</a>
+        <a href="#usage">使用範例</a>
+        <a href="#di">DI 注冊</a>
+        <a href="#flow">運作流程</a>
+        <a href="#faq">注意事項</a>
+    </nav>
+
+    <main>
+
+        <!-- ① 總覽 -->
+        <section id="overview">
+            <h2>① 總覽</h2>
+            <p>
+                本模組提供兩個核心元件，用於查詢台灣金融機構資訊，適用於電子票據系統中的
+                銀行代碼驗證、分行選單渲染及付款資訊核對。
+            </p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem;">
+                <div class="card">
+                    <div class="card-title">
+                        <span class="tag">靜態</span> TaiwanBankData
+                    </div>
+                    <p>提供固定的金融機構代碼字典（3碼 → 名稱），無需 I/O，適合同步查詢。</p>
+                </div>
+                <div class="card">
+                    <div class="card-title">
+                        <span class="tag green">服務</span> BranchDataService
+                    </div>
+                    <p>從本機 <code>bank_branches.csv</code> 非同步讀取完整分行清單，支援靜態快取。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ② CSV 資料格式 -->
+        <section id="csv">
+            <h2>② CSV 資料格式</h2>
+            <p>
+                檔案路徑：<code>NIBankECheck/Data/bank_branches.csv</code><br />
+                資料來源：<a href="https://data.gov.tw/dataset/6041" target="_blank">政府資料開放平台 Dataset 6041</a>
+            </p>
+            <table>
+                <thead>
+                    <tr><th>Index</th><th>欄位名稱</th><th>說明</th><th>範例</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>0</td><td>總機構代號</td><td>3 碼銀行代碼</td><td><code>004</code></td></tr>
+                    <tr><td>1</td><td>機構代號</td><td>7 碼完整代碼（總行列為空）</td><td><code>0040037</code></td></tr>
+                    <tr><td>2</td><td>機構名稱</td><td>分行中文名稱</td><td><code>臺灣銀行營業部</code></td></tr>
+                    <tr><td>3</td><td>地址</td><td>分行地址</td><td><code>台北市中正區重慶南路一段120號</code></td></tr>
+                    <tr><td>4</td><td>電話</td><td>聯絡電話</td><td><code>02-23493456</code></td></tr>
+                    <tr><td>5</td><td>負責人</td><td>分行負責人姓名</td><td><code>方太源</code></td></tr>
+                    <tr><td>6</td><td>異動日期</td><td>資料更新日期 yyyyMMdd</td><td><code>20230908</code></td></tr>
+                    <tr><td>7</td><td>金融機構網址</td><td>官方網站（可為空）</td><td><code>http://www.bot.com.tw</code></td></tr>
+                    <tr><td>8</td><td>公告日期</td><td>政府公告日期</td><td><code>20241202</code></td></tr>
+                </tbody>
+            </table>
+            <div class="warn">
+                ⚠️ 當 <strong>Index 1（機構代號）為空</strong>時，表示該列為銀行總行資料，
+                <code>ParseLine</code> 會自動跳過，不納入分行清單。
+            </div>
+        </section>
+
+        <!-- ③ 類別說明 -->
+        <section id="classes">
+            <h2>③ 類別說明</h2>
+
+            <div class="card">
+                <div class="card-title"><span class="tag">static class</span> TaiwanBankData</div>
+                <table>
+                    <thead><tr><th>成員</th><th>類型</th><th>說明</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td><code>GetFullBankList()</code></td>
+                            <td><code>Dictionary&lt;string,string&gt;</code></td>
+                            <td>回傳所有金融機構代碼 / 名稱對照表（約 70 筆）</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="tag green">service</span> BranchDataService</div>
+                <table>
+                    <thead><tr><th>成員</th><th>回傳型別</th><th>說明</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td><code>GetAllBranchesAsync()</code></td>
+                            <td><code>Task&lt;Dictionary&lt;string, List&lt;BranchInfo&gt;&gt;&gt;</code></td>
+                            <td>取得所有銀行分行（含快取），Key = 3 碼銀行代碼</td>
+                        </tr>
+                        <tr>
+                            <td><code>GetBranchesByBankCodeAsync(bankCode)</code></td>
+                            <td><code>Task&lt;List&lt;BranchInfo&gt;&gt;</code></td>
+                            <td>依 3 碼銀行代碼取得分行清單</td>
+                        </tr>
+                        <tr>
+                            <td><code>ClearCache()</code></td>
+                            <td><code>void</code> (static)</td>
+                            <td>清除靜態快取，強制下次重新讀取 CSV</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="tag">model</span> BranchInfo</div>
+                <table>
+                    <thead><tr><th>屬性</th><th>型別</th><th>說明</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>FullCode</code></td><td><code>string</code></td><td>7 碼完整機構代號（銀行3碼 + 分行4碼）</td></tr>
+                        <tr><td><code>BankCode</code></td><td><code>string</code></td><td>3 碼銀行代碼</td></tr>
+                        <tr><td><code>SubCode</code></td><td><code>string</code></td><td>4 碼分行代碼（唯讀，由 FullCode 計算）</td></tr>
+                        <tr><td><code>BranchName</code></td><td><code>string</code></td><td>分行中文名稱</td></tr>
+                        <tr><td><code>Address</code></td><td><code>string</code></td><td>分行地址</td></tr>
+                        <tr><td><code>Phone</code></td><td><code>string</code></td><td>聯絡電話</td></tr>
+                        <tr><td><code>Manager</code></td><td><code>string</code></td><td>負責人姓名</td></tr>
+                        <tr><td><code>UpdateDate</code></td><td><code>string</code></td><td>異動日期（yyyyMMdd）</td></tr>
+                        <tr><td><code>WebsiteUrl</code></td><td><code>string</code></td><td>官方網址（可為空）</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ④ API 參考 -->
+        <section id="api">
+            <h2>④ API 參考</h2>
+
+            <h3>GetFullBankList()</h3>
+            <pre><code><span class="cm">// 同步、無 I/O，適合 Blazor 元件初始化</span>
+<span class="kw">var</span> banks = <span class="cls">TaiwanBankData</span>.<span class="met">GetFullBankList</span>();
+
+<span class="cm">// 查詢銀行名稱</span>
+<span class="kw">string</span> name = banks[<span class="str">"004"</span>];       <span class="cm">// → "臺灣銀行"</span>
+
+<span class="cm">// 驗證代碼是否存在</span>
+<span class="kw">bool</span> exists = banks.<span class="met">ContainsKey</span>(<span class="str">"822"</span>); <span class="cm">// → true</span>
+
+<span class="cm">// 枚舉所有銀行</span>
+<span class="kw">foreach</span> (<span class="kw">var</span> (code, bankName) <span class="kw">in</span> banks)
+    Console.<span class="met">WriteLine</span>(<span class="str">$"{code} {bankName}"</span>);</code></pre>
+
+            <h3>GetBranchesByBankCodeAsync(bankCode)</h3>
+            <pre><code><span class="cm">// 取得臺灣銀行所有分行</span>
+<span class="kw">var</span> branches = <span class="kw">await</span> _branchService.<span class="met">GetBranchesByBankCodeAsync</span>(<span class="str">"004"</span>);
+
+<span class="kw">foreach</span> (<span class="kw">var</span> b <span class="kw">in</span> branches)
+{
+    Console.<span class="met">WriteLine</span>(<span class="str">$"[{b.FullCode}] {b.BranchName}"</span>);
+    Console.<span class="met">WriteLine</span>(<span class="str">$"  地址：{b.Address}"</span>);
+    Console.<span class="met">WriteLine</span>(<span class="str">$"  電話：{b.Phone}"</span>);
+}</code></pre>
+
+            <h3>GetAllBranchesAsync()</h3>
+            <pre><code><span class="cm">// 取得所有銀行分行字典</span>
+<span class="kw">var</span> all = <span class="kw">await</span> _branchService.<span class="met">GetAllBranchesAsync</span>();
+
+<span class="cm">// 統計每家銀行分行數</span>
+<span class="kw">foreach</span> (<span class="kw">var</span> (code, list) <span class="kw">in</span> all)
+    Console.<span class="met">WriteLine</span>(<span class="str">$"{code}: {list.Count} 個分行"</span>);</code></pre>
+        </section>
+
+        <!-- ⑤ 使用範例 -->
+        <section id="usage">
+            <h2>⑤ Blazor 使用範例</h2>
+
+            <h3>銀行下拉選單 + 分行聯動</h3>
+            <pre><code><span class="cm">@* BankSelector.razor *@</span>
+@inject <span class="cls">BranchDataService</span> BranchSvc
+
+<span class="kw">&lt;select</span> @onchange=<span class="str">"OnBankChanged"</span><span class="kw">&gt;</span>
+    @foreach (<span class="kw">var</span> (code, name) <span class="kw">in</span> <span class="cls">TaiwanBankData</span>.<span class="met">GetFullBankList</span>())
+    {
+            <span class="kw">&lt;option</span> value=<span class="str">"@code"</span><span class="kw">&gt;</span>@code — @name<span class="kw">&lt;/option&gt;</span>
+    }
+<span class="kw">&lt;/select&gt;</span>
+
+<span class="kw">&lt;select&gt;</span>
+    @foreach (<span class="kw">var</span> b <span class="kw">in</span> _branches)
+    {
+            <span class="kw">&lt;option</span> value=<span class="str">"@b.FullCode"</span><span class="kw">&gt;</span>@b.BranchName<span class="kw">&lt;/option&gt;</span>
+    }
+<span class="kw">&lt;/select&gt;</span>
+
+@code {
+            <span class="kw">private</span> List&lt;<span class="cls">BranchInfo</span>&gt; _branches = [];
+
+            <span class="kw">private async</span> Task <span class="met">OnBankChanged</span>(ChangeEventArgs e)
+    {
+            <span class="kw">var</span> code = e.Value?.ToString() ?? <span class="str">""</span>;
+        _branches = <span class="kw">await</span> BranchSvc.<span class="met">GetBranchesByBankCodeAsync</span>(code);
+    }
+}</code></pre>
+        </section>
+
+        <!-- ⑥ DI 注冊 -->
+        <section id="di">
+            <h2>⑥ DI 注冊（Program.cs）</h2>
+            <pre><code><span class="cm">// Program.cs</span>
+builder.Services.<span class="met">AddSingleton</span>&lt;<span class="cls">BranchDataService</span>&gt;();
+
+<span class="cm">// Singleton 確保 CSV 只讀取一次，快取整個應用程式週期共享</span></code></pre>
+            <div class="note">
+                ℹ️ 使用 <strong>Singleton</strong> 是因為靜態快取 <code>_cache</code> 為 class-level，
+                整個應用程式只需初始化一次，可節省 I/O 開銷。
+            </div>
+        </section>
+
+        <!-- ⑦ 運作流程 -->
+        <section id="flow">
+            <h2>⑦ 運作流程</h2>
+
+            <h3>BranchDataService 快取流程</h3>
+            <div class="flow">
+                <div class="flow-step">呼叫 GetAllBranchesAsync()</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">_cache != null？</div>
+                <div class="flow-arrow">→ 是</div>
+                <div class="flow-step">直接回傳快取</div>
+            </div>
+            <div class="flow">
+                <div class="flow-step">_cache == null</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">SemaphoreSlim 加鎖</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">讀取 CSV</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">ParseLine() 逐行解析</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">GroupBy BankCode</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">存入 _cache</div>
+            </div>
+
+            <h3>ParseLine() 解析邏輯</h3>
+            <div class="flow">
+                <div class="flow-step">讀入一行</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">Split(',')</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">cols[1] 為空？</div>
+                <div class="flow-arrow">→ 是</div>
+                <div class="flow-step" style="background:#d93025">跳過（總行列）</div>
+            </div>
+            <div class="flow">
+                <div class="flow-step">cols[1] 有值</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">建立 BranchInfo</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step" style="background:#188038">回傳物件</div>
+            </div>
+        </section>
+
+        <!-- ⑧ 注意事項 -->
+        <section id="faq">
+            <h2>⑧ 注意事項</h2>
+
+            <div class="card">
+                <div class="card-title"><span class="tag orange">CSV 更新</span></div>
+                <p>
+                    當金管會更新金融機構資料時，需手動至
+                    <a href="https://data.gov.tw/dataset/6041" target="_blank">data.gov.tw Dataset 6041</a>
+                    下載最新 CSV，覆蓋 <code>Data/bank_branches.csv</code>，並呼叫
+                    <code>BranchDataService.ClearCache()</code> 或重啟應用程式。
+                </p>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="tag">逗號地址</span></div>
+                <p>
+                    若地址欄位本身含逗號（如 <code>"台北市,中正區..."</code>），
+                    目前 <code>Split(',')</code> 會造成欄位偏移。
+                    建議改用 <strong>CsvHelper</strong> 套件或以 RFC 4180 規則解析帶引號欄位。
+                </p>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="tag green">Thread Safety</span></div>
+                <p>
+                    <code>SemaphoreSlim(1,1)</code> 確保並發請求下 CSV 只被讀取一次，
+                    後續請求直接取得快取，不會有競爭條件。
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        NIBankECheck · TaiwanBankData Module · Generated 2026-03-11
+    </footer>
+
+</body>
+</html>

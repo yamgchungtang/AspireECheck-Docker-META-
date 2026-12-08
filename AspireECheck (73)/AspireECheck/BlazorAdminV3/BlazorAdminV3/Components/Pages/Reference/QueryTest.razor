@@ -1,0 +1,27 @@
+﻿@page "/querytest"
+@using Microsoft.AspNetCore.Components
+
+@* /querytest?UserId=12345&Type=admin *@
+
+<h3>查詢參數範例</h3>
+
+<p>使用者 ID：@UserId</p>
+<p>類型：@Type</p>
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public string? UserId { get; set; }
+
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public string? Type { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!string.IsNullOrEmpty(UserId))
+        {
+            // do something with UserId
+        }
+    }
+}

@@ -1,0 +1,97 @@
+﻿
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>測試頁面</title>
+    <link href="~/lib/bootstrap/dist/css/bootstrap.css" rel="stylesheet" />
+</head>
+<body>
+    <h3>發送訊息 使用API</h3>
+    <div class="input-group mb-3">
+        <label class="input-group-text" for="cSource">訊息來源別</label>
+        <select class="form-select" id="cSource">
+            <option value="001">001 外匯影像</option>
+            <option value="002">002 第ｅ個網</option>
+            <option value="003">003 第ｅ金網</option>
+            <option value="004">004 第ｅ行動</option>
+            <option value="005">005 eATM</option>
+            <option value="006">006 信用狀</option>
+        </select>
+    </div>
+    <div class="input-group mb-3">
+        <span class="input-group-text" id="basic-addon2">訊息標題</span>
+        <input type="text" class="form-control" id="cTitle" aria-describedby="basic-addon2" value="外匯影像留補退件訊息通知">
+    </div>
+    <div class="input-group mb-3">
+        <span class="input-group-text" id="basic-addon3">訊息內容</span>
+        <input type="text" class="form-control" id="cContent" aria-describedby="basic-addon3" value="你好，本封訊息為測試外匯影像留補退件訊息通知">
+    </div>
+    <div class="input-group mb-3">
+        <span class="input-group-text" id="basic-addon4">發給分行代號</span>
+        <input type="text" class="form-control" id="cToBranch" aria-describedby="basic-addon4" value="123">
+    </div>
+    <input type="button" id="sendmessage" class="btn btn-primary" value="Send" onclick="SendMessage()" />
+    <input type="button" id="sendmessage" class="btn btn-primary" value="Load" onclick="LoadMessage()" />
+
+    <p id="se_msg"></p>
+
+    <script type="text/javascript" src="~/js/jquery.js"></script>
+    <script type="text/javascript" src="~/js/signalr.min.js"></script>
+    <script type="text/javascript" src="~/lib/bootstrap/dist/js/bootstrap.min.js"></script>
+    <script>
+        function SendMessage() {
+            var data = {
+                "cSource": $("#cSource").val(),
+                "cToBranch": $("#cToBranch").val(),
+                "cTitle": $("#cTitle").val(),
+                "cContent": $("#cContent").val()
+            };
+            $.ajax({
+                type: "POST",
+                url: `${wwwroot}/BroadCast/Send`,
+                dataType: "json",
+                contentType: "application/json;charset=utf-8",
+                data: JSON.stringify(data),
+                success: function (result) {
+                    $("#se_msg").append("送出訊息" + result + "<br/>");
+                },
+                error: function (xhr, ajaxOptions, thrownError) {
+                    $("#se_msg").append(xhr.status + "<br/>");
+                    $("#se_msg").append(thrownError + "<br/>");
+                }
+            });
+        }
+        function LoadMessage() {
+            var param = {
+                "CSources": [$("#cSource").val()],
+                "Branch": $("#cToBranch").val()
+            };
+            $.ajax({
+                type: "POST",
+                url: `${wwwroot}/BroadCast/LoadMessage`,
+                dataType: "json",
+                contentType: "application/json;charset=utf-8",
+                data: JSON.stringify(param),
+                success: function(result) {
+                    if(result.errorCode=="0")
+                        $("#se_msg").append("收到資料" +JSON.stringify(result.list) + "<br/>");
+                    else
+                        alert(result.message);
+                },
+                error: function (xhr){
+                    $("#se_msg").append(xhr.status + "<br/>");
+                    $("#se_msg").append(xhr.responseText + "<br/>");
+                }
+            });
+        }
+        var wwwroot = "@ViewBag.wwwroot";
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,37 @@
+﻿@page "/"
+@using BlazorSelfHostingV1Try.Controllers
+@implements IDisposable
+
+@inject BlazorSelfHostingV1Try.Services.EmployeeService EmployeeService
+@inject MessageItemService MessageItemService
+
+<TelerikGrid Data="@GridData" Pageable="true" PageSize="10" AutoGenerateColumns="true">
+</TelerikGrid>
+
+@code {
+    public List<MessageItem> GridData { get; set; } = new();
+
+    protected override void OnInitialized()
+    {
+        MessageItemService.LoadSampleData();
+        GridData = MessageItemService.Data;
+
+        // ← 訂閱靜態事件
+        MessageItemService.OnDataChanged += HandleDataChanged;
+    }
+
+    // ← API Controller 修改資料時，此方法會被呼叫
+    // async void 是 Blazor 事件回呼的標準寫法
+    private async void HandleDataChanged()
+    {
+        GridData = MessageItemService.Data;
+        // InvokeAsync 確保在 Blazor 的同步脈絡中執行，避免跨執行緒問題
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // ← 元件銷毀時取消訂閱，防止記憶體洩漏
+    public void Dispose()
+    {
+        MessageItemService.OnDataChanged -= HandleDataChanged;
+    }
+}

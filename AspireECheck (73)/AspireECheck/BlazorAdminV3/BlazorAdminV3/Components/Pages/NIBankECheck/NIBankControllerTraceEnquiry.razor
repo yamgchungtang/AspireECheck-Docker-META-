@@ -1,0 +1,702 @@
+﻿@page "/NIBankECheck/ControllerTraceEnquiry"
+@rendermode InteractiveServer
+
+@using System.Net
+@using System.Net.Http
+@using System.Net.Http.Headers
+@using System.ComponentModel.DataAnnotations
+@using NIECheckCommon.Common
+@using BlazorAdminV3
+@using BlazorAdminV3.Models
+@using BlazorAdminV3.Common
+@using BlazorAdminV3.Services
+@using Telerik.DataSource
+@using Telerik.DataSource.Extensions
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using Microsoft.Extensions.Logging
+
+@inject IHttpClientFactory httpClientFactory
+@inject IHttpContextAccessor httpContextAccessor
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject NavigationManager NavigationManager
+@inject ILogger<NIBankControllerTraceEnquiry> Logger
+@inject CheckQueryInGoingService AccountService
+
+<style>
+    .scroll-container {
+        height: 90vh;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+    }
+
+    .k-grid-header th {
+        font-weight: bold !important;
+    }
+
+    .param-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+    }
+
+        .param-table td {
+            padding: 2px 6px;
+            border: 1px solid #dee2e6;
+            vertical-align: top;
+        }
+
+    .param-key {
+        font-weight: bold;
+        background-color: #f8f9fa;
+        width: 35%;
+        color: #495057;
+    }
+
+    .param-value {
+        color: #212529;
+        word-break: break-all;
+    }
+
+    .badge-method-get {
+        background-color: #198754;
+        color: white;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+    }
+
+    .badge-method-post {
+        background-color: #0d6efd;
+        color: white;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+    }
+
+    .badge-method-put {
+        background-color: #fd7e14;
+        color: white;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+    }
+
+    .badge-method-delete {
+        background-color: #dc3545;
+        color: white;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+    }
+
+    .badge-res-ok {
+        background-color: #198754;
+        color: white;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+    }
+
+    .badge-res-err {
+        background-color: #dc3545;
+        color: white;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+    }
+</style>
+
+<div class="scroll-container">
+    <div style="height: 90vh; display: flex; flex-direction: column; padding: 12px 16px 0 16px;">
+
+        <!-- 標題 -->
+        <h2 style="margin-bottom:4px;"><font class="fontsize2">● 系統管理 - 銀行電子支票平台控制器追蹤查詢</font></h2>
+        <hr style="margin: 4px 0 8px 0;" />
+
+        <!-- Splitter：上=查詢條件 / 下=查詢結果 -->
+        <div style="flex:1; min-height:0;">
+            <TelerikSplitter Orientation="@SplitterOrientation.Vertical"
+                             Width="100%"
+                             Height="100%">
+            <SplitterPanes>
+
+                <!-- 上方：查詢條件（可收合） -->
+                <SplitterPane Size="@QueryPaneSize"
+                              Min="36px"
+                              Max="70%"
+                              Collapsible="true"
+                              @bind-Collapsed="@IsQueryCollapsed">
+                    <div style="height:100%; overflow-y:auto; padding: 8px 4px;">
+                        <TelerikForm Model="@QueryItem"
+                                     @ref="@FormRef"
+                                     ValidationMessageType="@FormValidationMessageType.Inline"
+                                     Columns="3"
+                                     ColumnSpacing="16px"
+                                     Orientation="@FormOrientation.Vertical"
+                                     ButtonsLayout="@FormButtonsLayout.End"
+                                     OnValidSubmit="@HandleSearch">
+                            <FormValidation>
+                                <DataAnnotationsValidator />
+                            </FormValidation>
+                            <FormItems>
+                                <FormItem Field="@nameof(QueryItem.ControllerName)">
+                                    <Template>
+                                        <label class="k-label k-form-label">Controller 名稱</label>
+                                        <TelerikTextBox @bind-Value="@QueryItem.ControllerName" Placeholder="請輸入..." Width="100%" ShowClearButton="true" />
+                                    </Template>
+                                </FormItem>
+                                <FormItem Field="@nameof(QueryItem.ActionName)">
+                                    <Template>
+                                        <label class="k-label k-form-label">Action 名稱</label>
+                                        <TelerikTextBox @bind-Value="@QueryItem.ActionName" Placeholder="請輸入..." Width="100%" ShowClearButton="true" />
+                                    </Template>
+                                </FormItem>
+                                <FormItem Field="@nameof(QueryItem.RouteName)">
+                                    <Template>
+                                        <label class="k-label k-form-label">Route 名稱</label>
+                                        <TelerikTextBox @bind-Value="@QueryItem.RouteName" Placeholder="請輸入..." Width="100%" ShowClearButton="true" />
+                                    </Template>
+                                </FormItem>
+
+                                <FormItem Field="@nameof(QueryItem.P_Name)">
+                                    <Template>
+                                        <label class="k-label k-form-label">使用者名稱（P_Name）</label>
+                                        <TelerikTextBox @bind-Value="@QueryItem.P_Name" Placeholder="請輸入..." Width="100%" ShowClearButton="true" />
+                                    </Template>
+                                </FormItem>
+                                <FormItem Field="@nameof(QueryItem.Req_RemoteIP)">
+                                    <Template>
+                                        <label class="k-label k-form-label">來源 IP</label>
+                                        <TelerikTextBox @bind-Value="@QueryItem.Req_RemoteIP" Placeholder="請輸入..." Width="100%" ShowClearButton="true" />
+                                    </Template>
+                                </FormItem>
+                                <FormItem Field="@nameof(QueryItem.Req_Method)">
+                                    <Template>
+                                        <label class="k-label k-form-label">HTTP Method</label>
+                                        <TelerikDropDownList Data="@HttpMethodOptions"
+                                                             @bind-Value="@QueryItem.Req_Method"
+                                                             DefaultText="-- 全部 --"
+                                                             Width="100%" />
+                                    </Template>
+                                </FormItem>
+
+                                <FormItem Field="@nameof(QueryItem.Req_TimestampBegin)">
+                                    <Template>
+                                        <label class="k-label k-form-label">請求時間（起）</label>
+                                            <TelerikDateTimePicker @bind-Value="@TimestampBegin" Format="yyyy/MM/dd HH:mm:ss" Width="100%" ShowClearButton="true" ReadOnly="false" />
+                                    </Template>
+                                </FormItem>
+                                <FormItem Field="@nameof(QueryItem.Req_TimestampEnd)">
+                                    <Template>
+                                        <label class="k-label k-form-label">請求時間（迄）</label>
+                                            <TelerikDateTimePicker @bind-Value="@TimestampEnd" Format="yyyy/MM/dd HH:mm:ss" Width="100%" ShowClearButton="true" ReadOnly="false" />
+                                    </Template>
+                                </FormItem>
+                                <FormItem Field="@nameof(QueryItem.Res_Code)">
+                                    <Template>
+                                        <label class="k-label k-form-label">回應狀態碼</label>
+                                        <TelerikTextBox @bind-Value="@QueryItem.Res_Code" Placeholder="如：200、400..." Width="100%" ShowClearButton="true" />
+                                    </Template>
+                                </FormItem>
+
+                                <!-- Req_ParamList 動態輸入區 -->
+                                <FormItem ColSpan="3">
+                                    <Template>
+                                        <div style="width:100%;">
+                                            <label class="k-label k-form-label" style="margin-bottom:8px; display:block;">
+                                                🔑 請求參數篩選（Req_ParamList）
+                                            </label>
+                                            @if (ParamInputList.Count > 0)
+                                            {
+                                                <table style="width:100%; border-collapse:collapse; margin-bottom:8px;">
+                                                    <thead>
+                                                        <tr style="background-color:#f8f9fa;">
+                                                            <td style="padding:4px 8px; border:1px solid #dee2e6; font-weight:bold; width:35%;">參數名稱（Key）</td>
+                                                            <td style="padding:4px 8px; border:1px solid #dee2e6; font-weight:bold; width:55%;">參數值（Value）</td>
+                                                            <td style="padding:4px 8px; border:1px solid #dee2e6; width:10%; text-align:center;">刪除</td>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach (var param in ParamInputList)
+                                                        {
+                                                            <tr>
+                                                                <td style="padding:4px 8px; border:1px solid #dee2e6;">
+                                                                    <TelerikTextBox @bind-Value="@param.Key" Placeholder="參數名稱..." Width="100%" ShowClearButton="true" />
+                                                                </td>
+                                                                <td style="padding:4px 8px; border:1px solid #dee2e6;">
+                                                                    <TelerikTextBox @bind-Value="@param.Value" Placeholder="參數值..." Width="100%" ShowClearButton="true" />
+                                                                </td>
+                                                                <td style="padding:4px 8px; border:1px solid #dee2e6; text-align:center;">
+                                                                    <TelerikButton Icon="@SvgIcon.Trash"
+                                                                                   ThemeColor="error"
+                                                                                   Size="@ThemeConstants.Button.Size.Small"
+                                                                                   OnClick="@(() => RemoveParam(param))" />
+                                                                </td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                            }
+                                            else
+                                            {
+                                                <div style="padding:8px; color:#aaa; font-size:12px; border:1px dashed #dee2e6; border-radius:4px; margin-bottom:8px;">
+                                                    （尚未新增參數篩選條件）
+                                                </div>
+                                            }
+                                            <TelerikButton Icon="@SvgIcon.Plus"
+                                                           ThemeColor="success"
+                                                           Size="@ThemeConstants.Button.Size.Small"
+                                                           OnClick="@AddParam">
+                                                新增參數
+                                            </TelerikButton>
+                                        </div>
+                                    </Template>
+                                </FormItem>
+                            </FormItems>
+                            <FormButtons>
+                                <TelerikButton Icon="@SvgIcon.Search" ButtonType="@ButtonType.Submit" ThemeColor="primary" Enabled="@isEditable">查詢</TelerikButton>
+                                <TelerikButton Icon="@SvgIcon.ApplyFormat" ButtonType="@ButtonType.Button" ThemeColor="light" OnClick="@ClearForm" Enabled="@isEditable">清空</TelerikButton>
+                            </FormButtons>
+                        </TelerikForm>
+                    </div>
+                </SplitterPane>
+
+                <!-- 下方：查詢結果 Grid -->
+                <SplitterPane>
+                    <div style="height:100%; overflow-y:auto; padding: 4px;">
+                        @if (isLoading)
+                        {
+                            <div style="text-align:center; padding:20px;">
+                                <TelerikLoader Visible="true"
+                                               Size="@ThemeConstants.Loader.Size.Medium"
+                                               ThemeColor="@ThemeConstants.Loader.ThemeColor.Primary"
+                                               Type="@LoaderType.InfiniteSpinner" />
+                                &nbsp; 查詢中，請稍後...
+                            </div>
+                        }
+                        else
+                        {
+                            <div style="margin-bottom: 6px; display:flex; align-items:center; gap:8px;">
+                                <span class="badge bg-secondary">共 @(GridData.Count) 筆</span>
+                                @if (IsQueryCollapsed)
+                                {
+                                    <TelerikButton Icon="@SvgIcon.ChevronDown"
+                                                   Size="@ThemeConstants.Button.Size.Small"
+                                                   ThemeColor="light"
+                                                   OnClick="@(() => IsQueryCollapsed = false)">
+                                        展開查詢條件
+                                    </TelerikButton>
+                                }
+                            </div>
+
+                            <TelerikGrid Data="@GridData"
+                                         @ref="@GridRef"
+                                         Pageable="true"
+                                         PageSize="20"
+                                         Sortable="true"
+                                         Resizable="true"
+                                         Reorderable="true"
+                                         FilterMode="@GridFilterMode.FilterRow"
+                                         Height="calc(100% - 36px)">
+                                <GridColumns>
+
+                                    <GridColumn Field="@nameof(ControllerTrace.ControllerTraceId)" Title="ID" Width="80px" TextAlign="@ColumnTextAlign.Center">
+                                        <Template>
+                                            @{
+                                                var row = context as ControllerTrace;
+                                            }
+                                            <span class="badge bg-secondary">@row!.ControllerTraceId</span>
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ControllerTrace.ControllerName)" Title="Controller" Width="150px">
+                                        <Template>
+                                            @{
+                                                var row = context as ControllerTrace;
+                                            }
+                                            <span class="badge bg-info text-dark">@row!.ControllerName</span>
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ControllerTrace.ActionName)" Title="Action" Width="150px">
+                                        <Template>
+                                            @{
+                                                var row = context as ControllerTrace;
+                                            }
+                                            <span class="badge bg-primary">@row!.ActionName</span>
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ControllerTrace.Req_Method)" Title="Method" Width="85px" TextAlign="@ColumnTextAlign.Center">
+                                        <Template>
+                                            @{
+                                                var row = context as ControllerTrace;
+                                                var css = (row!.Req_Method?.ToUpper()) switch
+                                                {
+                                                    "GET" => "badge-method-get",
+                                                    "POST" => "badge-method-post",
+                                                    "PUT" => "badge-method-put",
+                                                    "DELETE" => "badge-method-delete",
+                                                    _ => "badge bg-secondary"
+                                                };
+                                            }
+                                            <span class="@css">@row!.Req_Method</span>
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ControllerTrace.P_Name)" Title="使用者" Width="120px" />
+
+                                    <GridColumn Field="@nameof(ControllerTrace.Req_Path)" Title="路徑" Width="200px">
+                                        <Template>
+                                            @{
+                                                var row = context as ControllerTrace;
+                                            }
+                                            <span style="font-size:11px; word-break:break-all;">@row!.Req_Path</span>
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ControllerTrace.Req_RemoteIP)" Title="來源 IP" Width="140px">
+                                        <Template>
+                                            @{
+                                                var row = context as ControllerTrace;
+                                            }
+                                            <span class="badge bg-light text-dark" style="font-size:11px;">
+                                                @row!.Req_RemoteIP@(row.Req_RemotePort != null ? $":{row.Req_RemotePort}" : "")
+                                            </span>
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ControllerTrace.Req_Timestamp)" Title="請求時間" Width="160px">
+                                        <Template>
+                                            @{
+                                                var row = context as ControllerTrace;
+                                            }
+                                            <span style="font-size:11px;">@row!.Req_Timestamp?.ToString("yyyy/MM/dd HH:mm:ss")</span>
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Field="@nameof(ControllerTrace.Res_Code)" Title="回應碼" Width="85px" TextAlign="@ColumnTextAlign.Center">
+                                        <Template>
+                                            @{
+                                                var row = context as ControllerTrace;
+                                                var isOk = row!.Res_Code == "200" || row.Res_Code == "0";
+                                            }
+                                            <span class="@(isOk ? "badge-res-ok" : "badge-res-err")">@row!.Res_Code</span>
+                                        </Template>
+                                    </GridColumn>
+
+                                    <GridColumn Title="參數" Width="80px" TextAlign="@ColumnTextAlign.Center" Filterable="false" Sortable="false">
+                                        <Template>
+                                            @{
+                                                var row = context as ControllerTrace;
+                                                if (row?.Req_ParamList?.Count > 0)
+                                                {
+                                                    <TelerikButton Icon="@SvgIcon.InfoCircle"
+                                                                   ThemeColor="info"
+                                                                   Size="@ThemeConstants.Button.Size.Small"
+                                                                   OnClick="@(() => ShowParamDetail(row))">
+                                                        @row.Req_ParamList.Count
+                                                    </TelerikButton>
+                                                }
+                                                else
+                                                {
+                                                    <span style="color:#aaa; font-size:11px;">—</span>
+                                                }
+                                            }
+                                        </Template>
+                                    </GridColumn>
+
+                                </GridColumns>
+
+                                <DetailTemplate>
+                                    @{
+                                        var row = context as ControllerTrace;
+                                    }
+                                    <div style="padding: 12px; background-color: #f8f9fa; border-radius: 6px;">
+                                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                                            <div>
+                                                <h6 class="text-primary border-bottom pb-1 mb-2">📌 基本資訊</h6>
+                                                <table class="param-table">
+                                                    <tr><td class="param-key">Controller</td><td class="param-value">@row!.ControllerName</td></tr>
+                                                    <tr><td class="param-key">Action</td><td class="param-value">@row.ActionName</td></tr>
+                                                    <tr><td class="param-key">Route</td><td class="param-value">@row.RouteName</td></tr>
+                                                    <tr><td class="param-key">使用者</td><td class="param-value">@row.P_Name</td></tr>
+                                                    <tr><td class="param-key">已驗證</td><td class="param-value">@(row.P_IsAuthenticated == true ? "✅ 是" : "❌ 否")</td></tr>
+                                                    <tr><td class="param-key">Index1</td><td class="param-value">@row.Index1</td></tr>
+                                                    <tr><td class="param-key">Index2</td><td class="param-value">@row.Index2</td></tr>
+                                                </table>
+                                            </div>
+                                            <div>
+                                                <h6 class="text-success border-bottom pb-1 mb-2">🌐 請求資訊</h6>
+                                                <table class="param-table">
+                                                    <tr><td class="param-key">Path</td><td class="param-value">@row!.Req_Path</td></tr>
+                                                    <tr><td class="param-key">Query</td><td class="param-value">@row.Req_Query</td></tr>
+                                                    <tr><td class="param-key">Method</td><td class="param-value">@row.Req_Method</td></tr>
+                                                    <tr><td class="param-key">Scheme</td><td class="param-value">@row.Req_Scheme</td></tr>
+                                                    <tr><td class="param-key">Protocol</td><td class="param-value">@row.Req_Protocal</td></tr>
+                                                    <tr><td class="param-key">Content-Type</td><td class="param-value">@row.Req_ContentType</td></tr>
+                                                    <tr><td class="param-key">本機 IP:Port</td><td class="param-value">@row.Req_LocalIP:@row.Req_LocalPort</td></tr>
+                                                    <tr><td class="param-key">來源 IP:Port</td><td class="param-value">@row.Req_RemoteIP:@row.Req_RemotePort</td></tr>
+                                                    <tr><td class="param-key">請求時間</td><td class="param-value">@row.Req_Timestamp?.ToString("yyyy/MM/dd HH:mm:ss")</td></tr>
+                                                </table>
+                                            </div>
+                                            <div>
+                                                <h6 class="text-danger border-bottom pb-1 mb-2">📋 回應 & 參數</h6>
+                                                <table class="param-table" style="margin-bottom:8px;">
+                                                    <tr><td class="param-key">狀態碼</td><td class="param-value">@row!.Res_Code</td></tr>
+                                                    <tr><td class="param-key">備註</td><td class="param-value">@row.Res_Note</td></tr>
+                                                </table>
+                                                @if (row!.Req_ParamList?.Count > 0)
+                                                {
+                                                    <h6 class="text-warning border-bottom pb-1 mb-2">🔑 Req_ParamList</h6>
+                                                    <table class="param-table">
+                                                        @foreach (var p in row.Req_ParamList)
+                                                        {
+                                                            <tr>
+                                                                <td class="param-key">@p.tag</td>
+                                                                <td class="param-value">@p.value</td>
+                                                            </tr>
+                                                        }
+                                                    </table>
+                                                }
+                                                else
+                                                {
+                                                    <span style="color:#aaa; font-size:12px;">（無參數）</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </DetailTemplate>
+
+                            </TelerikGrid>
+                        }
+                    </div>
+                </SplitterPane>
+
+            </SplitterPanes>
+        </TelerikSplitter>
+        </div>
+    </div>
+
+    <!-- Param Popup -->
+    <TelerikWindow @bind-Visible="@isParamWindowVisible" Modal="true" Width="520px">
+        <WindowTitle>🔑 請求參數清單</WindowTitle>
+        <WindowContent>
+            @if (selectedRow?.Req_ParamList?.Count > 0)
+            {
+                <table class="param-table">
+                    <thead>
+                        <tr>
+                            <td class="param-key" style="font-weight:bold;">參數名稱</td>
+                            <td class="param-value" style="font-weight:bold;">參數值</td>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in selectedRow.Req_ParamList)
+                        {
+                            <tr>
+                                <td class="param-key">@p.tag</td>
+                                <td class="param-value">@p.value</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </WindowContent>
+        <WindowActions>
+            <WindowAction Name="Close" />
+        </WindowActions>
+    </TelerikWindow>
+</div>
+
+<!-- Param Popup -->
+<TelerikWindow @bind-Visible="@isParamWindowVisible" Modal="true" Width="520px">
+    <WindowTitle>🔑 請求參數清單</WindowTitle>
+    <WindowContent>
+        @if (selectedRow?.Req_ParamList?.Count > 0)
+        {
+            <table class="param-table">
+                <thead>
+                    <tr>
+                        <td class="param-key" style="font-weight:bold;">參數名稱</td>
+                        <td class="param-value" style="font-weight:bold;">參數值</td>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in selectedRow.Req_ParamList)
+                    {
+                        <tr>
+                            <td class="param-key">@p.tag</td>
+                            <td class="param-value">@p.value</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </WindowContent>
+    <WindowActions>
+        <WindowAction Name="Close" />
+    </WindowActions>
+</TelerikWindow>
+
+@code {
+    [CascadingParameter]
+    private DialogFactory Dialogs { get; set; }
+
+    private BlazorAppContext blazorAppContext = new();
+
+    private TelerikForm FormRef { get; set; }
+    private TelerikGrid<ControllerTrace> GridRef { get; set; }   // ✅ 改成 ControllerTrace
+
+    private ControllerTraceQuery QueryItem { get; set; } = new(); // 查詢條件仍用 ControllerTraceQuery
+    private List<ControllerTrace> GridData { get; set; } = new(); // ✅ 結果改成 ControllerTrace
+
+    private DateTime? TimestampBegin { get; set; } = DateTime.Today;
+    private DateTime? TimestampEnd { get; set; } = DateTime.Today.AddDays(1).AddSeconds(-1);
+
+    private bool isEditable { get; set; } = true;
+    private bool isLoading { get; set; } = false;
+
+    private bool isParamWindowVisible { get; set; } = false;
+    private ControllerTrace? selectedRow { get; set; }           // ✅ 改成 ControllerTrace
+
+
+    // Splitter 狀態
+    private bool IsQueryCollapsed { get; set; } = false;
+    private string QueryPaneSize { get; set; } = "45%";
+
+    private List<string> HttpMethodOptions { get; set; } = new()
+    {
+        "GET", "POST", "PUT", "DELETE", "PATCH"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Logger.LogDebug("ControllerTraceEnquiry 頁面初始化");
+        var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+        blazorAppContext = JsonConvert.DeserializeObject<BlazorAppContext>(result.Success ? result.Value : "") ?? new();
+    }
+
+    private async Task HandleSearch0()
+    {
+        Logger.LogInformation("開始查詢 ControllerTrace, Controller={C}, Action={A}",
+            QueryItem.ControllerName, QueryItem.ActionName);
+
+        isLoading = true;
+        isEditable = false;
+        GridData = new();
+
+        try
+        {
+            QueryItem.Req_TimestampBegin = TimestampBegin.HasValue ? new DateTimeOffset(TimestampBegin.Value) : null;
+            QueryItem.Req_TimestampEnd = TimestampEnd.HasValue ? new DateTimeOffset(TimestampEnd.Value) : null;
+
+            GridData = await AccountService.QueryControllerTrace(QueryItem);
+
+            Logger.LogInformation("查詢完成，共 {Count} 筆", GridData.Count);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "查詢 ControllerTrace 發生錯誤");
+            await Dialogs.AlertAsync($"查詢失敗：{ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            isEditable = true;
+            StateHasChanged();
+        }
+    }
+
+
+    private async Task HandleSearch()
+    {
+        Logger.LogInformation("開始查詢 ControllerTrace, Controller={C}, Action={A}",
+            QueryItem.ControllerName, QueryItem.ActionName);
+
+        isLoading = true;
+        isEditable = false;
+        GridData = new();
+
+        try
+        {
+            QueryItem.Req_TimestampBegin = TimestampBegin.HasValue ? new DateTimeOffset(TimestampBegin.Value) : null;
+            QueryItem.Req_TimestampEnd = TimestampEnd.HasValue ? new DateTimeOffset(TimestampEnd.Value) : null;
+
+            // ✅ 同步 ParamInputList → QueryItem.Req_ParamList
+            SyncParamListToQuery();
+
+            Logger.LogDebug("Req_ParamList 筆數：{Count}", QueryItem.Req_ParamList?.Count ?? 0);
+
+            GridData = await AccountService.QueryControllerTrace(QueryItem);
+
+            Logger.LogInformation("查詢完成，共 {Count} 筆", GridData.Count);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "查詢 ControllerTrace 發生錯誤");
+            await Dialogs.AlertAsync($"查詢失敗：{ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            isEditable = true;
+            StateHasChanged();
+        }
+    }
+
+
+    private void ClearForm0()
+    {
+        QueryItem = new();
+        TimestampBegin = DateTime.Today;
+        TimestampEnd = DateTime.Today.AddDays(1).AddSeconds(-1);
+        GridData = new();
+    }
+    private void ClearForm()
+    {
+        QueryItem = new();
+        TimestampBegin = DateTime.Today;
+        TimestampEnd = DateTime.Today.AddDays(1).AddSeconds(-1);
+        GridData = new();
+        ParamInputList = new(); // ✅ 清空參數清單
+    }
+    private void ShowParamDetail(ControllerTrace row)
+    {
+        selectedRow = row;
+        isParamWindowVisible = true;
+    }
+
+    // Req_ParamList 動態輸入用
+    private List<ParamInputItem> ParamInputList { get; set; } = new();
+
+    // 可雙向綁定的 key-value pair 類別
+    private class ParamInputItem
+    {
+        public string Key { get; set; } = "";
+        public string Value { get; set; } = "";
+    }
+
+    private void AddParam()
+    {
+        ParamInputList.Add(new ParamInputItem());
+    }
+
+    private void RemoveParam(ParamInputItem item)
+    {
+        ParamInputList.Remove(item);
+    }
+
+    // 在 HandleSearch 中，QueryItem.Req_ParamList 同步前加入此方法
+    private void SyncParamListToQuery()
+    {
+        // 過濾空白 key，轉成 Dictionary
+        QueryItem.Req_ParamList = ParamInputList
+            .Where(p => !string.IsNullOrWhiteSpace(p.Key))
+            .ToDictionary(p => p.Key.Trim(), p => p.Value?.Trim() ?? "");
+
+        if (QueryItem.Req_ParamList.Count == 0)
+            QueryItem.Req_ParamList = null;
+    }
+}

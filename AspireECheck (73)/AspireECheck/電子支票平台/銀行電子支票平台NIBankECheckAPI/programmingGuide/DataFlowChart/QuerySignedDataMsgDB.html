@@ -1,0 +1,728 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuerySignedDataMsgDB — Data Flow Diagram</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            font-family: "Segoe UI",Arial,sans-serif;
+            background: #f0f4f8;
+            padding: 24px;
+            color: #222
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 4px;
+            font-size: 1.35rem;
+            color: #1a3c5e
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.82rem;
+            color: #666;
+            margin-bottom: 22px
+        }
+
+        .diagram-container {
+            position: relative
+        }
+
+        #arrow-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+            z-index: 10
+        }
+
+        .swimlane-wrapper {
+            display: flex;
+            border: 2px solid #b0c4de;
+            border-radius: 10px;
+            overflow: visible;
+            background: #fff
+        }
+
+        .lane {
+            flex: 1;
+            min-width: 170px;
+            display: flex;
+            flex-direction: column
+        }
+
+        .lane-header {
+            padding: 8px 5px;
+            font-weight: bold;
+            font-size: 0.76rem;
+            text-align: center;
+            color: #fff;
+            line-height: 1.4
+        }
+
+        .lane-body {
+            flex: 1;
+            padding: 10px 7px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            border-right: 1px dashed #c8d8ea
+        }
+
+        .lane:last-child .lane-body {
+            border-right: none
+        }
+
+        /* Lane colours */
+        .lc .lane-header {
+            background: #4a90d9
+        }
+
+        .lc .lane-body {
+            background: #eaf4ff
+        }
+
+        .lo .lane-header {
+            background: #2e7d32
+        }
+
+        .lo .lane-body {
+            background: #e8f5e9
+        }
+
+        .lf .lane-header {
+            background: #1565c0
+        }
+
+        .lf .lane-body {
+            background: #e3f2fd
+        }
+
+        .ld .lane-header {
+            background: #6a1b9a
+        }
+
+        .ld .lane-body {
+            background: #f3e5f5
+        }
+
+        /* Node shapes */
+        .node {
+            width: 100%;
+            padding: 7px 8px;
+            border-radius: 6px;
+            font-size: 0.73rem;
+            text-align: center;
+            line-height: 1.4
+        }
+
+        .node-start, .node-end {
+            background: #1a3c5e;
+            color: #fff;
+            border-radius: 20px;
+            font-weight: bold
+        }
+
+        .node-end {
+            background: #b71c1c
+        }
+
+        .node-proc {
+            background: #fff;
+            border: 2px solid #90a4ae
+        }
+
+        .node-filter {
+            background: #e3f2fd;
+            border: 2px solid #1976d2
+        }
+
+        .node-filter-item {
+            background: #fff;
+            border: 1px solid #90caf9;
+            font-size: 0.69rem;
+            text-align: left;
+            padding: 5px 8px;
+            border-radius: 5px;
+            width: 100%
+        }
+
+        .node-dec {
+            background: #fff9c4;
+            border: 2px solid #f9a825;
+            clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+            padding: 18px 8px;
+            font-size: 0.68rem
+        }
+
+        .node-err {
+            background: #ffcdd2;
+            border: 2px solid #e53935
+        }
+
+        .node-ok {
+            background: #c8e6c9;
+            border: 2px solid #388e3c
+        }
+
+        .node-db {
+            background: #e1bee7;
+            border: 2px solid #8e24aa;
+            border-radius: 0 0 10px 10px;
+            border-top: 5px solid #8e24aa
+        }
+
+        .node-note {
+            background: #f9fbe7;
+            border: 1px dashed #aed581;
+            font-size: 0.68rem;
+            color: #558b2f;
+            border-radius: 6px
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 0.65rem;
+            padding: 1px 5px;
+            border-radius: 4px;
+            margin-top: 1px;
+            font-weight: bold
+        }
+
+        .be {
+            background: #e53935;
+            color: #fff
+        }
+
+        .bo {
+            background: #388e3c;
+            color: #fff
+        }
+
+        .bw {
+            background: #f9a825;
+            color: #000
+        }
+
+        .bi {
+            background: #1976d2;
+            color: #fff
+        }
+
+        .bp {
+            background: #6a1b9a;
+            color: #fff
+        }
+
+        .sn {
+            display: inline-block;
+            background: #1a3c5e;
+            color: #fff;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            font-size: 0.64rem;
+            line-height: 16px;
+            text-align: center;
+            margin-right: 3px
+        }
+
+        .da {
+            font-size: 1.15rem;
+            color: #1a3c5e;
+            text-align: center;
+            width: 100%
+        }
+
+        .de {
+            font-size: 1.0rem;
+            color: #e53935;
+            text-align: center;
+            width: 100%
+        }
+
+        .sp {
+            flex: 1
+        }
+
+        /* chips */
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            justify-content: center;
+            width: 100%;
+            padding: 3px 0
+        }
+
+        .chip {
+            display: inline-block;
+            border-radius: 10px;
+            font-size: 0.62rem;
+            padding: 1px 6px;
+            border: 1px solid
+        }
+
+        .chip-date {
+            background: #fff8e1;
+            border-color: #ffca28;
+            color: #7b4f00
+        }
+
+        .chip-id {
+            background: #e8eaf6;
+            border-color: #7986cb;
+            color: #283593
+        }
+
+        .chip-text {
+            background: #e0f2f1;
+            border-color: #80cbc4;
+            color: #004d40
+        }
+
+        .chip-exact {
+            background: #fce4ec;
+            border-color: #f48fb1;
+            color: #880e4f
+        }
+
+        .chip-opt {
+            background: #e8f5e9;
+            border-color: #81c784;
+            color: #1b5e20
+        }
+
+        /* comparison operator badge */
+        .cmp {
+            display: inline-block;
+            font-size: 0.6rem;
+            padding: 0 4px;
+            border-radius: 3px;
+            background: #37474f;
+            color: #fff;
+            margin-left: 2px
+        }
+
+        /* filter ref table */
+        .filter-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+            margin-top: 16px
+        }
+
+            .filter-table th {
+                background: #1565c0;
+                color: #fff;
+                padding: 5px 10px;
+                text-align: left
+            }
+
+            .filter-table td {
+                border: 1px solid #c5cae9;
+                padding: 5px 10px;
+                vertical-align: top
+            }
+
+            .filter-table tr:nth-child(even) td {
+                background: #e8eaf6
+            }
+
+        /* CRUD table */
+        .crud-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+            margin-top: 14px
+        }
+
+            .crud-table th {
+                background: #1a3c5e;
+                color: #fff;
+                padding: 5px 10px;
+                text-align: left
+            }
+
+            .crud-table td {
+                border: 1px solid #ccc;
+                padding: 5px 10px
+            }
+
+            .crud-table tr:nth-child(even) td {
+                background: #f5f8fb
+            }
+
+            .crud-table .focus {
+                background: #e8f5e9;
+                font-weight: bold
+            }
+
+        .legend {
+            margin-top: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            font-size: 0.76rem
+        }
+
+        .li {
+            display: flex;
+            align-items: center;
+            gap: 5px
+        }
+
+        .lb {
+            width: 18px;
+            height: 12px;
+            border-radius: 3px;
+            border: 1px solid #aaa
+        }
+    </style>
+</head>
+<body>
+
+    <h1>QuerySignedDataMsgDB — Data Flow Diagram</h1>
+    <p class="subtitle">
+        <code>POST /api/SignedDataMsgDBsIn/QuerySignedDataMsgDB</code> &nbsp;·&nbsp;
+        <code>SignedDataMsgDBQuery</code> → 本地 <code>Identity_DbContext.SignedDataMsgDBs</code>
+        動態 Where 篩選 &nbsp;·&nbsp; 無 Center / Redis 呼叫
+    </p>
+
+    <div class="diagram-container">
+        <svg id="arrow-svg" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="mb" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#1a3c5e" /></marker>
+                <marker id="mg" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#388e3c" /></marker>
+                <marker id="mr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#e53935" /></marker>
+                <marker id="mbl" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#1565c0" /></marker>
+                <marker id="mp" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#6a1b9a" /></marker>
+            </defs>
+        </svg>
+
+        <div class="swimlane-wrapper">
+
+            <!-- ① Client -->
+            <div class="lane lc">
+                <div class="lane-header">🖥️ Client<br />(Blazor)</div>
+                <div class="lane-body">
+                    <div class="node node-start" id="n-start">▶ Start</div>
+                    <div class="da">↓</div>
+                    <div class="node node-proc" id="n-post">
+                        <span class="sn">1</span>POST /api/SignedDataMsgDBsIn/<br />QuerySignedDataMsgDB<br />
+                        <b>SignedDataMsgDBQuery</b>
+                        <div class="chip-row" style="margin-top:5px">
+                            <span class="chip chip-date">RequestDateTimeBegin?</span>
+                            <span class="chip chip-date">RequestDateTimeEnd?</span>
+                            <span class="chip chip-date">ReplyDateTimeBegin?</span>
+                            <span class="chip chip-date">ReplyDateTimeEnd?</span>
+                            <span class="chip chip-id">sourceID?</span>
+                            <span class="chip chip-id">destID?</span>
+                            <span class="chip chip-text">msgCode?</span>
+                            <span class="chip chip-exact">txNo?</span>
+                            <span class="chip chip-text">msgJsonRequest?</span>
+                            <span class="chip chip-text">msgJsonReply?</span>
+                            <span class="chip chip-opt">time?</span>
+                        </div>
+                    </div>
+                    <div class="sp"></div>
+                    <div class="node node-ok" id="n-client-ok">
+                        <span class="sn">7</span>✅ 200 OK<br />
+                        <b>List&lt;SignedDataMsgDB&gt;</b><br />
+                        <small>篩選後的簽署訊息記錄</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-end">⏹ End</div>
+                </div>
+            </div>
+
+            <!-- ② SignedDataMsgDBsInController -->
+            <div class="lane lo">
+                <div class="lane-header">🎮 SignedDataMsgDBsInController<br />QuerySignedDataMsgDB()</div>
+                <div class="lane-body">
+                    <div class="node node-proc" id="n-init">
+                        <span class="sn">2</span>建立基礎 IQueryable<br />
+                        <small>_context.SignedDataMsgDBs<br />.AsQueryable()</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-filter" id="n-filter-start">
+                        <span class="sn">3</span>套用動態 Where 條件<br />
+                        <small>非 null / 非空欄位才加入篩選</small>
+                    </div>
+                    <div class="da">↓ 所有條件套用後</div>
+                    <div class="node node-proc" id="n-execute">
+                        <span class="sn">5</span>query.ToListAsync()<br />
+                        <small>EF Core 產生 SQL 並執行</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-dec" id="n-exc">Exception?</div>
+                    <div class="de">↓ catch(Exception)</div>
+                    <div class="node node-err" id="n-catch">
+                        <span class="badge be">400</span> BadRequest<br />
+                        <small>"處理查詢時發生錯誤。"</small>
+                    </div>
+                    <div class="da">↓ 正常</div>
+                    <div class="node node-ok" id="n-ctrl-ok">
+                        <span class="sn">6</span><span class="badge bo">200</span> Ok(results)<br />
+                        <small>List&lt;SignedDataMsgDB&gt;</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ③ Filter Logic Detail -->
+            <div class="lane lf">
+                <div class="lane-header">🔍 動態 Where 條件細節<br />（非空才套用）</div>
+                <div class="lane-body">
+                    <div class="sp"></div>
+
+                    <div class="node node-filter-item" id="n-f-reqBegin">
+                        <b>RequestDateTimeBegin</b> <span class="cmp">≥</span><br />
+                        <small>
+                            c.RequestDateTime &gt;= queryParams.RequestDateTimeBegin<br />
+                            型別：DateTime?
+                        </small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-filter-item" id="n-f-reqEnd">
+                        <b>RequestDateTimeEnd</b> <span class="cmp">≤</span><br />
+                        <small>c.RequestDateTime &lt;= queryParams.RequestDateTimeEnd</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-filter-item" id="n-f-repBegin">
+                        <b>ReplyDateTimeBegin</b> <span class="cmp">≥</span><br />
+                        <small>c.ReplyDateTime &gt;= queryParams.ReplyDateTimeBegin</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-filter-item" id="n-f-repEnd">
+                        <b>ReplyDateTimeEnd</b> <span class="cmp">≤</span><br />
+                        <small>c.ReplyDateTime &lt;= queryParams.ReplyDateTimeEnd</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-filter-item" id="n-f-ids">
+                        <b>sourceID</b> <span class="cmp">StartsWith()</span><br />
+                        <b>destID</b> <span class="cmp">StartsWith()</span><br />
+                        <small>前置比對（允許部分匹配）</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-filter-item" id="n-f-msg">
+                        <b>msgCode</b> <span class="cmp">Contains()</span><br />
+                        <b>msgJsonRequest</b> <span class="cmp">Contains()</span><br />
+                        <b>msgJsonReply</b> <span class="cmp">Contains()</span><br />
+                        <small>包含比對（全文搜尋）</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-filter-item" id="n-f-txno">
+                        <b>txNo</b> <span class="cmp">==</span><br />
+                        <small>精確比對（唯一交易序號）</small>
+                    </div>
+
+                    <div class="sp"></div>
+                </div>
+            </div>
+
+            <!-- ④ Local DB -->
+            <div class="lane ld">
+                <div class="lane-header">🗄️ Identity_DbContext<br />(Local DB)</div>
+                <div class="lane-body">
+                    <div class="sp"></div>
+
+                    <div class="node node-db" id="n-db-main">
+                        <span class="sn">4</span><b>SignedDataMsgDBs</b><br />
+                        <small>EF Core 產生帶 WHERE 的<br />SELECT SQL 語句</small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-proc" id="n-db-cols">
+                        回傳欄位<br />
+                        <small>
+                            Id (long PK)<br />
+                            sourceID / destID<br />
+                            txNo / txType / msgCode<br />
+                            RequestDateTime<br />
+                            ReplyDateTime<br />
+                            msgJsonRequest<br />
+                            msgJsonReply<br />
+                            rCode / rCodeDesc
+                        </small>
+                    </div>
+                    <div class="da">↓</div>
+                    <div class="node node-ok" id="n-db-result">
+                        回傳符合條件的記錄集<br />
+                        <small>List&lt;SignedDataMsgDB&gt;</small>
+                    </div>
+
+                    <div style="height:10px"></div>
+
+                    <div class="node node-note">
+                        ⚡ 純讀取操作<br />
+                        <small>
+                            ✗ 無 SaveChangesAsync()<br />
+                            ✗ 無 Include 關聯子表<br />
+                            ✗ 無 Center HTTP 呼叫<br />
+                            ✗ 無 Redis 查詢<br />
+                            ✓ catch → BadRequest<br />
+                            &nbsp;&nbsp;（不同於 QueryCheckLocal 的靜默）
+                        </small>
+                    </div>
+
+                    <div class="sp"></div>
+                </div>
+            </div>
+
+        </div><!-- swimlane-wrapper -->
+    </div><!-- diagram-container -->
+    <!-- Filter reference table -->
+    <table class="filter-table">
+        <thead>
+            <tr>
+                <th>SignedDataMsgDBQuery 欄位</th>
+                <th>型別</th>
+                <th>預設值</th>
+                <th>篩選運算子</th>
+                <th>說明</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>RequestDateTimeBegin</td><td>DateTime?</td><td>null</td><td><code>&gt;=</code></td><td>請求時間起始點</td></tr>
+            <tr><td>RequestDateTimeEnd</td><td>DateTime?</td><td>null</td><td><code>&lt;=</code></td><td>請求時間結束點</td></tr>
+            <tr><td>ReplyDateTimeBegin</td><td>DateTime?</td><td>null</td><td><code>&gt;=</code></td><td>回覆時間起始點</td></tr>
+            <tr><td>ReplyDateTimeEnd</td><td>DateTime?</td><td>null</td><td><code>&lt;=</code></td><td>回覆時間結束點</td></tr>
+            <tr><td>sourceID</td><td>string?</td><td>null</td><td><code>StartsWith()</code></td><td>來源端識別碼（前置比對）</td></tr>
+            <tr><td>destID</td><td>string?</td><td>null</td><td><code>StartsWith()</code></td><td>目的端識別碼（前置比對）</td></tr>
+            <tr><td>msgCode</td><td>string?</td><td>null</td><td><code>Contains()</code></td><td>訊息代碼（含 InGoing/OutGoing 前綴）</td></tr>
+            <tr><td>txNo</td><td>string?</td><td>null</td><td><code>==</code></td><td>交易序號（精確比對）</td></tr>
+            <tr><td>msgJsonRequest</td><td>string?</td><td>null</td><td><code>Contains()</code></td><td>請求 JSON 全文搜尋</td></tr>
+            <tr><td>msgJsonReply</td><td>string?</td><td>null</td><td><code>Contains()</code></td><td>回覆 JSON 全文搜尋</td></tr>
+            <tr><td>time</td><td>string?</td><td>null</td><td>⚠️ 未使用</td><td>目前未套用到 Where 條件</td></tr>
+        </tbody>
+    </table>
+
+    <!-- CRUD summary table -->
+    <table class="crud-table" style="margin-top:14px">
+        <thead>
+            <tr><th>Action 方法</th><th>HTTP</th><th>路由</th><th>操作</th><th>說明</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>GetSignedDataMsgDBs</td><td>GET</td><td>/GetSignedDataMsgDBs</td><td>SELECT *</td><td>取得全部記錄（無分頁）</td></tr>
+            <tr><td>GetSignedDataMsgDB</td><td>GET</td><td>/GetSignedDataMsgDB/{id}</td><td>SELECT WHERE Id=?</td><td>依 Id 精確查詢</td></tr>
+            <tr class="focus"><td>QuerySignedDataMsgDB</td><td>POST</td><td>/QuerySignedDataMsgDB</td><td>SELECT + 動態 WHERE</td><td>⭐ 本圖主角：11 條件動態篩選</td></tr>
+            <tr><td>PostSignedDataMsgDB</td><td>POST</td><td>/PostSignedDataMsgDB</td><td>INSERT</td><td>新增單筆記錄</td></tr>
+            <tr><td>PutSignedDataMsgDB</td><td>PUT</td><td>/PutSignedDataMsgDB/{id}</td><td>UPDATE</td><td>全欄位更新（含並發例外處理）</td></tr>
+            <tr><td>DeleteBankInfoDB</td><td>DELETE</td><td>/DeleteBankInfoDB/{id}</td><td>DELETE</td><td>依 Id 刪除</td></tr>
+        </tbody>
+    </table>
+
+    <div class="legend">
+        <div class="li"><div class="lb" style="background:#c8e6c9;border-color:#388e3c"></div>成功路徑</div>
+        <div class="li"><div class="lb" style="background:#ffcdd2;border-color:#e53935"></div>錯誤路徑</div>
+        <div class="li"><div class="lb" style="background:#fff9c4;border-color:#f9a825"></div>判斷節點</div>
+        <div class="li"><div class="lb" style="background:#e3f2fd;border-color:#1976d2"></div>動態篩選</div>
+        <div class="li"><div class="lb" style="background:#e1bee7;border-color:#8e24aa"></div>DB 主表</div>
+        <div class="li"><div class="lb" style="background:#f9fbe7;border-color:#aed581"></div>說明備注</div>
+        <div class="li">
+            <svg width="38" height="12"><line x1="0" y1="6" x2="30" y2="6" stroke="#1a3c5e" stroke-width="2" marker-end="url(#mb)" /></svg>一般流程
+        </div>
+        <div class="li">
+            <svg width="38" height="12"><line x1="0" y1="6" x2="30" y2="6" stroke="#388e3c" stroke-width="2" stroke-dasharray="5 2" marker-end="url(#mg)" /></svg>成功回傳
+        </div>
+        <div class="li">
+            <svg width="38" height="12"><line x1="0" y1="6" x2="30" y2="6" stroke="#1565c0" stroke-width="2" marker-end="url(#mbl)" /></svg>篩選條件傳遞
+        </div>
+        <div class="li">
+            <svg width="38" height="12"><line x1="0" y1="6" x2="30" y2="6" stroke="#6a1b9a" stroke-width="2" stroke-dasharray="5 2" marker-end="url(#mp)" /></svg>DB 結果回傳
+        </div>
+        <div class="li">
+            <svg width="38" height="12"><line x1="0" y1="6" x2="30" y2="6" stroke="#e53935" stroke-width="2" stroke-dasharray="5 2" marker-end="url(#mr)" /></svg>錯誤路徑
+        </div>
+    </div>
+
+    <script>
+        function rc(el, cont) {
+            const e = el.getBoundingClientRect(), c = cont.getBoundingClientRect();
+            return {
+                x: (e.left + e.right) / 2 - c.left,
+                y: (e.top + e.bottom) / 2 - c.top,
+                t: e.top - c.top, b: e.bottom - c.top,
+                l: e.left - c.left, r: e.right - c.left
+            };
+        }
+
+        function arrow(svg, cont, fId, tId, color, dashed, label, bend) {
+            const f = document.getElementById(fId), t = document.getElementById(tId);
+            if (!f || !t) return;
+            const fp = rc(f, cont), tp = rc(t, cont);
+            const right = tp.x > fp.x + 20, left = tp.x < fp.x - 20;
+            if (!right && !left) return;
+            const cv = bend || 60;
+            let x1, y1, x2, y2, cx1, cy1, cx2, cy2;
+            if (right) { x1 = fp.r; y1 = fp.y; x2 = tp.l; y2 = tp.y; cx1 = x1 + cv; cy1 = y1; cx2 = x2 - cv; cy2 = y2; }
+            else { x1 = fp.l; y1 = fp.y; x2 = tp.r; y2 = tp.y; cx1 = x1 - cv; cy1 = y1; cx2 = x2 + cv; cy2 = y2; }
+            const mid = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 7 };
+            const markerMap = { '#388e3c': 'mg', '#e53935': 'mr', '#1565c0': 'mbl', '#6a1b9a': 'mp' };
+            const mk = dashed ? (markerMap[color] || 'mb') : 'mb';
+            const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            p.setAttribute('d', `M${x1},${y1} C${cx1},${cy1} ${cx2},${cy2} ${x2},${y2}`);
+            p.setAttribute('fill', 'none');
+            p.setAttribute('stroke', color || '#1a3c5e');
+            p.setAttribute('stroke-width', '2');
+            if (dashed) p.setAttribute('stroke-dasharray', '6 3');
+            p.setAttribute('marker-end', `url(#${mk})`);
+            svg.appendChild(p);
+            if (label) {
+                const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                bg.setAttribute('x', mid.x - 28); bg.setAttribute('y', mid.y - 10);
+                bg.setAttribute('width', 56); bg.setAttribute('height', 13);
+                bg.setAttribute('fill', '#fff'); bg.setAttribute('opacity', '0.9');
+                bg.setAttribute('rx', '3');
+                svg.appendChild(bg);
+                const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                tx.setAttribute('x', mid.x); tx.setAttribute('y', mid.y);
+                tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('font-size', '9');
+                tx.setAttribute('fill', color || '#1a3c5e');
+                tx.setAttribute('font-family', 'Segoe UI,Arial,sans-serif');
+                tx.setAttribute('font-weight', 'bold');
+                tx.textContent = label;
+                svg.appendChild(tx);
+            }
+        }
+
+        window.addEventListener('load', () => {
+            const svg = document.getElementById('arrow-svg');
+            const cont = svg.parentElement;
+
+            // ① Client → Controller
+            arrow(svg, cont, 'n-post', 'n-init', '#1a3c5e', false, 'POST ①', 90);
+
+            // ② Controller → Filter lane (send conditions)
+            arrow(svg, cont, 'n-filter-start', 'n-f-reqBegin', '#1565c0', false, '條件 ③', 65);
+
+            // ③ Filter → Controller (conditions applied)
+            arrow(svg, cont, 'n-f-txno', 'n-execute', '#1565c0', true, 'Applied', 65);
+
+            // ④ Controller → DB
+            arrow(svg, cont, 'n-execute', 'n-db-main', '#6a1b9a', false, 'EF ④', 130);
+
+            // ⑤ DB → Controller result
+            arrow(svg, cont, 'n-db-result', 'n-ctrl-ok', '#388e3c', true, 'List ⑥', 130);
+
+            // ⑥ Controller → Client 200
+            arrow(svg, cont, 'n-ctrl-ok', 'n-client-ok', '#388e3c', true, '200 ⑦', 90);
+
+            // error path
+            arrow(svg, cont, 'n-catch', 'n-client-ok', '#e53935', true, '400 ❌', 90);
+        });
+    </script>
+</body>
+</html>

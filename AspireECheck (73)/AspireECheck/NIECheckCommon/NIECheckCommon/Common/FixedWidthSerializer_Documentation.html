@@ -1,0 +1,339 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FixedWidthSerializer - 固定寬度序列化工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft JhengHei', Arial, sans-serif; 
+            line-height: 1.5; 
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 10px;
+            font-size: 13px;
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            border-radius: 6px; 
+            box-shadow: 0 6px 24px rgba(0,0,0,0.2);
+        }
+        header { 
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); 
+            color: white; 
+            padding: 20px; 
+            text-align: center; 
+        }
+        header h1 { font-size: 1.6em; margin-bottom: 4px; }
+        .subtitle { opacity: 0.9; font-size: 0.9em; }
+        .meta { 
+            background: #f8f9fa; 
+            padding: 10px 20px; 
+            border-bottom: 2px solid #f093fb;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.8em;
+        }
+        .meta-item { display: flex; gap: 5px; }
+        .meta-label { font-weight: bold; color: #f5576c; }
+        .content { padding: 20px; }
+        h2 { 
+            color: #f5576c; 
+            border-bottom: 2px solid #f093fb; 
+            padding-bottom: 5px; 
+            margin: 20px 0 10px 0; 
+            font-size: 1.2em;
+        }
+        h3 { color: #f093fb; margin: 12px 0 6px 0; font-size: 1em; }
+        .method { 
+            background: #fff5f8; 
+            border-left: 3px solid #f5576c; 
+            padding: 10px; 
+            margin: 10px 0; 
+            border-radius: 3px; 
+        }
+        .badge { 
+            display: inline-block; 
+            padding: 2px 5px; 
+            border-radius: 3px; 
+            font-size: 0.7em; 
+            margin-right: 3px; 
+            font-weight: 600;
+        }
+        .badge-s { background: #c6f6d5; color: #22543d; }
+        .badge-d { background: #bee3f8; color: #2c5282; }
+        .badge-l { background: #feebc8; color: #7c2d12; }
+        code { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 2px 4px; 
+            border-radius: 2px; 
+            font-family: 'Consolas', monospace; 
+            font-size: 0.8em;
+        }
+        pre { 
+            background: #2d2d2d; 
+            color: #f8f8f2; 
+            padding: 8px; 
+            border-radius: 3px; 
+            overflow-x: auto; 
+            margin: 6px 0; 
+            font-size: 0.75em;
+            line-height: 1.3;
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin: 10px 0; 
+            font-size: 0.8em;
+        }
+        thead { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        th, td { padding: 6px; text-align: left; }
+        td { border-bottom: 1px solid #e0e0e0; }
+        tbody tr:hover { background: #fff5f8; }
+        .alert { 
+            padding: 8px 10px; 
+            border-radius: 3px; 
+            margin: 10px 0; 
+            border-left: 3px solid;
+            font-size: 0.85em;
+        }
+        .alert-info { background: #d1ecf1; border-color: #17a2b8; color: #0c5460; }
+        .alert-warn { background: #fff3cd; border-color: #ffc107; color: #856404; }
+        footer { 
+            background: #2d2d2d; 
+            color: white; 
+            text-align: center; 
+            padding: 12px; 
+            margin-top: 20px; 
+            font-size: 0.8em;
+        }
+        .toc { 
+            background: #fff5f8; 
+            border-radius: 4px; 
+            padding: 10px; 
+            margin-bottom: 15px; 
+            border: 2px solid #f093fb;
+        }
+        .toc ul { list-style: none; }
+        .toc li { padding: 3px 0; font-size: 0.85em; }
+        .toc a { color: #f5576c; text-decoration: none; }
+        .toc a:hover { text-decoration: underline; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+        .box { 
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); 
+            color: white; 
+            padding: 12px; 
+            border-radius: 4px; 
+            margin: 10px 0; 
+        }
+        .box h3 { color: white; margin-top: 0; font-size: 1em; }
+        .method h3 { font-size: 0.95em; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📏 FixedWidthSerializer</h1>
+            <p class="subtitle">固定寬度欄位序列化工具（金融檔案處理）</p>
+            <p style="margin-top: 5px; font-size: 0.8em;">NIECheckCommon | .NET 9</p>
+        </header>
+
+        <div class="meta">
+            <div class="meta-item"><span class="meta-label">命名空間:</span><code>NIECheckCommon.Common</code></div>
+            <div class="meta-item"><span class="meta-label">類別:</span><span>3個（標準版/左補版/示範）</span></div>
+            <div class="meta-item"><span class="meta-label">依賴:</span><code>StringLengthAttribute</code></div>
+        </div>
+
+        <div class="content">
+            <div class="toc">
+                <h3 style="color: #f5576c; margin-top: 0; font-size: 0.95em;">📑 快速導航</h3>
+                <ul>
+                    <li><a href="#overview">概述</a> | <a href="#standard">標準版</a> | <a href="#leftpad">左補版</a> | <a href="#example">範例</a></li>
+                </ul>
+            </div>
+
+            <h2 id="overview">📋 概述</h2>
+            
+            <div class="grid">
+                <div class="box">
+                    <h3>1️⃣ FixedWidthSerializer</h3>
+                    <p style="font-size: 0.85em; margin: 5px 0 0 0;">標準版：字串右補空白<br>方法：Serialize/Deserialize/DeserializeList</p>
+                </div>
+                <div class="box">
+                    <h3>2️⃣ FixedWidthSerializerLeftPad</h3>
+                    <p style="font-size: 0.85em; margin: 5px 0 0 0;">左補版：字串左補空白<br>方法：Serialize/Deserialize</p>
+                </div>
+                <div class="box">
+                    <h3>3️⃣ FixedWidthSample</h3>
+                    <p style="font-size: 0.85em; margin: 5px 0 0 0;">示範類別：Demo()方法<br>完整使用範例</p>
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                <strong>核心:</strong> 使用 <code>[StringLength(N)]</code> 定義欄位寬度 → 數字右對齊補零、字串左對齊補空白
+            </div>
+
+            <h2 id="standard">📏 FixedWidthSerializer（標準版）</h2>
+
+            <div class="grid">
+                <div class="method">
+                    <h3>Serialize&lt;T&gt;</h3>
+                    <p><span class="badge badge-s">序列化</span></p>
+                    <pre>string Serialize&lt;T&gt;(T obj, 
+  Options? opts = null, 
+  IEnumerable&lt;string&gt;? order = null)</pre>
+                    <p style="font-size: 0.85em;">物件 → 固定寬度字串</p>
+                </div>
+
+                <div class="method">
+                    <h3>Deserialize&lt;T&gt;</h3>
+                    <p><span class="badge badge-d">反序列化</span></p>
+                    <pre>T Deserialize&lt;T&gt;(string line, 
+  Options? opts = null, 
+  IEnumerable&lt;string&gt;? order = null)</pre>
+                    <p style="font-size: 0.85em;">固定寬度字串 → 物件</p>
+                </div>
+
+                <div class="method">
+                    <h3>DeserializeList&lt;T&gt;</h3>
+                    <p><span class="badge badge-l">批次</span></p>
+                    <pre>List&lt;T&gt; DeserializeList&lt;T&gt;(string input, 
+  bool allowIncompleteLast = false, 
+  Options? opts = null, 
+  IEnumerable&lt;string&gt;? order = null)</pre>
+                    <p style="font-size: 0.85em;">多筆記錄批次處理</p>
+                </div>
+            </div>
+
+            <h3>Options 設定</h3>
+            <table>
+                <thead><tr><th>屬性</th><th>預設</th><th>說明</th></tr></thead>
+                <tbody>
+                    <tr><td><code>ThrowOnTruncate</code></td><td><code>false</code></td><td>超長拋例外</td></tr>
+                    <tr><td><code>StringPadChar</code></td><td><code>' '</code></td><td>字串填充</td></tr>
+                    <tr><td><code>NumberPadChar</code></td><td><code>'0'</code></td><td>數字填充</td></tr>
+                    <tr><td><code>RightAlignNumbers</code></td><td><code>true</code></td><td>數字右對齊</td></tr>
+                    <tr><td><code>Culture</code></td><td><code>Invariant</code></td><td>文化設定</td></tr>
+                </tbody>
+            </table>
+
+            <h2 id="leftpad">◀️ FixedWidthSerializerLeftPad</h2>
+            <div class="alert alert-warn">
+                <strong>差異:</strong> 字串使用 <code>PadLeft</code>（左補空白）而非 <code>PadRight</code><br>
+                標準版: "ABC     " | 左補版: "     ABC"
+            </div>
+
+            <h2 id="example">💡 完整範例</h2>
+
+            <div class="method">
+                <h3>定義資料模型</h3>
+                <pre>public class PresentFTPRecord
+{
+    [StringLength(8)]  public string payingBkCod { get; set; }
+    [StringLength(7)]  public string checkNo { get; set; }
+    [StringLength(10)] public int amt { get; set; }
+    [StringLength(8)]  public string checkD { get; set; }
+}</pre>
+            </div>
+
+            <div class="method">
+                <h3>序列化 → 反序列化</h3>
+                <pre>// 1. 建立資料
+var rec = new PresentFTPRecord 
+{ 
+    payingBkCod = "01123456", 
+    checkNo = "AB00001", 
+    amt = 1200, 
+    checkD = "20251205" 
+};
+
+// 2. 設定選項
+var opts = new FixedWidthSerializer.Options
+{
+    NumberPadChar = '0',
+    RightAlignNumbers = true
+};
+
+// 3. 指定順序
+var order = new[] { "payingBkCod", "checkNo", "amt", "checkD" };
+
+// 4. 序列化
+string line = FixedWidthSerializer.Serialize(rec, opts, order);
+// "01123456AB00001 000000120020251205"
+// 長度 = 8 + 7 + 10 + 8 = 33
+
+// 5. 反序列化
+var parsed = FixedWidthSerializer.Deserialize&lt;PresentFTPRecord&gt;(line, opts, order);
+// parsed.payingBkCod = "01123456"
+// parsed.amt = 1200</pre>
+            </div>
+
+            <div class="method">
+                <h3>批次處理（多行檔案）</h3>
+                <pre>// 多行輸入
+string input = @"01123456AB00001 000000120020251205
+02234567BC00002 000000240020251206
+03345678CD00003 000000360020251207";
+
+// 批次反序列化
+var records = FixedWidthSerializer.DeserializeList&lt;PresentFTPRecord&gt;(input, false, opts, order);
+// records.Count = 3
+
+// 單行連續
+string input2 = "01123456AB00001 00000012002025120502234567BC00002 0000002400202512060";
+var records2 = FixedWidthSerializer.DeserializeList&lt;PresentFTPRecord&gt;(input2);
+// records2.Count = 2</pre>
+            </div>
+
+            <h2>⚖️ 對齊規則</h2>
+            <table>
+                <thead><tr><th>型別</th><th>對齊</th><th>填充</th><th>範例（寬度10）</th></tr></thead>
+                <tbody>
+                    <tr><td>數字</td><td>右對齊</td><td>左補零</td><td><code>0000001200</code></td></tr>
+                    <tr><td>字串（標準）</td><td>左對齊</td><td>右補空白</td><td><code>ABC       </code></td></tr>
+                    <tr><td>字串（左補）</td><td>右對齊</td><td>左補空白</td><td><code>       ABC</code></td></tr>
+                </tbody>
+            </table>
+
+            <h2>🎯 使用場景</h2>
+            <table>
+                <thead><tr><th>場景</th><th>說明</th></tr></thead>
+                <tbody>
+                    <tr><td>金融檔案</td><td>銀行間交易檔案（FTP傳輸）</td></tr>
+                    <tr><td>對帳檔案</td><td>固定格式對帳資料</td></tr>
+                    <tr><td>主機整合</td><td>舊系統檔案格式</td></tr>
+                    <tr><td>報表產生</td><td>固定寬度報表</td></tr>
+                </tbody>
+            </table>
+
+            <h2>📚 快速參考</h2>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 0.75em;">
+                <pre style="background: transparent; padding: 0; margin: 0;">// 標準版 - 序列化
+var line = FixedWidthSerializer.Serialize(obj, opts, order);
+
+// 標準版 - 反序列化
+var obj = FixedWidthSerializer.Deserialize&lt;T&gt;(line, opts, order);
+
+// 標準版 - 批次
+var list = FixedWidthSerializer.DeserializeList&lt;T&gt;(input, allowIncomplete, opts, order);
+
+// 左補版 - 序列化（字串左補空白）
+var line = FixedWidthSerializerLeftPad.Serialize(obj, opts, order);
+
+// 示範
+FixedWidthSample.Demo(); // 完整範例</pre>
+            </div>
+        </div>
+
+        <footer>
+            <p><strong>📏 NIECheckCommon.Common.FixedWidthSerializer</strong></p>
+            <p>固定寬度欄位序列化工具 | .NET 9</p>
+            <p style="margin-top: 6px; opacity: 0.8;">文件產生: 2026-01-10 | v1.0</p>
+        </footer>
+    </div>
+</body>
+</html>

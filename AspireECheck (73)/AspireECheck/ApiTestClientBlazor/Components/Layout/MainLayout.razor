@@ -1,0 +1,232 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using ApiTestClientBlazor.Common
+@inject ProtectedSessionStorage ProtectedSessionStore
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+
+<TelerikRootComponent>
+@* BUGFIX/FEATURE: NavMenu now renders the same switchable Telerik Menu/TreeView/PanelBar design
+   ported from BlazorAdminV3.Components.Layout.NavMenu, which expects MenuItems/PanelBarItems/
+   ExpandedItemsShare as cascaded values from the layout (not local state inside NavMenu itself) -
+   same CascadingValue wiring as BlazorAdminV3.Components.Layout.MainLayout, trimmed to just what
+   NavMenu needs (no watermark/external-iframe machinery - this project doesn't use those). *@
+<CascadingValue Value="MenuItems" Name="CascadeMenuItems" IsFixed="true">
+<CascadingValue Value="PanelBarItems" Name="CascadePanelBarItems" IsFixed="true">
+<CascadingValue Value="ExpandedItemsShare" Name="CascadePanelExpandedItems" IsFixed="true">
+<CascadingValue Value="@CollapseSidebarAfterNavigation" Name="CascadeCollapseSidebarAfterNavigation" IsFixed="true">
+    <div class="page" style="width:100vw; height:100vh; position:relative;">
+        <div style="position:fixed; top:8px; left:8px; z-index:9999; background:#fff;
+                    border:1px solid #999; border-radius:4px; padding:2px 8px;
+                    font-size:12px; color:#333; box-shadow:0 1px 4px rgba(0,0,0,0.3);">
+            Mode: @ViewportModeLabel (@LastMeasuredViewportWidth px)
+        </div>
+        @* 這個按鈕浮在整個 TelerikSplitter 之外，所以不論哪個 SplitterPane
+           被收起，都不會跟著被藏起來 - 專門用來解決點選 Telerik 自帶的收/展箭頭後，
+           那支箭頭被擠到分割條最邊緣、在觸控螢幕上幾乎按不到的問題。只有當兩個
+           SplitterPane 中有任何一個被收起時才顯示，點一下就回到正常的左右兩格佈局。 *@
+        @if (IsSidebarCollapsed || IsBodyCollapsed)
+        {
+            <button type="button"
+                     @onclick="RestoreSplitterPanes"
+                     title="還原畫面（選單＋內容）"
+                     style="position:fixed; top:8px; right:8px; z-index:9999; width:40px; height:40px;
+                            border-radius:50%; border:1px solid #999; background:#fff; color:#333;
+                            font-size:18px; line-height:1; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.3);">
+                ⇆
+            </button>
+        }
+        <TelerikSplitter Width="100%" Height="100%" Orientation="@SplitterOrientation.Horizontal">
+            <SplitterPanes>
+                <SplitterPane Size="220px" Min="0px" Max="400px" Collapsible="true" Resizable="true" @bind-Collapsed="@IsSidebarCollapsed">
+                    <div class="sidebarA" style="height:100%;background-image: linear-gradient(180deg, #ffffcc 0%, #ffd08f 60%, #b474ff 100%);">
+                        <NavMenu />
+                    </div>
+                </SplitterPane>
+                <SplitterPane Collapsible="true" Resizable="true" @bind-Collapsed="@IsBodyCollapsed">
+                    <main style="height:100%;">
+                        <div class="top-row px-4">
+                            @if (ValidLogin)
+                            {
+                                <font style="font-size:14px; color:#000;">識別號：</font><span style="color:#000;">@blazorAppContext?.UserName</span>
+                                <font style="font-size:14px; color:#000;">（姓名：</font><span style="color:#000;">@blazorAppContext?.UName</span><font style="font-size:16px; color:#000;">）</font>
+                                <font style="font-size:14px; color:#000;">，分行別：</font><span style="color:#000;">@blazorAppContext?.UserBranchID&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                                <font style="font-size:14px; color:#000;">||</font>
+                                <a href="logout">登出</a>
+                                <font style="font-size:16px; color:#000;">|</font>
+                                <a href="home">首頁</a>
+                            }
+                        </div>
+                        <article class="content px-4" style="padding:15px; width:100%; height:calc(100% - 80px);">
+                            @Body
+                        </article>
+                        <div align="right" class="top-row px-4">
+                            <p style="margin-top: 0px; margin-bottom: 0px;">©@DateTime.Now.Year - 影像電腦股份有限公司</p>
+                        </div>
+                    </main>
+                </SplitterPane>
+            </SplitterPanes>
+        </TelerikSplitter>
+    </div>
+</CascadingValue>
+</CascadingValue>
+</CascadingValue>
+</CascadingValue>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+</TelerikRootComponent>
+
+<style>
+    .k-splitter {
+        border-width: 0px;
+    }
+</style>
+
+@code {
+    private BlazorAppContext? blazorAppContext;
+    public bool ValidLogin { get; set; } = false;
+
+    // Cascaded down to NavMenu (see NavMenu.razor's [CascadingParameter] MenuItems/PanelBarItems/
+    // ExpandedItemsShare) - NavMenu populates these in place (RemoveAll + re-Add) rather than
+    // reassigning the reference, so MainLayout just needs to own the backing lists.
+    public List<MenuItem> MenuItems { get; set; } = new();
+    public List<PanelBarItemModel> PanelBarItems { get; set; } = new();
+    public List<object> ExpandedItemsShare { get; set; } = new();
+
+    /// <summary>左側選單（SplitterPane）是否收起 - 預設展開，進入頁面後在 OnAfterRenderAsync
+    /// 根據螢幕寬度判斷是否要收起 - 手機/平板直向這類縱向螢幕一開始就沒必要占用 220px
+    /// 寬，但仍然保留 Collapsible="true"，使用者隨時可以自己展開。</summary>
+    public bool IsSidebarCollapsed { get; set; } = false;
+
+    /// <summary>是否處在「窄螢幕」（手機/平板直向等，與觸發左側選單自動收起的
+    /// 同一個斷點） - 進入頁面後在 OnAfterRenderAsync 判定一次，之後用來決定
+    /// CollapseSidebarAfterNavigation 要不要實際收起左側選單 - 桌面寬螢幕不收，讓使用者自己決定左側
+    /// 選單展或收。</summary>
+    public bool IsNarrowViewport { get; set; } = false;
+
+    // Phone-width flag (<= PhoneAutoCollapseBreakpointPx, matches app.css .filter-grid's
+    // phone breakpoint) - narrower than IsNarrowViewport's tablet breakpoint above.
+    // CollapseSidebarAfterNavigation uses this one, so the auto-collapse-on-menu-click
+    // behavior only kicks in on phone width, not on iPad/tablet-portrait width.
+    public bool IsPhoneViewport { get; set; } = false;
+
+    // Raw width last measured via JS interop (0 = not measured yet / JS interop failed).
+    public int LastMeasuredViewportWidth { get; set; } = 0;
+
+    // Kept alive for the lifetime of this component so JS can call back into
+    // OnViewportResized(width) below; disposed in Dispose().
+    private DotNetObjectReference<MainLayout>? _resizeDotNetRef;
+
+    // Small on-screen indicator (see markup below) so phone vs. tablet vs. desktop mode
+    // is visible while testing the breakpoints above.
+    private string ViewportModeLabel =>
+        IsPhoneViewport ? "手機" :
+        IsNarrowViewport ? "平板" :
+        "桌面";
+
+    /// <summary>內容頁面那個 SplitterPane 是否收起 - 原本沒綁定，導致使用者點選 Telerik 自帶的
+    /// 收起箭頭後，我們在伺服器端完全沒有追蹤到該狀態，因此找不到可靠的方法讓
+    /// 其再展開（見上方 TelerikSplitter 前面的還原按鈕）。</summary>
+    public bool IsBodyCollapsed { get; set; } = false;
+
+    /// <summary>與 wwwroot/app.css 裡 .filter-grid 的平板斷點一致 - 低於此寬度時，查詢條件網
+    /// 格也已由橫排改為縱向，側邊選單同步收起更能留出寬度。</summary>
+    private const int SidebarAutoCollapseBreakpointPx = 900;
+    private const int PhoneAutoCollapseBreakpointPx = 480;
+
+    /// <summary>左上方的還原按鈕用 - 一次恢復左右兩個 SplitterPane，讓當下
+    /// 被收起的那一個（或兩個）重新顯示。</summary>
+    private void RestoreSplitterPanes()
+    {
+        IsSidebarCollapsed = false;
+        IsBodyCollapsed = false;
+    }
+
+    /// <summary>NavMenu 點選一個會實際導覽的項目後調用（透過
+    /// CascadeCollapseSidebarAfterNavigation 向下傳遞） - 只有當前屬於窄螢幕
+    /// （IsNarrowViewport）時才順手收起左側選單，讓內容用滿螢幕；桌面寬螢幕上不會
+    /// 影響，點完選單仍維持展開（現有的習慣）。</summary>
+    private void CollapseSidebarAfterNavigation()
+    {
+        if (IsPhoneViewport)
+        {
+            IsSidebarCollapsed = true;
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var result = await ProtectedSessionStore.GetAsync<string>("BlazorAppContext");
+            if (result.Success && !string.IsNullOrWhiteSpace(result.Value))
+            {
+                blazorAppContext = Newtonsoft.Json.JsonConvert.DeserializeObject<BlazorAppContext>(result.Value);
+                if (blazorAppContext != null && !string.IsNullOrEmpty(blazorAppContext.Token))
+                {
+                    ValidLogin = true;
+                    StateHasChanged();
+                }
+            }
+
+            // 手機/平板直向上，220px 寬的左側選單會占掉這些螢幕很大一部分寬度 - 這裡透過
+            // App.razor 裡全域定義的 window.getViewportWidth() 查詢螢幕寬度，低於斷點時預設收起。
+            // JS interop 在極少數情況下可能失敗（例如電路尚未完全建立），失敗時就維持展開的預設狀態，
+            // 不影響頁面其他功能。
+            try
+            {
+                var viewportWidth = await JS.InvokeAsync<int>("getViewportWidth");
+                LastMeasuredViewportWidth = viewportWidth;
+                if (viewportWidth > 0 && viewportWidth < SidebarAutoCollapseBreakpointPx)
+                {
+                    IsSidebarCollapsed = true;
+                    IsNarrowViewport = true;
+                }
+                if (viewportWidth > 0 && viewportWidth <= PhoneAutoCollapseBreakpointPx)
+                {
+                    IsPhoneViewport = true;
+                }
+                StateHasChanged();
+            }
+            catch
+            {
+                // 保留預設的展開狀態，繼續向下執行。
+            }
+
+            try
+            {
+                _resizeDotNetRef = DotNetObjectReference.Create(this);
+                await JS.InvokeVoidAsync("registerViewportResizeListener", _resizeDotNetRef);
+            }
+            catch
+            {
+                // Live resize updates just won't be available; the one-time check above still ran.
+            }
+
+        }
+    }
+
+    // Called from window.registerViewportResizeListener's debounced JS handler (App.razor)
+    // whenever the browser window is resized, so the mode indicator and the
+    // IsNarrowViewport/IsPhoneViewport flags stay accurate without a page reload.
+    [JSInvokable]
+    public void OnViewportResized(int width)
+    {
+        LastMeasuredViewportWidth = width;
+        IsNarrowViewport = width > 0 && width < SidebarAutoCollapseBreakpointPx;
+        IsPhoneViewport = width > 0 && width <= PhoneAutoCollapseBreakpointPx;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _resizeDotNetRef?.Dispose();
+    }
+}
